@@ -6,9 +6,9 @@
  ],
  "argv": [
   "-",
-  "\"probe\": 10,\"nsys_tool\": 0,\"uv_venv\": 0,\"model\": 1,\"packages\": 6,"
+  "\"probe\": 10,\"nsys_tool\": 0,\"uv_venv\": 0,\"model\": 1,\"packages\": 5,"
  ],
- "start_utc": "2026-11-02T04:58:40Z",
+ "start_utc": "2026-11-02T06:39:53Z",
  "packages": {
   "vllm": "0.31.0",
   "lmcache": "0.5.6",
@@ -24,9 +24,9 @@
   "gpu": "NVIDIA L4",
   "sm": "89",
   "sms": 58,
-  "h2d_gbps": 25.0,
-  "d2h_gbps": 13.32,
-  "vram_copy_gbps": 231.1,
+  "h2d_gbps": 25.17,
+  "d2h_gbps": 13.38,
+  "vram_copy_gbps": 231.4,
   "max_sm_clk_mhz": 2040,
   "mem_clk_mhz": 6251,
   "bus_bits": 192,
@@ -37,6 +37,6 @@
   "nsys_tool": 0,
   "uv_venv": 0,
   "model": 1,
-  "packages": 6
+  "packages": 5
  }
 }

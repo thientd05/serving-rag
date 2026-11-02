@@ -542,6 +542,21 @@ Test: `tqgqa/test_guard.py` (chạy trên máy có vLLM).
   không do bản vá. Mẫu ở j = 19 tới giờ: buổi sáng r3f/r3g 124–127 (7 lần), buổi chiều 38, 38, 38, 126, 38. *Giả thuyết* chưa
   kiểm: có yếu tố thay đổi theo thời gian trên máy (không phải nhiệt: gon2 126 khi GPU 66 °C); không đào thêm — luật so sánh mới
   không dựa vào số này.
+- **r3o gon18 (13:44–13:52):** cấu hình đang tối ưu + bản vá, j = 18 (0.595 req/s): **TRƯỢT sau 260 request** (TTFT q99 5.43 s,
+  4 lần trượt hạn decode; bản vá kích hoạt 32–63 lần). r3d cùng bậc (trước vá): ĐẠT nhưng không chắc (n = 357, 3 lần trượt
+  hạn decode, pass_prob 0.64). ⇒ bậc 18 nằm ở mép (lúc đạt lúc trượt), đúng như đã ghi "đạt sát biên"; bậc đạt chắc vẫn là
+  j = 17 (0.545 req/s, pass_prob 0.978, r3d). Một lần đo không đủ để kết luận bậc 18 theo luật mới (≥ 3 lần) ⇒ để đo chính thức.
+
+**Kết luận §8b–§8e (2026-11-02 13:55):**
+1. Câu trả lời hỏng là **lỗi của vLLM 0.31** (backend TURBOQUANT, đường nhanh prefill so giá trị lớn nhất, `turboquant_attn.py:740`;
+   còn trên main; PR #46461 mở, chưa merge), không phải tính chất số học của TurboQuant, không cần W4A8 hay xáo.
+2. **Đã vá** qua lớp con backend đăng ký sẵn (`tqgqa/backend.py`, theo PR #46461): TQ một mình và cấu hình đang tối ưu ở đúng
+   điều kiện gây lỗi ⇒ 0 câu hỏng, F1 không tụt có ý nghĩa so với batch 1.
+3. **Thông lượng không đổi do bản vá:** A/B cùng job có/không vá cho cùng kết quả; khi phục vụ điều kiện lỗi chỉ ~1 bước / ~1 600.
+4. **Số chất lượng vòng 1** (batch 1, budget ≥ prompt) không chạm lỗi ⇒ vẫn dùng được. Các số thông lượng TurboQuant vòng 2–3
+   đo trước vá: lỗi chạm ~1 bước mỗi lần đo ⇒ ảnh hưởng *ước tính* không đáng kể.
+5. **Phát hiện phụ:** số request trụ được ở bậc trượt dao động 38 / 126 giữa các lần lặp ⇒ luật hòa cũ hết hiệu lực, thay bằng
+   đạt/trượt có lặp (`docs/decisions.md` 13:45).
 - Ghi chú công cụ: `bench/quality.py` và `bench/serve2a.py` kết thúc bằng `os._exit` ⇒ dòng đếm `GUARD` đăng ký bằng
   `atexit` không in ra ở tqfix. Đã đổi sang in khi bộ đếm chạm lũy thừa của 2; chép riêng `tqgqa/backend.py` lên máy lúc
   gqafix đang chạy (gqafix đã import bản cũ, không đổi hành vi; chỉ phần in log khác) để bước goff có số lần kích hoạt.
