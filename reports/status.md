@@ -598,3 +598,4 @@
 - 2026-11-02 09:38 — Người dùng: thứ tự cuối vòng 3 (chốt kernel ncu → quét lại launch + thách đấu mọi biến thể nhanh hơn, không ngưỡng → refine cờ liên tục tới giới hạn nhiễu → đo chính thức + giám khảo). Đính chính ngưỡng 10 % tự đặt (round3.md §11a). Ghi decisions.md, PLAN.md.
 - 2026-11-02 09:40 — r3g noa8: không W4A8 trụ 126 vs 127 (hòa) ⇒ BỎ W4A8 theo quy tắc; mốc mới TQ 4-bit + TQGQA + mns 32. Ghi round3.md §11b, decisions.md.
 - 2026-11-02 09:49 — r3g ALL DONE 09:45; pmode interactivity n=125 vs 127 (hòa, không giữ). r3h chạy từ 09:47 (pull_only_job 2311199, Monitor).
+- 2026-11-02 09:51 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3h bước chunk: 138/1 000. Lớp canh + Monitor sống. Credit $3.18.
