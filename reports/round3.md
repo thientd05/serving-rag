@@ -342,3 +342,9 @@ bật, `gpu_memory_utilization` 0.98, `long_prefill_token_threshold` 1536). Cùn
 - Băng thông hiệu dụng dừng ở **64–84 GB/s** dù đổi mọi tham số chạy (≈ 28–36 % băng thông copy 231 GB/s đo được) ⇒
   *giả thuyết*: giới hạn bởi độ trễ của các load gom (gather) theo block table + bảng centroid, không bởi cấu hình chạy.
   Phân biệt được chỉ bằng số đo phần cứng (stall reason, độ chiếm dụng, sector/request) ⇒ cần ncu.
+
+### 11b. A/B trong job r3g (mốc đo lại cùng job, exp riêng mỗi cấu hình)
+
+| Cấu hình | j = 19 (0.648 req/s) | Ghi chú |
+|---|---|---|
+| mốc: 1.1 + TQGQA + max_num_seqs 32 (exp `r3_g_base`) | TRƯỢT, n = **127**, 4 trượt decode (q01 0.70), TTFT q99 6.8 s | lặp lại đúng n = 127 của r3d/r3f ⇒ mốc ổn định |
