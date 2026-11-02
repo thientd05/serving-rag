@@ -388,3 +388,6 @@ trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính 
   đọc KV đã lượng tử) hoặc sai, hoặc không gây hại đo được. Nguồn: ledger `results/quality_r15/` tag
   `full_sep-sA-kvturboquant_4bit_nc-mnbt2048`.
 - Còn lại: (b) decode nhiều request cùng lúc (B > 1) — bước `bdec` (batch 4, token budget 16384, không chia khúc).
+- Giả thuyết (c) "W4A8 FP8 tính scale activation chung cho cả lô ⇒ request trong cùng batch làm nhiễu nhau" **bị mã nguồn
+  bác bỏ**: Marlin lượng tử input theo từng token, `QuantFP8(False, GroupShape.PER_TOKEN)`
+  (`vllm/model_executor/layers/quantization/utils/marlin_utils.py:713-716`, v0.31.0).
