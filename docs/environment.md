@@ -99,6 +99,13 @@ Credit vast không dùng được ở nền tảng khác.
 
 ### TensorDock: cách dùng (đọc tài liệu chính thức 2026-11-02, chưa thuê lần nào)
 
+- **2026-11-02 ~14:50: TensorDock đóng đăng ký tài khoản mới.** JS của dashboard.tensordock.com có dòng "Sign ups are
+  temporarily disabled … New account creation is paused right now". Nút "Get in touch" trỏ tới
+  https://lightning.ai/lightning-cloud, trang này trả 404 (người dùng gặp). Bối cảnh: Voltage Park mua TensorDock 3/2025
+  (https://voltagepark.com/blog/voltage-park-acquires-tensordock-expanding-gpu-cloud-services-for-ai-and-machine-learning),
+  rồi sáp nhập với Lightning AI (https://voltagepark.com/blog/lightning-ai-voltage-park-merger-to-create-the-first-cloud-built-for-ai).
+  ⇒ Hiện không dùng được TensorDock. Phần dưới chỉ còn giá trị khi họ mở lại đăng ký.
+
 - Nạp tiền qua Stripe, số dư trừ dần theo mức dùng (https://docs.tensordock.com/llms-full.txt). Trang CPU ghi "start with
   $5" và nói có KYC (https://tensordock.com/cloud-cpus). API tạo máy đòi số dư ≥ $1, ổ đĩa ≥ 100 GB, bắt buộc SSH key
   (https://dashboard.tensordock.com/api/docs/instance-creation). Tính theo giây hay theo giờ, máy dừng có tính tiền
