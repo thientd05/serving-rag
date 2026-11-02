@@ -382,12 +382,17 @@ trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính 
 |---|---|---|---|
 | full b1 (vòng 1, mốc) | 0.4615 | — | — |
 | **chunk**: TQ 4-bit, max_num_batched_tokens 2048 (mọi prompt bị chia khúc), decode B = 1 | **0.4617** | **−1.17 % [−3.99, 1.47]: không tụt** | 76.8 % |
+| **bdec**: TQ 4-bit, batch 4, max_num_batched_tokens 16384 (4 prompt prefill chung một bước, rồi decode B = 4, không trộn) | **0.4550** | **0.30 % [−1.28, 1.88]: không tụt** | 83.4 % |
 | chunkf: full, max_num_batched_tokens 2048 (đối chứng) | 0.4580 | so với full b1 (0.4615): 0.76 % [−1.33, 2.88], không tụt | 89.3 % |
 
 - **Giả thuyết (a) "chia khúc prefill làm TQ mất chất lượng" BỊ BÁC BỎ** (F1). Giả thuyết ở `reports/greedy.md` §2d (khúc sau
   đọc KV đã lượng tử) hoặc sai, hoặc không gây hại đo được. Nguồn: ledger `results/quality_r15/` tag
   `full_sep-sA-kvturboquant_4bit_nc-mnbt2048`.
 - Còn lại: (b) decode nhiều request cùng lúc (B > 1) — bước `bdec` (batch 4, token budget 16384, không chia khúc).
+- **Giả thuyết (b) "decode B > 1 sai số học" BỊ BÁC BỎ** (bdec). Trên đúng 1 000 câu này, 1.1 b4 xáo 1 (r3e) vẫn tụt
+  0.4643 → 0.3970 ⇒ hiện tượng có thật trên tập con. Còn lại: (d) bước **trộn** prefill (chia khúc) của request này với
+  decode của request khác (có ở r3e: budget 8192 < 4 prompt), hoặc tương tác W4A8 × batch (r3e có W4A8, bdec không).
+  Kiểm bằng job r3i (`bench/run_round3i.sh`).
 - Giả thuyết (c) "W4A8 FP8 tính scale activation chung cho cả lô ⇒ request trong cùng batch làm nhiễu nhau" **bị mã nguồn
   bác bỏ**: Marlin lượng tử input theo từng token, `QuantFP8(False, GroupShape.PER_TOKEN)`
   (`vllm/model_executor/layers/quantization/utils/marlin_utils.py:713-716`, v0.31.0).

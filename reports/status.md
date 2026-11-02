@@ -607,3 +607,4 @@
 - 2026-11-02 10:10 — Người dùng: nếu bdec tụt rõ thì giữ máy (tắt finish_and_destroy) để điều tra decode B>1; không thì hủy. Ghi decisions.md.
 - 2026-11-02 10:12 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3h: chunk, chunkf xong; bdec đang chạy. finish_and_destroy (2318153) + credit_guard + Monitor sống. Credit $3.12.
 - 2026-11-02 10:20 — Người dùng: tự hành trên vast tới khi xong thật, tự hủy không hỏi. Tắt finish_and_destroy r3h (2318153), bật pull_only_job r3h. Ghi decisions.md.
+- 2026-11-02 10:23 — r3h bdec: TQ b4 không chia khúc F1 0.4550 vs 0.4564 (không tụt) ⇒ bác bỏ (b). Còn (d) trộn prefill/decode hoặc W4A8×batch ⇒ r3i (+ bdeca8). Ghi round3.md §8c.

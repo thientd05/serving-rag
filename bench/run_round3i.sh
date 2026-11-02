@@ -5,6 +5,7 @@
 #   mix     TQ 4-bit, batch 4, max_num_batched_tokens 2048: constant prefill/decode mixing (as when serving)
 #   mixf    full, same: control
 #   mixg    TQ 4-bit + TQGQA, same: the config being tuned, as served
+#   bdeca8  1.1 (TQ 4-bit + W4A8), batch 4, budget 16384: W4A8 x batching without mixing
 #   python3 infra/remote.py --id <id> --tries 2 run r3i -- bash bench/run_round3i.sh
 set -u
 cd "$(dirname "$0")/.."
@@ -27,4 +28,6 @@ TQ="--kv-dtype turboquant_4bit_nc"
 step mix  $Q $TQ --batch 4 --mnbt 2048
 step mixf $Q --batch 4 --mnbt 2048
 step mixg env TQGQA=fp16 $Q $TQ --batch 4 --mnbt 2048
+# W4A8 x batch without mixing (r3e had W4A8; bdec did not): 1.1, batch 4, budget 16384
+step bdeca8 $Q $TQ --marlin-input fp8 --batch 4 --mnbt 16384
 log "ALL DONE"
