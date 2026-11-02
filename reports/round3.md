@@ -517,6 +517,26 @@ Test: `tqgqa/test_guard.py` (chạy trên máy có vLLM).
   (`reports/tune_c11.md` §1) quá chặt. *Giả thuyết*, chưa kiểm: (a) dao động lớn khi điểm trượt do sự kiện hiếm (lần trượt
   hạn decode thứ 4); (b) máy chậm đi (nhiệt/xung). Kiểm bằng job r3n: đo lại cùng cấu hình có vá và không vá, mỗi cái một
   exp, cùng job.
+
+**r3n (13:23–13:35, cùng job, xen kẽ, j = 19; GPU 2 040 MHz, không throttle trước mỗi lần):**
+
+| Lần | Bản vá | Trụ được (request) | TTFT q99 | Số bước | Sanity F1 (16 câu) |
+|---|---|---|---|---|---|
+| r3m goff | tắt | 38 | 5.51 s | 1 586 | 0.294 |
+| r3n gon | bật | 38 | 5.53 s | 1 594 | 0.338 |
+| r3n goff2 | tắt | 38 | 5.57 s | 1 573 | 0.355 |
+| **r3n gon2** | bật | **126** | 10.20 s | 2 714 | 0.317 |
+| (r3g noa8, 09:40, code trước vá) | — | 126 | 10.23 s | 2 713 | 0.357 |
+
+- **Bản vá không tốn thông lượng đo được:** có vá và không vá cho cùng các giá trị (38 / 38, rồi 126 ở lần có vá).
+- **Số request trụ được ở bậc trượt dao động hai mốc ~38 / ~126 giữa các lần lặp cùng cấu hình, cùng code, cùng máy,
+  cùng job** (KV 185 120 token, peak activation 0.28 GiB như nhau). Sanity F1 khác nhau mỗi lần ⇒ số học GPU không tất định
+  giữa các lần chạy ⇒ thời điểm lần trượt hạn decode thứ 4 (điều kiện dừng) rơi vào một trong hai đợt dồn của trace.
+- **Hệ quả cho luật hòa:** luật "lệch ≤ 5 request = hòa" (`reports/tune_c11.md` §1) dựa trên lặp ở một chế độ; số đo này cho thấy
+  lặp lại cùng cấu hình có thể lệch 88 request. Các quyết định vòng 2–3 dựa vào số trụ được ở bậc trượt (vd. max_num_seqs 24:
+  202 so với 74, §9) có thể chỉ là nhiễu. *Không tự đổi luật* (luật của người dùng, `docs/decisions.md` 2026-10-31); báo
+  người dùng. Bậc đạt/trượt (19 trượt ở mọi lần) không đổi. Đo chính thức cuối vòng 3 có ± sai số sẽ thay các so sánh này.
+- Job r3o (từ 13:39): `oldcode` (code trước vá, nguyên văn) ở j = 19 = thêm một mẫu; `gon18` = bậc 18 có còn đạt với code hiện tại.
 - Ghi chú công cụ: `bench/quality.py` và `bench/serve2a.py` kết thúc bằng `os._exit` ⇒ dòng đếm `GUARD` đăng ký bằng
   `atexit` không in ra ở tqfix. Đã đổi sang in khi bộ đếm chạm lũy thừa của 2; chép riêng `tqgqa/backend.py` lên máy lúc
   gqafix đang chạy (gqafix đã import bản cũ, không đổi hành vi; chỉ phần in log khác) để bước goff có số lần kích hoạt.
