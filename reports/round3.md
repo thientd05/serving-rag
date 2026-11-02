@@ -433,10 +433,11 @@ F1 0.4643 → **0.4067, tụt 12.39 % [8.72, 16.02]**, **100 câu trả lời h�
 định, cần (so với a8mix sạch) **budget 8192** (nhiều đoạn prefill trong một bước) và/hoặc **xáo** (batch trộn MuSiQue +
 2Wiki). Chưa biết TQ một mình có dính không ⇒ job r3l.
 
-### 8e. Nguyên nhân câu trả lời hỏng: lỗi đường nhanh prefill của backend TURBOQUANT (phân tích trên laptop, 2026-11-02 ~12:35)
+### 8e. Nguyên nhân câu trả lời hỏng: lỗi đường nhanh prefill của backend TURBOQUANT (phân tích trên laptop, 2026-11-02 12:20–12:25)
 
-**r3l bước `tqs` (TQ 4-bit MỘT MÌNH, không W4A8, batch 4, xáo 1, budget 8192) cũng hỏng:** 83 / 772 câu đầu đã có (đang chạy).
-⇒ W4A8 không phải điều kiện; cấu hình đang tối ưu (TQ) bị ảnh hưởng khi gặp điều kiện kích hoạt.
+**r3l bước `tqs` (TQ 4-bit MỘT MÌNH, không W4A8, batch 4, xáo 1, budget 8192) cũng hỏng** (xong 12:2x, 1 000 câu): F1 so với TQ
+b1 0.4564 → **0.4039, tụt 11.50 % [8.49, 14.60]**, **102 câu "assistant…"**, trùng từng chữ 72.7 %. ⇒ W4A8 không phải điều kiện;
+cấu hình đang tối ưu (TQ) bị ảnh hưởng khi gặp điều kiện kích hoạt.
 
 **Mã nguồn (v0.31.0):** `_prefill_attention` đi đường nhanh — flash-attn chỉ trên K/V của bước hiện tại, coi như "khúc đầu"
 — khi `attn_metadata.max_query_len == attn_metadata.max_seq_len` (`vllm/v1/attention/backends/turboquant_attn.py:740`).
@@ -454,7 +455,7 @@ không APC, FCFS, budget mỗi bước; câu "dự đoán hỏng" = có một b�
 |---|---|---|---|
 | r3e: 1.1 b4 xáo 1, budget 8192 (5 000 câu) | 611 | 508 (103 còn lại: F1 0.4457 → **0.0213**, cũng hỏng) | **0** |
 | r3k: như r3e, 1 000 câu | 122 | 100 | **0** |
-| r3l tqs (dở dang): TQ một mình, như r3e | 96 | 83 | **0** |
+| r3l tqs: TQ một mình, như r3e (1 000 câu) | 122 | 102 (122 câu gặp điều kiện: F1 0.4193 → **0.0071**; 878 không gặp: 0.4615 → 0.4590) | **0** |
 | mix / mixg: TQ (± TQGQA) b4, budget 2048 | 0 | 0 | 0 |
 | bdec: TQ b4, budget 16384 | 0 | 0 | 0 |
 | **full b4 xáo 1, budget 8192 (backend FlashAttention)** | 611 | **0** | 0 |
