@@ -563,3 +563,18 @@ Test: `tests/tqgqa/test_guard.py` (chạy trên máy có vLLM).
 - Ghi chú công cụ: `bench/quality/quality.py` và `bench/serving/serve2a.py` kết thúc bằng `os._exit` ⇒ dòng đếm `GUARD` đăng ký bằng
   `atexit` không in ra ở tqfix. Đã đổi sang in khi bộ đếm chạm lũy thừa của 2; chép riêng `src/tqgqa/backend.py` lên máy lúc
   gqafix đang chạy (gqafix đã import bản cũ, không đổi hành vi; chỉ phần in log khác) để bước goff có số lần kích hoạt.
+
+## 13. Đối chiếu upstream vLLM (GitHub API, đọc 2026-11-02 ~16:30)
+
+- `main`: `triton_turboquant_decode.py` vẫn lưới `(B, Hq, NUM_KV_SPLITS)` (dòng 553), chưa có kernel gom nhóm GQA.
+- **Ý tưởng gom nhóm GQA đã có trong 3 PR mở, chưa merge:**
+  - #40792 (2026-04-24, chỉ `turboquant_k8v4`, khóa FP8): A100/H100 +16.5 % đến +27.2 % thông lượng; xác nhận độc lập trên SM86.
+  - #48235 (2026-07-10, MSE-key + value 4-bit, **chỉ GQA = 4**; layout mới; H20, TPOT −5 % đến −12 %); `needs-rebase`.
+  - #53060 (2026-08-20, K4V4-NC, MHA + GQA, layout "page-local" mới, +3 205 dòng; thử Ampere / Hopper / Blackwell,
+    **chưa có Ada sm_89**); `needs-rebase`.
+  - Cấu hình của ta (`turboquant_4bit_nc`, GQA = 8) thuộc phạm vi #53060, ngoài cổng của #48235.
+- Theo `AGENTS.md` của vLLM: "If an open PR already addresses the same fix, do not open another" ⇒ kernel TQGQA của ta
+  **không mở PR riêng** được (trùng ý tưởng; không phải phát minh của ta).
+- Lỗi "câu trả lời hỏng" (§8e): PR #46461 (2026-06-23) vẫn mở, chưa review, bị gắn `stale` 2026-10-21 (tự đóng sau 30 ngày
+  không hoạt động). Ta có tái hiện qua đường khác (chia khúc + batch, không cần prefix cache), mức ảnh hưởng (F1 −11.5 % đến
+  −12.6 %, ~100 / 1 000 câu hỏng) và kiểm bản vá (0 câu hỏng).
