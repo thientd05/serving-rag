@@ -537,6 +537,11 @@ Test: `tqgqa/test_guard.py` (chạy trên máy có vLLM).
   202 so với 74, §9) có thể chỉ là nhiễu. *Không tự đổi luật* (luật của người dùng, `docs/decisions.md` 2026-10-31); báo
   người dùng. Bậc đạt/trượt (19 trượt ở mọi lần) không đổi. Đo chính thức cuối vòng 3 có ± sai số sẽ thay các so sánh này.
 - Job r3o (từ 13:39): `oldcode` (code trước vá, nguyên văn) ở j = 19 = thêm một mẫu; `gon18` = bậc 18 có còn đạt với code hiện tại.
+- **r3o oldcode (13:40–13:44):** `tqgqa/backend_r3g.py` = nguyên văn code r3f/r3g (log không có dòng nào của bản vá ⇒ đúng module
+  cũ), j = 19: **trụ 38** (TTFT q99 5.48 s, 4 lần trượt hạn decode). ⇒ code trước vá giờ cũng cho 38 ⇒ khẳng định chênh 38 / 126
+  không do bản vá. Mẫu ở j = 19 tới giờ: buổi sáng r3f/r3g 124–127 (7 lần), buổi chiều 38, 38, 38, 126, 38. *Giả thuyết* chưa
+  kiểm: có yếu tố thay đổi theo thời gian trên máy (không phải nhiệt: gon2 126 khi GPU 66 °C); không đào thêm — luật so sánh mới
+  không dựa vào số này.
 - Ghi chú công cụ: `bench/quality.py` và `bench/serve2a.py` kết thúc bằng `os._exit` ⇒ dòng đếm `GUARD` đăng ký bằng
   `atexit` không in ra ở tqfix. Đã đổi sang in khi bộ đếm chạm lũy thừa của 2; chép riêng `tqgqa/backend.py` lên máy lúc
   gqafix đang chạy (gqafix đã import bản cũ, không đổi hành vi; chỉ phần in log khác) để bước goff có số lần kích hoạt.
