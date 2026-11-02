@@ -601,3 +601,4 @@
 - 2026-11-02 09:51 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3h bước chunk: 138/1 000. Lớp canh + Monitor sống. Credit $3.18.
 - 2026-11-02 09:54 — Người dùng: dồn mọi thay đổi cấu trúc kernel (gộp kernel nhỏ, split, vòng lặp chính) sang giai đoạn ncu; sau r3h hết việc trên vast. Ghi decisions.md, round3.md §12.
 - 2026-11-02 09:58 — Người dùng: hủy máy sau r3h không cần hỏi. Dừng pull_only r3h, bật infra/finish_and_destroy.sh 58622084 r3h (pid 2318153, log logs/finish_r3h.log). Tìm máy L4 có quyền host (ncu).
+- 2026-11-02 10:00 — Khảo sát máy L4 có quyền host (ncu): vast không có L4 VM; ứng viên TensorDock (KVM, ~/bin/bash.23–0.34, chưa đối chiếu), GCP spot ~/bin/bash.28 / on-demand /bin/bash.707 (cần quota), AWS /bin/bash.805. Ghi docs/environment.md.

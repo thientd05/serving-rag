@@ -70,3 +70,22 @@ Chuyển từ CLAUDE.md ngày 2026-10-23.
 - **Đã kiểm trên vast thật (2026-10-18):** máy interruptible bị dừng, `vastai start` thì onstart chạy `autoresume.sh`,
   job chạy tiếp từ Ledger. Mã thoát 3 (invariant `bench/guard.py`) không retry. `finish_and_destroy.sh ID JOB --rc0`
   không hủy máy khi rc ≠ 0.
+
+## Máy L4 có quyền host để chạy ncu (khảo sát 2026-11-02 ~10:05; giá thay đổi, kiểm lại trang chính thức trước khi thuê)
+
+ncu cần quyền đọc bộ đếm hiệu năng: root trong một VM có driver riêng (hoặc `NVreg_RestrictProfilingToAdminUsers=0`), không
+được trong container trên host người khác (lỗi `ERR_NVGPUCTRPERM`; NVIDIA:
+https://developer.nvidia.com/nvidia-development-tools-solutions-err-nvgpuctrperm-nsightcompute).
+
+| Lựa chọn | Kiểu máy | Giá 1× L4 | ncu | Ghi chú / nguồn |
+|---|---|---|---|---|
+| vast L4 (hiện tại) | docker | $0.10–0.50/h | **bị chặn** (đo 2026-10-15) | `vastai search offers 'gpu_name=L4 vms_enabled=true'` 2026-11-02: **không có L4 nào bật VM** |
+| vast sm_89 bật VM (không phải L4) | "VM" | RTX 4060 Ti $0.111 (JP), RTX 4000 Ada $0.241 (HU), RTX 4090 $0.298 (US) | không chắc: lần thử 2026-10-15 offer "VM" vẫn chạy docker, ncu bị chặn | khác số SM / băng thông với L4 ⇒ tối ưu kernel có thể không chuyển sang L4 |
+| Google Cloud g2-standard-4 | VM, root | on-demand $0.707/h (us-central1); spot ~$0.28/h (động) | được (VM tự cài driver) | https://cloud.google.com/products/compute/pricing/accelerator-optimized ; cần tài khoản trả tiền + xin quota GPU (mặc định thường 0); credit dùng thử $300 không gắn được GPU khi còn ở chế độ trial (nhiều nguồn, chưa thấy tài liệu chính thức) |
+| AWS g6.xlarge | VM, root | on-demand $0.805/h (us-east-1); spot ~$0.60 (một nguồn) | được | https://jarvislabs.ai/blog/l4-gpu-price , https://getdeploying.com/gpus/nvidia-l4 ; quota GPU mặc định 0 |
+| TensorDock | VM KVM, root, GPU passthrough | ~$0.23–0.34/h (trang tổng hợp, **chưa đối chiếu trang chính thức**) | *khả năng cao* được (VM riêng) | https://computeprices.com/compare/tensordock-vs-vast , https://www.runpod.io/articles/comparison/runpod-vs-tensordock |
+| Seeweb / UpCloud | cloud server | $0.424 / $0.637/h | chưa rõ (cần xác nhận là VM) | https://computeprices.com/gpus/l4 (cập nhật 2026-11-01) |
+| Jarvis Labs | (có lẽ container) | $0.29–0.44/h | chưa rõ | như trên |
+| Scaleway / OVHcloud | VM | $0.877 / ~$0.91–1.00/h | được | như trên, https://gputracker.dev/provider/ovhcloud |
+
+Credit vast không dùng được ở nền tảng khác.
