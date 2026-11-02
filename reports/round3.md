@@ -501,7 +501,22 @@ Test: `tqgqa/test_guard.py` (chạy trên máy có vLLM).
 | tqs (r3l, KHÔNG vá) | 0.4039: tụt 11.50 % [8.49, 14.60] | 102 | 0.4193 → 0.0071 |
 | **tqfix: TQ + bản vá** (`TQGQA=vllm`, log "[tqgqa] TURBOQUANT backend overridden (TQGQA=vllm)") | **0.4613: −1.07 % [−3.22, 1.00], không tụt** | **0** | 0.4193 → **0.4351** |
 
-- ⇒ **Bản vá #46461 sửa được lỗi**: cùng điều kiện, 0 câu hỏng, F1 về mức batch 1.
+| **gqafix: TQ + TQGQA fp16 + bản vá (cấu hình đang tối ưu)** | **0.4557: 0.15 % [−2.01, 2.34], không tụt** | **0** | (gqas không vá: 105 hỏng, tụt 11.40 %) |
+
+- ⇒ **Bản vá #46461 sửa được lỗi**: cùng điều kiện, 0 câu hỏng, F1 về mức batch 1. Cả TQ một mình lẫn cấu hình đang tối ưu.
+
+**Thông lượng (bước goff, exp `r3_m_goff`, 13:16–13:19):** cấu hình đang tối ưu KHÔNG vá (`TQGQA_GUARD=0` = hành vi vLLM), j = 19
+(0.648 req/s): **TRƯỢT sau 38 request** (TTFT q99 5.5 s, 4 lần trượt hạn decode, 1 586 bước, bước có prefill 9.5 %).
+- **Lỗi thiết kế của tôi:** `tune.py --combo` KHÔNG đo lại mốc trong exp mới (mốc lấy từ `tune_final.json`, `inc.surv: null`)
+  ⇒ bước này không có nhánh "có vá" để so. (r3g "base" đo được mốc vì combo `{}` = chính cấu hình đó.)
+- **Bản vá hầu như không chạm khi phục vụ:** bộ đếm (bản vá tắt, chỉ đếm) dừng ở 32–63 lần (bước × 48 layer) ⇒ ~1 bước
+  trên 1 586 có điều kiện lỗi ⇒ ảnh hưởng của lỗi lên số thông lượng vòng 3 *ước tính* không đáng kể (một bước đi đường
+  nhanh sai thay vì đường chậm đúng).
+- **Câu hỏi mới:** cùng hành vi (không vá) trên cùng máy, r3g noa8 trụ **126** request ở j = 19 (`logs/tune/r3g_noa8.log`),
+  nay **38**. Cả hai trượt vì hạn decode (4 lần). Nếu đây là dao động lặp lại thật thì luật hòa "lệch ≤ 5 request"
+  (`reports/tune_c11.md` §1) quá chặt. *Giả thuyết*, chưa kiểm: (a) dao động lớn khi điểm trượt do sự kiện hiếm (lần trượt
+  hạn decode thứ 4); (b) máy chậm đi (nhiệt/xung). Kiểm bằng job r3n: đo lại cùng cấu hình có vá và không vá, mỗi cái một
+  exp, cùng job.
 - Ghi chú công cụ: `bench/quality.py` và `bench/serve2a.py` kết thúc bằng `os._exit` ⇒ dòng đếm `GUARD` đăng ký bằng
   `atexit` không in ra ở tqfix. Đã đổi sang in khi bộ đếm chạm lũy thừa của 2; chép riêng `tqgqa/backend.py` lên máy lúc
   gqafix đang chạy (gqafix đã import bản cũ, không đổi hành vi; chỉ phần in log khác) để bước goff có số lần kích hoạt.
