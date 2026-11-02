@@ -620,3 +620,4 @@
 - 2026-11-02 11:51 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3j a8full 391/1 000; kế r3k. Lớp canh + Monitor sống. Credit $2.81.
 - 2026-11-02 11:59 — r3j ALL DONE 11:56; a8full: full+W4A8 b1 chia khúc F1 0.4556 (1.28 % [−1.30, 3.83]), 0 câu hỏng. r3k chạy từ 11:57.
 - 2026-11-02 12:10 — r3k TÁI HIỆN: 1.1 b4 xáo 1 budget 8192: 100/1 000 câu hỏng, F1 tụt 12.39 % [8.72, 16.02]. Viết r3l (TQ một mình / TQGQA / không xáo / không TQ). Ghi round3.md §8d.
+- 2026-11-02 12:12 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3l vừa chạy (tqs). pull_only r3l (2410180) + credit_guard + Monitor sống. Credit $2.74.
