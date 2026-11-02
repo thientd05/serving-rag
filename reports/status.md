@@ -590,3 +590,5 @@
 - 2026-11-02 09:11 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3e tq_noise: 3 933/5 000 ⇒ xong ~09:20. Lớp canh + Monitor sống. Credit $3.27.
 - 2026-11-02 09:16 — Người dùng: tối ưu cực hạn trên vast; quy tắc bỏ kỹ thuật lossy giảm cả chất lượng lẫn thông lượng không cần hỏi (W4A8). Ghi decisions.md + memory drop-worthless-lossy.
 - 2026-11-02 09:19 — Chuẩn bị r3g (tối ưu cực hạn không ncu): kernel đường nhanh 4-bit + num_stages, env TQGQA_*; quét launch; A/B W4A8; pmode. Chạy sau r3e. Ghi round3.md §11.
+- 2026-11-02 09:21 — Git: commit 3917470 (snapshot vòng 0–3) push lên origin main (github thientd05/serving-rag); .gitignore thêm .venv-vllm/, third_party/. Từ giờ commit + push sau mỗi kết quả.
+- 2026-11-02 09:25 — r3e: 1.1 b4 xáo 1 F1 0.3995 (b1 0.4573): tụt 12.65 % [11.08, 14.15], trùng 65.6 % (full b4: không tụt, 89.9 %) ⇒ TQGQA (76 %) trong nhiễu TQ; nhưng nghi chất lượng TQ khi prefill bị chia khúc (vòng 1 lạc quan). Ghi round3.md §8b; kiểm bằng r3h.

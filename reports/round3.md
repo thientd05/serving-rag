@@ -225,6 +225,32 @@ mức tụt tương đối ghép cặp, khoảng 95 % bootstrap (2 000 lần, se
   của người dùng — memory judge-batch-cost) ⇒ để người dùng quyết. Nếu cần giảm lệch: biến thể `tf32` (sai số 3.4e-3 thay
   vì ~1e-3 của fp16 nhưng toán hạng fp32, chậm hơn 30 % ở B = 16: 0.379 so với 0.291 ms/layer, §3) hoặc `ieee`.
 
+### 8b. Mốc nhiễu TQ (job r3e, 08:34–09:20): phát hiện chất lượng TQ phụ thuộc cách chạy prefill/batch
+
+1.1 với kernel vLLM, **batch 4 + xáo 1** (như mốc nhiễu của full `full_sep-sA-b4-shuf1`), 5 000 câu, tag
+`full_sep-sA-b4-kvturboquant_4bit_nc-a8fp8-shuf1`; engine `max_num_batched_tokens` 8192 (log engine: "Chunked prefill is
+enabled with max_num_batched_tokens=8192"), nên mỗi lô 4 prompt × ~2.6–3.2 K token ≈ 11–13 K token **bị chia khúc**.
+
+| So sánh (5 000 câu) | F1 | Trùng từng chữ |
+|---|---|---|
+| full b1 → full b4 xáo 1 | 0.4523 → 0.4537 (không tụt) | 89.9 % |
+| **1.1 b1 → 1.1 b4 xáo 1** | 0.4573 → **0.3995: tụt 12.65 % [11.08, 14.15]** | **65.6 %** |
+| 1.1 b1 → 1.1 + TQGQA b1 | 0.4573 → 0.4524 (tụt 1.07 % [−0.11, 2.19]) | 76.0 % |
+
+- **Câu hỏi của §8 được trả lời:** 76 % trùng của TQGQA nằm trên mức nhiễu gộp batch của chính TQ (65.6 %) ⇒ kernel gom
+  nhóm không làm lệch hơn nhiễu vốn có của TQ.
+- **Nhưng lộ ra vấn đề lớn hơn:** F1 của 1.1 tụt 12.65 % chỉ vì chạy batch 4 (full thì không). Trên 200 câu MuSiQue đầu
+  (cùng câu với `tqgqa/e2e_check.py`): 1.1 b1 0.4039, 1.1 b4 0.3645, e2e base (max_num_batched_tokens 2048 ⇒ mọi prompt bị
+  chia khúc, decode cùng lúc tới 16 request) 0.3792; full b1 0.4088, full b4 0.4115.
+- **Giả thuyết** (đã nêu 2026-11-01 22:03, `reports/greedy.md` §2d; chưa kiểm riêng): backend TURBOQUANT prefill khúc đầu
+  bằng K/V chính xác, còn các khúc sau (chunked prefill) đọc lại KV đã lượng tử của khúc trước ⇒ prompt bị chia khúc thấy
+  KV 4-bit ngay trong prefill. Bộ chất lượng vòng 1 chạy batch 1 với token budget 8192 ≥ mọi prompt (~3 K) ⇒ **không
+  prompt nào bị chia khúc ⇒ số chất lượng vòng 1 của mọi cấu hình TQ có thể lạc quan so với phục vụ thật**, nơi
+  max_num_batched_tokens 2048 chia khúc gần như mọi prompt RAG. Giả thuyết thay thế: decode nhiều request cùng lúc
+  (B > 1) có lỗi số học trong kernel TQ.
+- **Cách kiểm (job r3h, sau r3g):** 1.1 kernel vLLM, batch 1, max_num_batched_tokens 2048 (chỉ chia khúc, decode B = 1) so
+  với batch 1 token budget 8192 (ledger có sẵn), cộng đối chứng full cùng chế độ; ~1 000 câu.
+
 ## 9. Cờ ở điểm gãy mới (job r3d, exp `r3_tune`; mốc 1.1 + TQGQA: trượt ở j = 16 sau 74 request, r3c; mỗi giá trị thách đấu riêng từ mốc)
 
 | Cờ | Giá trị | Kết quả ở j = 16 (0.5 req/s) | Luật hòa |
