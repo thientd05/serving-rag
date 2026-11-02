@@ -353,3 +353,13 @@ bật, `gpu_memory_utilization` 0.98, `long_prefill_token_threshold` 1536). Cùn
 | Cấu hình | j = 19 (0.648 req/s) | Ghi chú |
 |---|---|---|
 | mốc: 1.1 + TQGQA + max_num_seqs 32 (exp `r3_g_base`) | TRƯỢT, n = **127**, 4 trượt decode (q01 0.70), TTFT q99 6.8 s | lặp lại đúng n = 127 của r3d/r3f ⇒ mốc ổn định |
+| **bỏ W4A8**: TQ 4-bit + TQGQA + max_num_seqs 32 (exp `r3_g_noa8`) | TRƯỢT, n = **126**, 4 trượt decode (q01 0.77), TTFT q99 10.2 s (2 > 10 s); kiểm 16 câu F1 0.357 | 126 so với 127: **hòa** (cách biệt ≤ 5 = nhiễu giữa hai lần thuê, `reports/tune_c11.md` §1) |
+
+**Quyết định: BỎ W4A8 FP8** (quy tắc người dùng 2026-11-02 ~09:15, `docs/decisions.md`): ở cấu hình tốt nhất, W4A8 không
+mua thêm thông lượng (127 so với 126 request ở cùng bậc trượt, cùng job; profile decode: +1.5 ms/bước, §4) trong khi tốn
+chất lượng theo câu lật (vòng 1, giám khảo lượt đầu: lật 5.26 % = 2.1× nhiễu so với 3.76 % = 1.5× của #1 TQ 4-bit một
+mình; độ đúng so với #1 không khác đo được, +0.04 % [−1.15, 1.23], PLAN.md). Kỹ thuật lossy không đổi được gì ⇒ bỏ.
+**Mốc mới: TQ 4-bit + TQGQA + max_num_seqs 32** (đạt chắc 0.545 với W4A8; bản không W4A8 chưa dò bậc đạt riêng — j = 19
+trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính thức). Chất lượng 5 000 câu của "#1 + TQGQA" chưa đo (đã có
+#1 không TQGQA ở vòng 1).
+
