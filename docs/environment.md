@@ -89,3 +89,23 @@ https://developer.nvidia.com/nvidia-development-tools-solutions-err-nvgpuctrperm
 | Scaleway / OVHcloud | VM | $0.877 / ~$0.91–1.00/h | được | như trên, https://gputracker.dev/provider/ovhcloud |
 
 Credit vast không dùng được ở nền tảng khác.
+
+### Kiểm định uy tín (2026-11-02 ~10:15; người dùng ưu tiên ổn định, chắc chắn chạy được, tránh nạp dư)
+
+- **TensorDock** — rẻ nhưng **rủi ro**: marketplace, không cam kết uptime (https://deploybase.ai/articles/tensordock-vs-runpod);
+  Trustpilot 2026 có phàn nàn VM sập, không khởi động được 2 ngày, hỗ trợ chậm (https://www.trustpilot.com/review/tensordock.com);
+  bị Voltage Park mua 3/2025, phục hồi "không đều" (https://www.thundercompute.com/blog/tensordock-alternatives, nguồn đối
+  thủ); review khác cho 4.1/5, uptime 99.1 % host data-center (https://www.gpucloudlist.com/en/blog/tensordock-review-cheapest-h100).
+  Mức nạp tối thiểu: chưa tìm thấy.
+- **Google Cloud** — uy tín cao, VM thật; **ncu trên L4 ở GCP đã có người làm** (g2-standard-16 L4, cần `sudo modprobe` bật bộ
+  đếm: https://huggingface.co/datasets/rtferraz/cuda-kernel-engineering/blob/main/01-vector-add/README.md). Trả sau theo giờ
+  (không có mức nạp tối thiểu ⇒ không dư). **Rủi ro chính: quota GPU** tài khoản mới = 0, xin tăng có thể mất 24–48 h hoặc
+  bị từ chối tự động (https://discuss.google.dev/t/stuck-requesting-l4-gpu-quota-verified-personal-account-directed-to-sales-sales-refuses/186968 ,
+  https://discuss.google.dev/t/cloud-run-gpu-quota-not-activated-after-50-hours-on-paid-account/323795); trial $300 không gắn
+  GPU khi chưa nâng cấp tài khoản.
+- **AWS** — uy tín cao, VM thật, trả sau; quota "Running On-Demand G and VT instances" mặc định 0, phải xin (thời gian chưa
+  rõ) (https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html). $0.805/h.
+- **Scaleway / OVHcloud** — nhà cung cấp châu Âu lâu năm, VM; ~$0.88–1.00/h; một số GPU Scaleway cần xác minh danh tính
+  (KYC 1–2 ngày), quota theo tổ chức (https://www.scaleway.com/en/docs/organizations-and-projects/organization/organization-quotas/).
+- **RunPod / Jarvis Labs / Modal** — container/pod ⇒ bộ đếm do driver host quyết định, mặc định bị chặn
+  (https://docs.lium.io/pod-users/gpu-profiling) ⇒ không chắc chạy được ncu.
