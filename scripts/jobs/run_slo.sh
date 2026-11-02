@@ -3,7 +3,7 @@
 # tail crosses the SLO (bench/serving/serve2a.py --slo; MLPerf Inference LLM Q&A limits), cbe r = 0.16 vs full on the SAME host,
 # long requests first (Musique extended top-12, context p50 5469 tokens), then the top-6 sets (CacheBlend §7.1 Fig. 14)
 # and Fig. 15c. Supersedes scripts/jobs/run_fig14_cbe.sh (its finished steps resume from the Ledger). Priority order under
-# the budget cap of credit_guard. Same step machinery as scripts/jobs/run_cbe_cal.sh.
+# the budget cap of credit_guard. Each step stops the job on failure (3 = invariant, not retried), logscan I4.
 #   python3 infra/remote.py --tries 1 run slo -- bash scripts/jobs/run_slo.sh
 set -u
 cd "$(dirname "$0")/../.."

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Test of the async-scheduling hypothesis (reports/status.md 2026-10-23 05:0x): cbe r = 0.16 on Musique top-12 with
 # vLLM's async scheduling off, same store and SLO as scripts/jobs/run_slo.sh s_cbe12 (which failed at 0.5 and 0.25 req/s),
-# at most 2 probes (0.5, then 0.25 if 0.5 fails). Same step machinery as scripts/jobs/run_cbe_cal.sh.
+# at most 2 probes (0.5, then 0.25 if 0.5 fails). Same step machinery as scripts/jobs/run_slo.sh.
 #   python3 infra/remote.py --tries 1 run async -- bash scripts/jobs/run_async.sh
 set -u
 cd "$(dirname "$0")/../.."

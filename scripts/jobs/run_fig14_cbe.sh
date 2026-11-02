@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fig. 14 (CacheBlend §7.1: MuSiQue / 2WikiMQA extended, Poisson request rates) and Fig. 15c (batch) on cbe, with full
 # recompute on the SAME host for the A/B. Part a: full + E2 batch (no disk store); part b: E1a cbe without skip, E1b
-# E3 top-12 Musique, E1b skip policy (priority order under the budget cap of credit_guard). Same step machinery as run_cbe_cal.sh.
+# E3 top-12 Musique, E1b skip policy (priority order under the budget cap of credit_guard). Same step machinery as scripts/jobs/run_slo.sh.
 #   python3 infra/remote.py --tries 1 run fig14a -- bash scripts/jobs/run_fig14_cbe.sh a   (part a: no KV store involved)
 #   python3 infra/remote.py --tries 1 run fig14b -- bash scripts/jobs/run_fig14_cbe.sh b   (part b: cbe with the disk store)
 set -u

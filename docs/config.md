@@ -7,7 +7,7 @@ Chuyển từ CLAUDE.md ngày 2026-10-23.
 | Model | `Qwen/Qwen3-30B-A3B-Instruct-2507` | config HF: hidden 2048, 48 layer, 32 Q head / 4 KV head, head_dim 128, 128 expert top-8, moe_intermediate 768 |
 | Quant | W4A16 g128: `RedHatAI/Qwen3-30B-A3B-Instruct-2507-quantized.w4a16` (dự phòng `stelterlab/...-AWQ`) | Marlin MoE của vLLM đọc được |
 | GPU | NVIDIA L4 24 GB, sm_89, thuê trên vast.ai | |
-| Engine | vLLM 0.31.0. `src/cbe/` (2026-10-22) là engine CacheBlend riêng, nay chỉ còn để tham khảo vì CacheBlend trượt vòng 1. LMCache 0.5.6 chỉ là nguyên mẫu GĐ1–2a (không hỗ trợ Qwen3-MoE, không chạy với vLLM 0.31 nếu không vá). | PyPI |
+| Engine | vLLM 0.31.0. `src/cbe/` (2026-10-22) là engine CacheBlend riêng, nay chỉ còn để tham khảo vì CacheBlend trượt vòng 1. LMCache 0.5.6 chỉ là nguyên mẫu GĐ1–2a (không hỗ trợ Qwen3-MoE, không chạy với vLLM 0.31 nếu không vá); **đã xóa khỏi repo và khỏi bước cài trên vast 2026-11-02** (`docs/decisions.md`). | PyPI |
 
 ## Vì sao chọn model này
 

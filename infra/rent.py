@@ -121,7 +121,7 @@ def up(profile, ondemand, disk, exclude=(), machine=None):
             break
         time.sleep(15)
     # the RAM vast lists can be wrong (host 56133769: listed 25 GB, cgroup memory.max 54 GiB, CLAUDE.md): read the
-    # container's own limit; bench/run_2a.sh sizes the LMCache CPU store from it
+    # container's own limit (the CPU KV stores are sized from it)
     lim = subprocess.run(cmd.split() + ["-o", "ConnectTimeout=15", "cat /sys/fs/cgroup/memory.max; "
                                         "awk '/MemTotal/{print $2*1024}' /proc/meminfo"],
                          capture_output=True, text=True).stdout.split()

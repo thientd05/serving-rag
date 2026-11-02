@@ -1,28 +1,23 @@
 """Stop-and-fix invariants of phase 2a (PLAN.md §2a.2). A broken invariant prints "GUARD <I#>: ..." and exits with
 code 3; infra/job.sh does not retry code 3 and infra/watch_events.sh reports the line.
 
-  I1  tokens loaded = tokens the lookup reported, per request          -> blend/fix2a.py blend_step (in the engine)
+  I1  every cbe request was blended (src/cbe/connector.py stats, checked by the callers)
   I2  no blend output with TTFT < 0.1 s or empty text; the hit part never covers the query segment
   I3  sliding F1 over 50 requests: blend not below full (same requests) by more than 0.15
-  I4  no "Double unpin" / "Mismatch in tokens" / "skip blend" / Traceback / CPU store giving up / leaked MemoryObj in
-      the log. NOT "Failed to batched allocate": LMCache logs it on every allocation attempt in a full store right
-      before it evicts (LMC v1/memory_management.py:1540-1550 -> tensor_memory_allocator.py:155-160 returns None ->
-      local_cpu_backend.py:795-840 evicts and retries; 149 566 such lines in logs/ of phase 1). It is counted only.
+  I4  no Traceback / GUARD line in the job log (logscan). Until 2026-11-02 it also matched LMCache's fatal messages
+      ("Double unpin", "Mismatch in tokens", ...) and an in-process handler on the lmcache logger; removed with LMCache.
   I5  after warm-up, measured chunk hit rate >= 0.8 x the LRU simulation (bench/analysis/sim_store.py) at the same store size
 
-  python3 bench/guard.py logscan logs/<job>.log [--from-line N]     # I4 over a log (also run by bench/run_2a.sh)
+  python3 bench/guard.py logscan logs/<job>.log [--from-line N]     # I4 over a log (scripts/jobs/run_slo.sh)
 """
 import json
-import logging
 import os
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FATAL = re.compile(r"Double unpin|Mismatch in tokens|skip blend|Traceback|CPU store under pressure|"
-                   r"being garbage collected with ref_count|^GUARD ")
-COUNTED = re.compile(r"Failed to batched allocate")
+FATAL = re.compile(r"Traceback|^GUARD ")
 
 
 def fail(inv, msg):
@@ -32,34 +27,10 @@ def fail(inv, msg):
     os._exit(3)
 
 
-class LogGuard(logging.Handler):
-    """In-process I4: attached to the lmcache logger; a fatal message stops the run at once."""
-
-    def __init__(self):
-        super().__init__(logging.WARNING)
-        self.counted = 0
-
-    def emit(self, record):
-        try:
-            msg = record.getMessage()
-        except Exception:  # a broken log call must not hide the run
-            return
-        if COUNTED.search(msg):
-            self.counted += 1
-        elif FATAL.search(msg):
-            fail("I4", msg[:300])
-
-
-def install_log_guard():
-    h = LogGuard()
-    logging.getLogger("lmcache").addHandler(h)
-    return h
-
-
 def check_output(tag, i, ttft, text, system):
-    """I2 (output part), blend only: prefix caching can legitimately answer in < 0.1 s when vLLM's APC holds all
+    """I2 (output part), cbe only: prefix caching can legitimately answer in < 0.1 s when vLLM's APC holds all
     but the query (2Wiki prefix request 1093 on 56438516: 0.098 s)."""
-    if system not in ("blend", "cbe"):
+    if system != "cbe":
         return
     if ttft is not None and ttft < 0.1:
         fail("I2", f"{tag} request {i}: TTFT {ttft:.3f} s < 0.1 s (A10/A10b symptom)")
@@ -97,24 +68,19 @@ def check_hit_rate(tag, measured, simulated, frac=0.8):
 
 
 def logscan(path, from_line=0):
-    bad, counted = [], 0
+    bad = []
     with open(path, errors="replace", newline="\n") as f:  # count lines as wc -l does (\r of progress bars)
         for n, line in enumerate(f):
-            if n < from_line:
-                continue
-            if COUNTED.search(line):
-                counted += 1
-            elif FATAL.search(line):
+            if n >= from_line and FATAL.search(line):
                 bad.append(f"{n + 1}: {line.rstrip()[:300]}")
-    return bad, counted
+    return bad
 
 
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "logscan":
         start = int(sys.argv[sys.argv.index("--from-line") + 1]) if "--from-line" in sys.argv else 0
-        bad, counted = logscan(sys.argv[2], start)
-        print(f"[guard] logscan {sys.argv[2]} from line {start}: {len(bad)} fatal, "
-              f"{counted} 'Failed to batched allocate' (counted only)")
+        bad = logscan(sys.argv[2], start)
+        print(f"[guard] logscan {sys.argv[2]} from line {start}: {len(bad)} fatal")
         for b in bad[:20]:
             print("  " + b)
         if bad:

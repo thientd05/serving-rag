@@ -38,7 +38,7 @@ Nguồn: CacheBlend, arXiv 2405.16444, EuroSys'25. Phương pháp đã trượt 
 - Không có loading controller; KV cũ nằm sẵn trên GPU.
 
 **Các điểm khác:**
-- **Nguyên mẫu LMCache 0.5.6 (GĐ1–2a):** đã cất ở `archive/lmcache_proto/` (2026-10-22, README trong đó). Không hỗ
+- **Nguyên mẫu LMCache 0.5.6 (GĐ1–2a):** đã cất ở `archive/lmcache_proto/` (2026-10-22), **xóa 2026-11-02**; đọc lại bằng `git show 682f7f0:archive/lmcache_proto/<file>` (source LMCache: github.com/LMCache/LMCache v0.5.6 @ `3e11e10`). Không hỗ
   trợ Qwen3-MoE (`NotImplementedError`), không chạy với vLLM 0.31 nếu không vá. Các bẫy đã gặp ghi trong
   `archive/lmcache_proto/reports/`.
 - **Split dataset:** 150 câu MuSiQue của repo ⊂ MuSiQue ans v1.0 dev; 200 câu 2Wiki ⊂ validation (kiểm 2026-10-15).

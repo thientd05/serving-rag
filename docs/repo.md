@@ -26,7 +26,7 @@ bench/           harness đo (gói Python)
     workload.py, prompts.py, gen_similar.py   workload Fig. 14 (MuSiQue / 2WikiMQA extended)
     mem_probe.py     gpu_memory_utilization an toàn lớn nhất; tok_per_word.py: token/từ cho tốc độ đọc
   quality/         chất lượng (batch 1) + giám khảo
-    quality.py       chất lượng + TTFT từng request (--kv-dtype, --marlin-input, --topk, --system cbe)
+    quality.py       chất lượng + TTFT từng request (--system full|full_sep|prefix|cbe, --kv-dtype, --marlin-input, --topk)
     data.py, data_r15.py   dựng bộ câu hỏi (CacheBlend §7.1; bộ 5 000 câu)
     judge_batch_build.py   lô chấm giám khảo (chỉ câu trả lời chưa có điểm); rejudge_build.py: chấm lại mù
     r15_table.py, greedy_drop.py, noise_calib.py   tụt so với full, m_full + độ lật nhiễu, hiệu chỉnh cấu hình
@@ -35,9 +35,9 @@ bench/           harness đo (gói Python)
   analysis/        phân tích offline (không GPU)
     make_figures.py  hình của report.html (tự thêm cấu hình mới đo + chấm đủ); CHÚ Ý: xóa hình cũ ngay khi nạp
     analyze.py       rows, judge_verdicts, judge_todo, flips (thư viện chung của các bảng)
-    diag_a_*.py, decode_dominance.py, sim_store.py, sim_cbe_store.py, skip_threshold.py, apc_sim.py, analyze_cal.py
+    diag_a_*.py, decode_dominance.py, sim_store.py, sim_cbe_store.py, skip_threshold.py, apc_sim.py
   profiling/       đo nút thắt: profile_decode.py, sched_breakdown.py, nsys_*.py, decode_curve.py, p1_layers.py,
-                   disk_bench.py, gpu_clock_summary.py (tóm tắt logs/gpu/*.csv: xung SM, nhiệt, công suất, throttle)
+                   gpu_clock_summary.py (tóm tắt logs/gpu/*.csv: xung SM, nhiệt, công suất, throttle)
 tests/           pytest, cùng cấu trúc: tests/bench, tests/cbe, tests/tqgqa, tests/ref
 scripts/jobs/    job vast (run_*.sh), mỗi file một lần chạy; gọi bằng infra/remote.py run <tên> -- bash scripts/jobs/run_X.sh
 infra/           công cụ máy (script thường, không phải gói; import nhau bằng sys.path tới infra/)
@@ -45,8 +45,8 @@ infra/           công cụ máy (script thường, không phải gói; import n
   ckpt.py          ghi kết quả append + fsync, resume theo key
   setup_remote.sh  dựng máy idempotent (venv, vLLM ghim, `pip install -e .`, model, nsys, probe PCIe)
   finish_and_destroy.sh, fallback_destroy.sh, credit_guard.py, requeue_bid.sh, wait_rent_run.sh, chain_*.sh
-archive/         nguyên mẫu LMCache GĐ1–2a + bản cũ 350 câu, chỉ để tra cứu (không push; riêng blend/ được PUSH_R15=1
-                 đẩy về /root/serving-rag/blend/, quality.py và serve2a.py thêm gốc repo vào sys.path cho nó)
+archive/         bản cũ 350 câu (2026-11-01_r350/), chỉ để tra cứu, không push. Nguyên mẫu LMCache (lmcache_proto/) đã
+                 xóa 2026-11-02: `git show 682f7f0:archive/lmcache_proto/<file>`
 results/         số đo thô kèm metadata máy (append, resume được); results/judge/: giám khảo
 reports/         phân tích; status.md = nhật ký theo giờ; cbe_mapping.md = sổ nguồn gốc số liệu (nội bộ)
 figures/         hình PNG/PDF của report.html

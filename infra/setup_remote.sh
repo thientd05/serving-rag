@@ -10,7 +10,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 VLLM=0.31.0     # PyPI latest on 2026-10-15 (CLAUDE.md)
-LMCACHE=0.5.6   # PyPI latest on 2026-10-15; wheel needs cupy-cuda13x -> host driver must support CUDA 13
 MODEL=${MODEL_ID:-RedHatAI/Qwen3-30B-A3B-Instruct-2507-quantized.w4a16}  # MODEL_ID/MODEL_DIR as bench/common.py
 VENV=/root/venv
 MODELS=/root/models
@@ -26,14 +25,13 @@ uv_venv() {
 }
 
 packages() {
-  if $VENV/bin/python -c "import vllm, lmcache, sys; sys.exit(vllm.__version__ != '$VLLM')" 2>/dev/null; then
+  if $VENV/bin/python -c "import vllm, sys; sys.exit(vllm.__version__ != '$VLLM')" 2>/dev/null; then
     log "packages already installed"; return
   fi
-  uv pip install -q -p $VENV "vllm==$VLLM" "lmcache==$LMCACHE" hf_transfer "huggingface_hub[cli]" \
-    rouge-score sentence-transformers langchain-text-splitters datasets ninja nvtx  # ninja: FlashInfer JIT; nvtx: LMCache ranges (lmcache/utils.py:21)
-  # LMCache's CUDA extension is a prebuilt wheel without a torch pin; fail loudly if its ABI does not
-  # match the torch that vLLM pulls in, instead of failing later inside a benchmark.
-  $VENV/bin/python -c "import torch, vllm, lmcache, lmcache.cuda_ops; print('torch', torch.__version__, 'cuda', torch.version.cuda)"
+  # lmcache==0.5.6 was installed here until 2026-11-02 (LMCache prototype, removed: docs/decisions.md)
+  uv pip install -q -p $VENV "vllm==$VLLM" hf_transfer "huggingface_hub[cli]" \
+    rouge-score sentence-transformers langchain-text-splitters datasets ninja nvtx  # ninja: FlashInfer JIT; nvtx: NVTX ranges
+  $VENV/bin/python -c "import torch, vllm; print('torch', torch.__version__, 'cuda', torch.version.cuda)"
 }
 
 project() {
@@ -79,7 +77,7 @@ import json, os, subprocess, sys, importlib.metadata as md
 sys.path.insert(0, "infra")
 from ckpt import atomic_write, machine_meta
 pk = {}
-for p in ["vllm", "lmcache", "torch", "transformers", "flashinfer-python", "triton", "cupy-cuda13x"]:
+for p in ["vllm", "torch", "transformers", "flashinfer-python", "triton"]:
     try:
         pk[p] = md.version(p)
     except md.PackageNotFoundError:

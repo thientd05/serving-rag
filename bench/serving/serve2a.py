@@ -1,6 +1,6 @@
 """Fig. 14 for phase 2a: TTFT under load on MuSiQue / 2WikiMQA extended, several request rates in one process.
 
-  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/serving/serve2a.py --system blend --ds musique --rates 0.6,0.9,1.2
+  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/serving/serve2a.py --system cbe --ds musique --rates 0.6,0.9,1.2
 
 Paper (§7.1-7.2): 6000 requests (1500 original + 4500 similar), top-6 chunks in random order, results of the first
 1K requests skipped because the KV store starts empty; Fig. 14 plots delay vs request rate.
@@ -9,18 +9,18 @@ Differences to bench/serve_sim.py (phase 1), PLAN.md §2a.1 M1-M4 (OUR CHOICES, 
   M3  one process per system: the first --warm requests are replayed back to back (not recorded), then rate k
       serves requests [warm + k*per, warm + (k+1)*per) with Poisson arrivals (exponential gaps, seed 0 + k, as
       `vllm bench serve`, vllm/benchmarks/serve.py:424), and the engine drains before the next rate starts.
-      Warm-up: blend 1000 (the paper's 1K); prefix 100 (vLLM's APC lives in the GPU KV pool, 38 480 tokens
+      Warm-up: cbe 1000 (the paper's 1K); prefix 100 (vLLM's APC lives in the GPU KV pool, 38 480 tokens
       = ~12 prompts of ~3.1K, results/p1_layers, so older requests are evicted anyway); full none (nothing cached).
       After a crash the --warm requests right before the first unrecorded one are replayed, then timing resumes.
   M1  every row keeps the output text and its F1 (max over the gold answers, CB utils.py; similar queries carry the
       original's answers, data/workload/*/extended.jsonl).
-  M2  hit rates counted per request (blend/fix2a.py): chunk segments hit at lookup, tokens loaded / forced /
+  M2  hit rates counted per request (src/cbe/connector.py): chunk segments hit at lookup, tokens loaded / forced /
       recomputed; not vLLM's "External prefix cache hit rate", which after A14 also counts forced misses.
 Invariants (bench/guard.py, exit 3): I1 in the engine, I2 per output, I3 F1 window vs full rows of the same
-requests (when the full system already ran), I4 log handler, I5 chunk hit rate of the first rate vs bench/analysis/sim_store.py.
+requests (when the full system already ran), I5 chunk hit rate of the first rate vs bench/analysis/sim_store.py.
 TTFT = wall time from the request's scheduled arrival to its first output token (includes queueing).
-Systems: full (vLLM, no prefix caching), prefix (vLLM APC), blend (LMCache in-process CacheBlend + blend/patch.py +
-blend/fix2a.py, CPU store LMCACHE_MAX_LOCAL_CPU_SIZE GB, check layer 1, --r).
+Systems: full (vLLM; prefix caching per --apc), prefix (vLLM APC), cbe (CacheBlend on src/cbe/, CPU store CBE_CPU_GB GB,
+check layer 1, --r). The LMCache system blend was removed on 2026-11-02 (docs/decisions.md).
 Harness (--harness, 2026-10-30): step = LLMEngine in this process (VLLM_ENABLE_V1_MULTIPROCESSING=0), this script calls
 eng.step(); async = AsyncLLM with the engine core in its own process, as `vllm serve` (full / prefix only):
 
@@ -38,20 +38,19 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))   # blend/: PUSH_R15=1 copy at the repo root, not installed
 from bench.common import TOKENIZER, Ledger, env_meta, gpu_log, make_async_llm, make_llm  # noqa: E402
 from bench.metrics import f1_max  # noqa: E402
-from bench.quality.quality import SEP_STR, lmcache_env  # noqa: E402
+from bench.quality.quality import SEP_STR  # noqa: E402
 from bench.serving.prompts import build_prompts, requests  # noqa: E402
 from bench import guard  # noqa: E402
 
-WARM = {"full": 0, "prefix": 100, "blend": 1000, "cbe": 1000}
+WARM = {"full": 0, "prefix": 100, "cbe": 1000}
 ENGINES = []  # AsyncLLM engines, shut down before os._exit (their engine core runs in a child process)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--system", choices=["full", "prefix", "blend", "cbe"], required=True)  # cbe: our engine, src/cbe/
+    ap.add_argument("--system", choices=["full", "prefix", "cbe"], required=True)  # cbe: our engine, src/cbe/
     ap.add_argument("--ds", choices=["musique", "wikimqa", "ragpulse"], required=True,
                     help="ragpulse: real RAG trace, random tokens per hash id, forced output lengths (bench/serving/ragpulse.py)")
     ap.add_argument("--rates", help="comma list, served in this order (or --slo: binary search of the rate)")
@@ -80,7 +79,7 @@ def main():
                     '"1"}\'; each one goes into the tag (-e<key><value>)')
     ap.add_argument("--search", default="0.5,10,0.1", help="first rate, max probes, stop when hi - lo <= this (req/s)")
     ap.add_argument("--per", type=int, default=1000, help="requests per rate")
-    ap.add_argument("--warm", type=int, help="requests replayed before timing; default: blend 1000, prefix 100, full 0")
+    ap.add_argument("--warm", type=int, help="requests replayed before timing; default: cbe 1000, prefix 100, full 0")
     ap.add_argument("--start", type=int, help="first timed request index (default = --warm; MuSiQue runs of 2026-10-18 "
                                                "used the default, so systems were timed on different requests)")
     ap.add_argument("--r", type=float, default=0.16)
@@ -103,7 +102,7 @@ def main():
                     help="W4A8: VLLM_MARLIN_INPUT_DTYPE (vllm/envs.py:1545, marlin_utils.py:720 in v0.31.0); tag "
                          "suffix -a8<dtype>. int8 is not offered: Marlin INT8 gives garbage (reports/quality_accept.md §3b)")
     ap.add_argument("--harness", choices=["step", "async"], default="step",
-                    help="step: LLMEngine in this process, needs VLLM_ENABLE_V1_MULTIPROCESSING=0 (blend / cbe patch "
+                    help="step: LLMEngine in this process, needs VLLM_ENABLE_V1_MULTIPROCESSING=0 (cbe patches "
                          "it in-process); async: AsyncLLM, engine core in a child process as `vllm serve` (vllm/v1/"
                          "engine/async_llm.py:180), full / prefix only; tag suffix -async")
     ap.add_argument("--sched-log", action="store_true",
@@ -115,7 +114,7 @@ def main():
     if a.harness == "step":
         assert os.environ.get("VLLM_ENABLE_V1_MULTIPROCESSING") == "0"
     else:
-        assert a.system in ("full", "prefix"), "--harness async: blend / cbe patch vLLM in this process"
+        assert a.system in ("full", "prefix"), "--harness async: cbe patches vLLM in this process"
     assert (a.kv_dtype == "auto" and not a.marlin_input) or a.system in ("full", "prefix"), \
         "--kv-dtype / --marlin-input: round-2 candidates run on full / prefix"
     warm = WARM[a.system] if a.warm is None else a.warm
@@ -135,20 +134,8 @@ def main():
     if os.environ.get("SERVE_ASYNC") == "0":
         kw["async_scheduling"] = False
     cpu_gb = disk_gb = None
-    if a.system == "blend":
-        os.environ["BLEND_2A"] = "1"
-        lmcache_env(a.r, 1)
-        cpu_gb = os.environ["LMCACHE_MAX_LOCAL_CPU_SIZE"]
-        disk_gb = os.environ.get("BLEND_DISK_GB")  # write-through disk tier behind the CPU store (archive/lmcache_proto/reports/p2a.md §10)
-        import blend.patch
-        blend.patch.apply()
-        from blend import fix2a
-        from vllm.config import KVTransferConfig
-        kw["kv_transfer_config"] = KVTransferConfig(kv_connector="LMCacheConnectorV1", kv_role="kv_both")
     stm = None
-    if a.system == "blend":
-        stm = fix2a
-    if a.system == "cbe":  # the engine of src/cbe/ (no LMCache); store sizes from CBE_CPU_GB / CBE_DISK_GB / CBE_DISK_DIR
+    if a.system == "cbe":  # the engine of src/cbe/; store sizes from CBE_CPU_GB / CBE_DISK_GB / CBE_DISK_DIR
         import cbe
         from transformers import AutoTokenizer
         cpu_gb = os.environ.get("CBE_CPU_GB", "16")
@@ -159,7 +146,6 @@ def main():
         extra = {} if min_load is None else {"min_load_tokens": int(min_load)}
         kw["kv_transfer_config"] = cbe.kv_config(sep=sep, r=a.r, cpu_gb=float(cpu_gb), disk_gb=float(disk_gb or 0),
                                                  disk_dir=os.environ.get("CBE_DISK_DIR", "/root/cbe_kv"), **extra)
-    lg = guard.install_log_guard()
     if a.system == "prefix" or (a.system == "full" and a.apc == "on"):
         kw["enable_prefix_caching"] = True
     if a.kv_dtype != "auto":
@@ -177,11 +163,7 @@ def main():
     engine = json.loads(a.engine) if a.engine else {}
     assert not set(engine) & set(kw), f"--engine overrides {set(engine) & set(kw)}"
     kw.update(engine)
-    st = "-st" if a.system == "blend" and os.environ.get("BLEND_2A_ST") == "1" else ""  # blend/fix2a.py part st
-    dk = f"-disk{disk_gb}" if disk_gb else ""
-    if disk_gb and a.system == "blend":
-        from blend import fix2a as _f2
-        dk += "-lz" if _f2.enabled("lazy") else ""  # part lazy (2e) vs the sync disk reads of the 2d runs
+    dk = ""
     if a.system == "cbe":
         dk = f"-disk{disk_gb}" if disk_gb else ""
         dk += f"-ml{os.environ['CBE_MIN_LOAD']}" if os.environ.get("CBE_MIN_LOAD") is not None else ""
@@ -198,10 +180,9 @@ def main():
     wl += "".join(f"-e{k}{v}" for k, v in sorted(env.items()))
     if slo:
         wl += f"-slo{a.slo.replace(',', '_')}q{a.slo_q}p{a.per}"
-    sys_tag = f"{a.system}{f'-r{a.r}-cpu{cpu_gb}{dk}' if a.system in ('blend', 'cbe') else ''}{st}{a.tag}{wl}-{a.ds}"
+    sys_tag = f"{a.system}{f'-r{a.r}-cpu{cpu_gb}{dk}' if a.system == 'cbe' else ''}{a.tag}{wl}-{a.ds}"
     meta = {**env_meta(), "system": a.system, "ds": a.ds, "rates": rates, "per": a.per, "warm": warm, "start": start, "r": a.r,
-            "lmc_cpu_gb": cpu_gb, "lmc_disk_gb": disk_gb, "sep": SEP_STR, "arrivals": "poisson, seed 0 + rate index",
-            "b2a_off": os.environ.get("BLEND_2A_OFF", ""), "b2a_st": bool(st), "blend_rows": os.environ.get("BLEND_ROWS", "8192")}
+            "lmc_cpu_gb": cpu_gb, "lmc_disk_gb": disk_gb, "sep": SEP_STR, "arrivals": "poisson, seed 0 + rate index"}
     meta.update(slo=slo, slo_q=a.slo_q, search=a.search, apc=a.apc, engine=engine, kv_dtype=a.kv_dtype, env=env,
                 min_duration=a.min_duration, ragpulse_shuffle_seed=0 if a.ds == "ragpulse" else None,
                 grid=a.grid, challenge=chal, max_probes=a.max_probes, grid_rate=f"{GRID_BASE} * 2^(j/{GRID_STEPS})",
@@ -385,8 +366,7 @@ def main():
                        "cached_tokens": getattr(o, "num_cached_tokens", None), "output": text,
                        "f1": f1_max(text, reqs[i]["answers"], tok) if reqs else None,
                        "orig": reqs[i].get("orig") if reqs else None,
-                       "warm_replayed": first - lo, "warm_s": warm_s, "gpu_log": glog,
-                       "lmc_failed_alloc_lines": lg.counted}
+                       "warm_replayed": first - lo, "warm_s": warm_s, "gpu_log": glog}
                 if stm is not None:
                     b2 = stm.pop_stats(stm.STATS, o.request_id)
                     lk = b2["lookup"] if b2 else stm.pop_stats(stm.LOOKUP, o.request_id)
@@ -787,7 +767,7 @@ def summarize(tag, rate, rows):
     span = max(r["done_s"] for r in rows) - min(r["arrive_s"] for r in rows)
     print(f"[serve2a] {tag} rate {rate}: n={len(rows)} TTFT p50 {q(0.5):.2f} p90 {q(0.9):.2f} s, "
           f"F1 {statistics.mean(r['f1'] for r in rows) if rows[0]['f1'] is not None else float('nan'):.3f}, served {len(rows) / span:.3f} req/s"
-          + (f", chunk hit {chunk_hit(rows):.1%}" if rows[0].get("system") in ("blend", "cbe") else ""), flush=True)
+          + (f", chunk hit {chunk_hit(rows):.1%}" if rows[0].get("system") == "cbe" else ""), flush=True)
 
 
 def shutdown_engines():
@@ -809,7 +789,7 @@ if __name__ == "__main__":
         shutdown_engines()
         sys.stdout.flush()
         sys.stderr.flush()
-        os._exit(1)  # LMCache background threads keep the process alive after an exception (seen in p1b)
+        os._exit(1)  # background threads can keep the process alive after an exception (seen in p1b)
     shutdown_engines()
     sys.stdout.flush()
     sys.stderr.flush()
