@@ -309,8 +309,11 @@ bật, `gpu_memory_utilization` 0.98, `long_prefill_token_threshold` 1536). Cùn
 - Chất lượng (§8): F1 trên 5 000 câu = full; so với 1.1 kernel vLLM thấp hơn 1.07 % [−0.02, 2.19], 76 % câu trả lời trùng
   từng chữ (full đổi batch: 89.9 %). Giám khảo chưa chấm; mốc nhiễu TQ đang đo (job r3e).
 - **Phần còn lại cần gì:** ở điểm gãy mới, bước decode bị giới hạn bởi MoE Marlin (~26 ms, ~51 % bước ở batch 16) và
-  attention TQ (12.6 ms, ~94 GB/s ≈ 41 % băng thông copy đo được). Marlin MoE nằm ngoài phạm vi sửa (memory
-  stand-on-shoulders). Tối ưu tiếp kernel attention (số warp/ô, độ chiếm dụng, truy cập bộ nhớ) cần số đo phần cứng
+  attention TQ (12.6 ms, ~94 GB/s ≈ 41 % băng thông copy đo được). ~~Marlin MoE nằm ngoài phạm vi sửa (memory
+  stand-on-shoulders).~~ **Đính chính 2026-11-02 ~16:00:** câu này dựa trên số đo chế độ prefill CacheBlend (~86 % trần),
+  không áp dụng cho decode; với MoE thang mới đi tới bậc 1 (`moe_backend`), bậc 2 (tile của op Marlin, vLLM không truyền:
+  `vllm/_custom_ops.py:2455-2457`) chưa thử. Theo quyết định mới (`docs/decisions.md` "Rẻ nhất trước"): chỉ quét tile +
+  đo % trần bằng ncu, không viết kernel MoE riêng. Tối ưu tiếp kernel attention (số warp/ô, độ chiếm dụng, truy cập bộ nhớ) cần số đo phần cứng
   (ncu: occupancy, băng thông DRAM, stall), **bị chặn trên vast** (`docs/environment.md`) ⇒ **điều kiện dừng "cần máy có
   quyền host để dùng ncu" đã đạt** (`docs/decisions.md` 2026-11-02).
 - Giới hạn: một lượt tìm trên lưới ~9 %/bậc cho mỗi cấu hình, chưa đo chính thức kèm sai số (mẫu lớn, cả mức TTFT 2 s);

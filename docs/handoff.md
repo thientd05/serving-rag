@@ -21,7 +21,9 @@
    dựng VM + script ncu cho `_tq_decode_stage1_gqa`.
 2. Lần thuê đầu sau khi dọn: smoke trước job chính (setup, `pytest tests/tqgqa`, một probe serve2a ngắn), và so
    `results/env/<id>.json` (phiên bản torch / vLLM) với lần trước vì bước cài đã bỏ lmcache.
-3. Sau ncu: thứ tự cuối vòng 3 (`docs/decisions.md`, mục "Thứ tự cuối vòng 3") rồi đo chính thức + giám khảo một lần.
+3. Lần thuê vast kế tiếp: microbench tile Marlin MoE ở shape decode (PLAN.md vòng 3; `docs/decisions.md` "Rẻ nhất
+   trước", 2026-11-02). Script chưa viết.
+4. Sau ncu: thứ tự cuối vòng 3 (`docs/decisions.md`, mục "Thứ tự cuối vòng 3") rồi đo chính thức + giám khảo một lần.
 
 ## 3. Đọc để lấy lại bối cảnh
 

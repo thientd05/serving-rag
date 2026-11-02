@@ -73,6 +73,10 @@ vòng 0 + TQ 4-bit + W4A8 FP8, quét mọi cờ trừ attention_backend (`docs/d
 - **Đã xong trên vast (không cần quyền host):** profile, kernel gom nhóm GQA `src/tqgqa/` (`register_backend`), quét
   tham số kernel, `max_num_seqs` 32, bỏ W4A8 FP8, sửa lỗi "câu trả lời hỏng" của vLLM (`reports/round3.md` §8e).
 - **Tạm hoãn:** giai đoạn ncu, cần VM L4 có quyền host (chưa thuê được; `docs/environment.md`).
+- **MoE Marlin (~51 % bước decode), bậc rẻ** (`docs/decisions.md` "Rẻ nhất trước", 2026-11-02): microbench op
+  `moe_wna16_marlin_gemm` với từng tile (`thread_k / thread_n / blocks_per_sm`) ở shape decode của Qwen3-30B-A3B,
+  batch 16–32; chạy được trên vast (không cần ncu), gộp vào lần thuê kế tiếp; thắng microbench thì thách đấu end-to-end.
+  ncu đo thêm byte DRAM / % trần của Marlin. Không viết kernel MoE riêng.
 
 - **Đo chính thức** (± sai số, full + cấu hình cuối cùng job, TTFT 2 s và 10 s): chỉ một lần, sau khi xong hết vòng 3 kể cả giai đoạn ncu; chấm giám khảo chất lượng của cấu hình cuối cũng ở cuối (`docs/decisions.md` 2026-11-02 ~09:05–09:10).
 - **Thứ tự cuối vòng 3:** chốt kernel (ncu) → quét lại tham số chạy kernel + thách đấu mọi biến thể nhanh hơn (không ngưỡng) → `tune.py --refine` cờ liên tục tới giới hạn nhiễu đo → đo chính thức + giám khảo (`docs/decisions.md` ~09:38).
