@@ -355,6 +355,10 @@ bật, `gpu_memory_utilization` 0.98, `long_prefill_token_threshold` 1536). Cùn
 | mốc: 1.1 + TQGQA + max_num_seqs 32 (exp `r3_g_base`) | TRƯỢT, n = **127**, 4 trượt decode (q01 0.70), TTFT q99 6.8 s | lặp lại đúng n = 127 của r3d/r3f ⇒ mốc ổn định |
 | **bỏ W4A8**: TQ 4-bit + TQGQA + max_num_seqs 32 (exp `r3_g_noa8`) | TRƯỢT, n = **126**, 4 trượt decode (q01 0.77), TTFT q99 10.2 s (2 > 10 s); kiểm 16 câu F1 0.357 | 126 so với 127: **hòa** (cách biệt ≤ 5 = nhiễu giữa hai lần thuê, `reports/tune_c11.md` §1) |
 
+| performance_mode interactivity (CUDA graph mọi batch 1–32) trên mốc có W4A8 (exp `r3_g_pmode`) | TRƯỢT, n = 125, 4 trượt decode (q01 0.70), TTFT q99 6.9 s | 125 so với 127: hòa ⇒ không giữ (đệm batch tới kích thước graph không đáng kể, như vòng 2) |
+
+Job r3g ALL DONE 2026-11-02 09:45 (rc 0).
+
 **Quyết định: BỎ W4A8 FP8** (quy tắc người dùng 2026-11-02 ~09:15, `docs/decisions.md`): ở cấu hình tốt nhất, W4A8 không
 mua thêm thông lượng (127 so với 126 request ở cùng bậc trượt, cùng job; profile decode: +1.5 ms/bước, §4) trong khi tốn
 chất lượng theo câu lật (vòng 1, giám khảo lượt đầu: lật 5.26 % = 2.1× nhiễu so với 3.76 % = 1.5× của #1 TQ 4-bit một
