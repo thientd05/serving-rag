@@ -427,3 +427,8 @@ trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính 
 
 Job r3j ALL DONE 2026-11-02 11:56. Không biến thể nào tái hiện câu trả lời hỏng của r3e. Job r3k (từ 11:57) chạy lại đúng
 điều kiện r3e (1.1, batch 4, xáo 1, budget 8192) trên 1 000 câu, exp riêng `quality_r3k`.
+
+**r3k (2026-11-02 11:57–12:08, exp `quality_r3k`): TÁI HIỆN ĐƯỢC.** 1.1, batch 4, xáo 1, budget mặc định 8192, 1 000 câu:
+F1 0.4643 → **0.4067, tụt 12.39 % [8.72, 16.02]**, **100 câu trả lời hỏng** "assistant…" (r3e trên cùng câu: 109). ⇒ lỗi ổn
+định, cần (so với a8mix sạch) **budget 8192** (nhiều đoạn prefill trong một bước) và/hoặc **xáo** (batch trộn MuSiQue +
+2Wiki). Chưa biết TQ một mình có dính không ⇒ job r3l.
