@@ -418,3 +418,7 @@ trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính 
 - Hệ quả cho cấu hình đang tối ưu: không (W4A8 đã bỏ, 3ae2b2d). Hệ quả cho vòng 1: số chất lượng các cấu hình có W4A8
   (#1.1, #1.2, #4, #5, #6) đo ở batch 1 không chia khúc ⇒ **có thể lạc quan so với phục vụ thật**.
 
+
+| Job r3j (1 000 câu) | F1 | So với 1.1 b1 (0.4643) | Câu "assistant…" hỏng |
+|---|---|---|---|
+| a8chunk: 1.1, batch 1, max_num_batched_tokens 2048 (W4A8 + chia khúc, không batch) | 0.4571 | 1.54 % [−1.11, 4.10], không tụt có ý nghĩa | **0** |

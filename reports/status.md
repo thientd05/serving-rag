@@ -615,3 +615,4 @@
 - 2026-11-02 11:11 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3i: mix/mixf/mixg xong, bdeca8 đang chạy. Lớp canh + Monitor sống. Credit $2.93.
 - 2026-11-02 11:24 — r3i ALL DONE 11:20; bdeca8 không tụt có ý nghĩa. Phân tích r3e: 508/5 000 câu trả lời hỏng ('assistant\n' + lạc đề), chỉ ở r3e ⇒ nghi W4A8 + prefill chia khúc. Viết r3j. Ghi round3.md §8d.
 - 2026-11-02 11:31 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3j a8chunk 504/1 000, 0 câu 'assistant' tới giờ. Lớp canh + Monitor sống. Credit $2.87.
+- 2026-11-02 11:40 — r3j a8chunk: W4A8 + chia khúc ở batch 1: F1 0.4571 (không tụt có ý nghĩa), 0 câu hỏng ⇒ cần cả batch/trộn. Đang a8mix.
