@@ -618,3 +618,4 @@
 - 2026-11-02 11:40 — r3j a8chunk: W4A8 + chia khúc ở batch 1: F1 0.4571 (không tụt có ý nghĩa), 0 câu hỏng ⇒ cần cả batch/trộn. Đang a8mix.
 - 2026-11-02 11:48 — r3j a8mix: W4A8 b4 mnbt 2048: 0 câu hỏng, F1 0.4525 (2.54 % [−0.44, 5.53]). Chưa tái hiện lỗi r3e ⇒ r3k chạy lại đúng điều kiện r3e (b4 xáo 1, budget 8192) trên 1 000 câu, exp riêng.
 - 2026-11-02 11:51 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3j a8full 391/1 000; kế r3k. Lớp canh + Monitor sống. Credit $2.81.
+- 2026-11-02 11:59 — r3j ALL DONE 11:56; a8full: full+W4A8 b1 chia khúc F1 0.4556 (1.28 % [−1.30, 3.83]), 0 câu hỏng. r3k chạy từ 11:57.

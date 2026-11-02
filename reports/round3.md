@@ -423,3 +423,7 @@ trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính 
 |---|---|---|---|
 | a8chunk: 1.1, batch 1, max_num_batched_tokens 2048 (W4A8 + chia khúc, không batch) | 0.4571 | 1.54 % [−1.11, 4.10], không tụt có ý nghĩa | **0** |
 | a8mix: 1.1, batch 4, max_num_batched_tokens 2048 (W4A8 + chia khúc + trộn) | 0.4525 | 2.54 % [−0.44, 5.53], chưa có ý nghĩa | **0** |
+| a8full: full + W4A8 (không TQ), batch 1, max_num_batched_tokens 2048 | 0.4556 | so với full b1 (0.4615): 1.28 % [−1.30, 3.83] | **0** |
+
+Job r3j ALL DONE 2026-11-02 11:56. Không biến thể nào tái hiện câu trả lời hỏng của r3e. Job r3k (từ 11:57) chạy lại đúng
+điều kiện r3e (1.1, batch 4, xáo 1, budget 8192) trên 1 000 câu, exp riêng `quality_r3k`.
