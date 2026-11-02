@@ -76,7 +76,7 @@ Quy trình (giữ làm tài liệu):
 ## Vòng 3: kernel CUDA riêng (đang làm, `reports/round3.md`)
 
 - **Đo chính thức** (± sai số, full + cấu hình cuối cùng job, TTFT 2 s và 10 s): chỉ một lần, sau khi xong hết vòng 3 kể cả giai đoạn ncu; chấm giám khảo chất lượng của cấu hình cuối cũng ở cuối (`docs/decisions.md` 2026-11-02 ~09:05–09:10).
-- **Thứ tự cuối vòng 3:** chốt kernel (ncu) → quét lại tham số chạy kernel + thách đấu mọi biến thể nhanh hơn (không ngưỡng) → `tune.py --refine` cờ liên tục tới giới hạn nhiễu đo → đo chính thức + giám khảo (`docs/decisions.md` ~09:45).
+- **Thứ tự cuối vòng 3:** chốt kernel (ncu) → quét lại tham số chạy kernel + thách đấu mọi biến thể nhanh hơn (không ngưỡng) → `tune.py --refine` cờ liên tục tới giới hạn nhiễu đo → đo chính thức + giám khảo (`docs/decisions.md` ~09:38).
 
 - Profile cấu hình thắng sau vòng 2 (nsys/log scheduler; công cụ bị chặn trên vast: `docs/environment.md`), tìm phần còn
   nghẽn, viết kernel chỉ cho phần đó.

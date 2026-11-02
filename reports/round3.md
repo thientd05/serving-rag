@@ -337,7 +337,7 @@ bật, `gpu_memory_utilization` 0.98, `long_prefill_token_threshold` 1536). Cùn
 - Mặc định `kv16_w4_st1_s32` nhanh nhất ở B 8 và 16 (0.196 / 0.296 ms; vLLM 0.575 / 1.116). Ở B 24 / 32 ít split hơn
   nhanh hơn chút (`kv16_w4_st1_s8`: 0.410 / 0.593 so với 0.482 / 0.637 ms). Tính tổng B 16 + 24 + 32: tốt nhất
   `kv16_w4_st1_s8` chỉ **nhanh hơn 7.1 %** (< ngưỡng 10 % đặt trước, nhiễu đo ~8 %) ⇒ **không thách đấu**, giữ mặc định.
-  **Đính chính (2026-11-02 ~09:45): ngưỡng 10 % là mình tự đặt, không có căn cứ** ("nhiễu ~8 %" chỉ từ một cặp số đo, §3)
+  **Đính chính (2026-11-02 ~09:38): ngưỡng 10 % là mình tự đặt, không có căn cứ** ("nhiễu ~8 %" chỉ từ một cặp số đo, §3)
   và trái với luật của dự án (thách đấu end-to-end + luật hòa, không ngưỡng). Lỗi của mình. Quyết định của người dùng:
   việc tranh từng ms (số split theo batch: 32 split ở B ≤ 16, 8 split ở B ≥ 24 theo bảng quét; `s8` ở B 24 nhanh hơn 15 %)
   **hoãn đến cuối vòng 3**, sau khi chốt kernel bằng ncu, và khi đó thách đấu end-to-end mọi biến thể nhanh hơn
