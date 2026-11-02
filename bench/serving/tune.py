@@ -2,7 +2,7 @@
 docs/decisions.md 2026-10-24 / 2026-10-30 / 2026-10-31): change one flag, keep the others; keep the best value; next
 flag; sweep the whole list again until a sweep changes nothing (or --passes sweeps).
 
-Each configuration is one `bench/serve2a.py --grid` search on the RAGPulse trace under the SLO (TTFT 10 s level,
+Each configuration is one `bench/serving/serve2a.py --grid` search on the RAGPulse trace under the SLO (TTFT 10 s level,
 user 2026-10-31), --sched-log for preemption counts:
   - the start configuration: a full grid search from --j0;
   - every candidate CHALLENGES the incumbent (serve2a --challenge LO,HI, where the incumbent passed LO and failed HI):
@@ -14,8 +14,8 @@ Resume: every finished search leaves results/<exp>/cfg/<id>.json (atomic); serve
 the driver replays its decisions from those files, so a restart redoes nothing. A configuration that fails twice
 (e.g. a backend that does not support the model) is recorded as an error and loses.
 
-  python3 bench/tune.py --exp tune_full            # on the GPU host, via infra/remote.py run
-  python3 bench/tune.py --exp tune_full --dry-run  # print the plan / the decisions so far
+  python3 bench/serving/tune.py --exp tune_full            # on the GPU host, via infra/remote.py run
+  python3 bench/serving/tune.py --exp tune_full --dry-run  # print the plan / the decisions so far
 """
 import argparse
 import hashlib
@@ -24,7 +24,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra"))
 from ckpt import atomic_write  # noqa: E402
 
@@ -33,7 +33,7 @@ from ckpt import atomic_write  # noqa: E402
 START = {"engine": {"max_num_batched_tokens": 2048, "max_num_seqs": 16}, "env": {}, "apc": "on"}
 # Round 2 of a lossy configuration (user 2026-11-01 ~22:20: config 1.1 = TQ 4-bit + W4A8 FP8): main() sets these from
 # --sys / --start / --skip / --block-sizes; the defaults reproduce the round-0 (full BF16) sweep exactly.
-SYS_ARGS = []                 # extra bench/serve2a.py args of the system, e.g. --kv-dtype turboquant_4bit_nc
+SYS_ARGS = []                 # extra bench/serving/serve2a.py args of the system, e.g. --kv-dtype turboquant_4bit_nc
 SKIP = set()                  # sweep stages left out (e.g. attention_backend: TurboQuant runs only on its own backend)
 BLOCK_SIZES = (32, 64)        # block_size sweep values besides the vLLM default
 
@@ -84,7 +84,7 @@ def cfg_id(cfg):
 
 
 def args_of(cfg, a, chal, res_path, max_probes):
-    cmd = [sys.executable, str(ROOT / "bench/serve2a.py"), "--system", "full", "--ds", "ragpulse", "--exp", a.exp,
+    cmd = [sys.executable, str(ROOT / "bench/serving/serve2a.py"), "--system", "full", "--ds", "ragpulse", "--exp", a.exp,
            "--slo", a.slo, "--per", str(a.per), "--grid", str(a.j0), "--max-probes", str(max_probes),
            "--result-file", str(res_path), "--apc", cfg["apc"], "--sched-log", *SYS_ARGS]
     if cfg["engine"]:

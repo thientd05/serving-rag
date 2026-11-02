@@ -10,24 +10,22 @@ until it fits) and exact-size disk files. This script compares, with the real to
   cbe arena       the cbe.store.Arena allocator itself, with the eviction loop of cbe.store.Store._alloc
 
 Model (OUR CHOICES):
-  - chunks touched in request order, as bench/sim_store.py; chunk tokens = len(tokenizer(text)) (the in-prompt segment
+  - chunks touched in request order, as bench/analysis/sim_store.py; chunk tokens = len(tokenizer(text)) (the in-prompt segment
     may differ by a few tokens at its borders); 96 KiB per token (FP16 KV, CLAUDE.md);
   - CPU 24 GiB: hit = chunk in the CPU tier;
   - CPU 16 GiB + disk 200 GiB (write-through: every stored chunk is on disk, LRU by bytes): hit = chunk on disk;
     "from RAM" = share of hit chunks also in the CPU tier (no disk read); a hit read from disk enters the CPU tier;
-  - windows: the store starts empty at request 0, rate k covers [1000 + 1000k, 2000 + 1000k) (bench/serve2a.py M3).
+  - windows: the store starts empty at request 0, rate k covers [1000 + 1000k, 2000 + 1000k) (bench/serving/serve2a.py M3).
 Check: the LMCache rows are compared with the hit rates measured on the LMCache path (MEASURED).
 
-    .venv/bin/python bench/sim_cbe_store.py > results/sim_cbe_store_2026-10-22.txt
+    .venv/bin/python bench/analysis/sim_cbe_store.py > results/sim_cbe_store_2026-10-22.txt
 """
 import collections
 import json
 import math
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[2]
 from cbe.store import Arena  # noqa: E402
 
 TOKENIZER = "Qwen/Qwen3-30B-A3B-Instruct-2507"
@@ -101,7 +99,7 @@ def main():
     windows = [(1000 + 1000 * k, 2000 + 1000 * k) for k in range(len(RATES))]
     print(__doc__.split("\n\n    ")[0])
     # GiB, as both stores count it: LMCache max_local_cpu_size * 1024**3 (LMC local_cpu_backend.py:933),
-    # cbe cpu_gb * (1 << 30) (cbe/connector.py get_store); the 2a runs set 24 (CPU only) and 16 + 200 (disk)
+    # cbe cpu_gb * (1 << 30) (src/cbe/connector.py get_store); the 2a runs set 24 (CPU only) and 16 + 200 (disk)
     stores = (("ram", "CPU 24 GiB", 24 * GIB // TOKEN_BYTES, 0),
               ("disk", "CPU 16 GiB + disk 200 GiB", 16 * GIB // TOKEN_BYTES, 200 * GIB // TOKEN_BYTES))
     policies = (("LMCache exact", "exact"), ("cbe slots 512", ("slot", 512)), ("cbe arena", "arena"))

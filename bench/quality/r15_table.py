@@ -1,11 +1,11 @@
 """Round-1.5 verdicts (reports/quality_accept.md §3i, pre-registered 2026-10-30 before any r15 measurement).
 
-  .venv/bin/python bench/r15_table.py            # results/quality_r15 + LLM-judge verdicts (results/judge/out)
+  .venv/bin/python bench/quality/r15_table.py            # results/quality_r15 + LLM-judge verdicts (results/judge/out)
 
-Data: musique_r15 + wikimqa_r15 (bench/data_r15.py), every config of bench/run_r15.sh, one machine, one job.
+Data: musique_r15 + wikimqa_r15 (bench/quality/data_r15.py), every config of scripts/jobs/run_r15.sh, one machine, one job.
 Correct = LLM-judge verdict (rubric v2, §3e blind 3-panel re-judge of deciding answers, §3g consistency rule).
 Statistics: paired bootstrap over questions, 5 000 resamples, seeds 0-4, median of the seed results (numpy version
-of bench/accept_table.stats: same estimator, percentile index 4750 / 250 of the sorted resamples).
+of bench/quality/accept_table.py stats: same estimator, percentile index 4750 / 250 of the sorted resamples).
   drop      = (acc_full - acc_cfg) / acc_full vs the reference full run (batch 1, REF)
   m_full    = mean one-sided 95 % upper bound of drop over the 3 pairs of the 3 full runs (b1, b4-shuf1, b8-shuf2)
   M         = 1 % + m_full
@@ -19,12 +19,10 @@ Selection for round 2 (docs/decisions.md 2026-10-30, replaces the k = 3 rule of 
   statistically separated from the other members of S.
 """
 import sys
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from analyze import rows, judge_verdicts, _judge_key  # noqa: E402
+from bench.analysis.analyze import rows, judge_verdicts, _judge_key  # noqa: E402
 
 DS = ("musique_r15", "wikimqa_r15")
 EXP = "quality_r15"

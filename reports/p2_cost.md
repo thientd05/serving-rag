@@ -11,8 +11,8 @@ chất lượng trong ngưỡng của paper (≤ 0.02, [P §7.2]) thì phải l�
 
 Đường LMCache 0.5.6 in-process blend + `archive/lmcache_proto/blend/patch.py`, có sửa B12 (`-rg`), check layer 1, top-6 chunk (`*_paper6`).
 Δ F1 ghép cặp theo request so với `full_sep-sA` (cùng token), CI bootstrap 95%. Mức nền F1: MuSiQue 0.345, 2Wiki 0.381.
-Bảng sinh bằng `python3 bench/analyze.py quality`; số thô `results/quality`. Cột giám khảo (thêm 2026-10-17): mất ròng =
-(câu full đúng mà blend sai − câu full sai mà blend đúng) / số câu, giám khảo LLM rubric v2, `python3 bench/sig_table.py`
+Bảng sinh bằng `python3 bench/analysis/analyze.py quality`; số thô `results/quality`. Cột giám khảo (thêm 2026-10-17): mất ròng =
+(câu full đúng mà blend sai − câu full sai mà blend đúng) / số câu, giám khảo LLM rubric v2, `python3 bench/quality/sig_table.py`
 (`results/judge/sig_table_2026-10-17.txt`, có CI 95%). Mức nhiễu nền (full không separator): +0.7% / −1.0%.
 
 | r | MuSiQue Δ F1 (n = 150) | 2Wiki Δ F1 (n = 200) | Giám khảo: mất ròng MuSiQue / 2Wiki (% số câu) | TTFT p50 blend (full_sep 0.52 s) | Host |

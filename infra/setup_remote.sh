@@ -36,6 +36,16 @@ packages() {
   $VENV/bin/python -c "import torch, vllm, lmcache, lmcache.cuda_ops; print('torch', torch.__version__, 'cuda', torch.version.cuda)"
 }
 
+project() {
+  # layout of 2026-11-02 (docs/repo.md): bench/, src/{cbe,tqgqa,ref} as packages of the venv (pyproject.toml).
+  # push never deletes, so a pre-2026-11-02 copy of cbe/ tqgqa/ ref/ at the root would shadow src/: stop instead
+  for d in cbe tqgqa ref; do
+    [ -e $d/__init__.py ] && { log "old-layout $d/ at the repo root: remove it (docs/repo.md)"; exit 1; }
+  done
+  uv pip install -q -p $VENV --no-deps -e .
+  $VENV/bin/python -c "import bench.serving, cbe, tqgqa, ref"
+}
+
 model() {
   # hf download resumes partial files and skips complete ones
   $VENV/bin/hf download "$MODEL" --local-dir $MODEL_DIR >/dev/null
@@ -58,6 +68,7 @@ probe() {
 
 step uv_venv
 step packages
+step project
 step model
 step nsys_tool
 step probe

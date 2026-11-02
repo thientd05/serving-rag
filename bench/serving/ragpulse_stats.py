@@ -1,6 +1,6 @@
 """Distribution of retrieved passages per request in the RAGPulse trace (Wang et al., arXiv 2511.12979 v1;
 github.com/flashserve/RAGPulse @ 7da286b, data/0_trace.jsonl + 2_passages.jsonl, MIT). Counts len(passages_ids)
-and their token total; also input/output length.  python3 -I bench/ragpulse_stats.py data/raw/ragpulse"""
+and their token total; also input/output length.  python3 -I bench/serving/ragpulse_stats.py data/raw/ragpulse"""
 import collections, json, statistics, sys
 from pathlib import Path
 

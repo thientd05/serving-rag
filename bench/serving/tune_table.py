@@ -1,11 +1,11 @@
-"""Markdown rows of a bench/tune.py exp's challenge results (results/<exp>/cfg/*-c*.json), in finishing order, with the
+"""Markdown rows of a bench/serving/tune.py exp's challenge results (results/<exp>/cfg/*-c*.json), in finishing order, with the
 flag(s) that differ from the start configuration."""
 import glob
 import json
 import os
 import sys
 
-EXP = sys.argv[1] if len(sys.argv) > 1 else "tune_c11"   # usage: .venv/bin/python bench/tune_table.py tune_c11
+EXP = sys.argv[1] if len(sys.argv) > 1 else "tune_c11"   # usage: .venv/bin/python bench/serving/tune_table.py tune_c11
 base = f"/home/thienta/code/serving-rag/results/{EXP}/cfg"
 start = json.load(open(glob.glob(f"{base}/*-full.json")[0]))["cfg"]
 fs = sorted((f for f in glob.glob(f"{base}/*-c*.json") if not f.endswith(".search.json")), key=os.path.getmtime)

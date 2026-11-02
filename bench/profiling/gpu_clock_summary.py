@@ -1,5 +1,5 @@
 # Tóm tắt logs/gpu/*.csv: chỉ mẫu util>=50%; cờ: 0x60 = SW/HW thermal slowdown, 0x4 = SW power cap, 0x88 = HW slowdown/power brake.
-# Chạy: .venv/bin/python bench/gpu_clock_summary.py > results/gpu_clock_summary_YYYY-MM-DD.txt
+# Chạy: .venv/bin/python bench/profiling/gpu_clock_summary.py > results/gpu_clock_summary_YYYY-MM-DD.txt
 import csv,glob,os,statistics as st,sys
 rows=[]
 for f in sorted(glob.glob('logs/gpu/*.csv')):

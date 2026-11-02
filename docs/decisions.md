@@ -16,18 +16,19 @@ Quyết định đã hết hiệu lực chuyển xuống mục cuối.
   - Thuộc phạm vi: lượng tử hóa KV hoặc activation, giảm top-k hoặc tỉa expert, nén KV trong engine, tái dùng KV.
   - Ngoài phạm vi: nén hoặc tỉa prompt (LLMLingua-2, Provence), chọn ít chunk hơn, rút gọn câu hỏi. Đây là việc của tầng
     ứng dụng RAG: chúng đổi đề bài, và ứng dụng nào cũng tự làm được trước mọi hệ serving.
-- **Vòng 2: chọn cấu hình 1.1 = TQ 4-bit + W4A8 FP8, tune tối đa** (người dùng 2026-11-01 ~22:15). Cùng quy trình vòng 0, cùng máy 139089 (instance 58622084); **xuất phát từ cấu hình cuối của full vòng 0** + TQ 4-bit + W4A8 FP8 (người dùng ~22:30 giữ); quét đủ mọi cờ (trừ attention_backend: TQ chỉ chạy trên backend TURBOQUANT), rồi combo + refine; đo lại mốc full cuối vòng 0 một lần ở j = 13 trên lần thuê này. Job t11, `bench/run_tune_c11.sh`, exp `tune_c11`. Máy chưa hủy (người dùng ~22:10 'chưa hủy').
+- **Vòng 2: chọn cấu hình 1.1 = TQ 4-bit + W4A8 FP8, tune tối đa** (người dùng 2026-11-01 ~22:15). Cùng quy trình vòng 0, cùng máy 139089 (instance 58622084); **xuất phát từ cấu hình cuối của full vòng 0** + TQ 4-bit + W4A8 FP8 (người dùng ~22:30 giữ); quét đủ mọi cờ (trừ attention_backend: TQ chỉ chạy trên backend TURBOQUANT), rồi combo + refine; đo lại mốc full cuối vòng 0 một lần ở j = 13 trên lần thuê này. Job t11, `scripts/jobs/run_tune_c11.sh`, exp `tune_c11`. Máy chưa hủy (người dùng ~22:10 'chưa hủy').
 - **Chạy liền vòng 2 → vòng 3, tự hành qua đêm** (người dùng 2026-11-02 ~01:00, đi ngủ tới ~10:00): xong vòng 2 thì làm luôn vòng 3. **Điều kiện dừng:** sắp hết credit, hoặc cần thuê máy có quyền host để dùng ncu. **Trước 10:00 không hỏi gì**; trước 10:00 được hủy máy nếu đã xong vòng 2 + vòng 3 (giai đoạn chưa cần host), hoặc hết credit. **Từ 10:00:** trước khi dừng hỏi người dùng có muốn dừng không, chờ 15 phút, không trả lời thì dừng ngay.
 - **Vòng 2 chỉ tune cờ; phân tích kernel để sang vòng 3** (người dùng 2026-11-02 ~00:50): nghi phạm decode chậm của 1.1 (kernel `_tq_decode_stage1` lưới (B, Hq, splits) giải nén mỗi KV head 8 lần cho 8 Q head, BLOCK_KV = 4: `vllm/v1/attention/ops/triton_turboquant_decode.py:552-553` v0.31.0; và W4A8 FP8 ở decode) chỉ được profile (`nsys -t cuda`) và xử lý ở vòng 3.
 - **Tối ưu cực hạn vòng 3 trên vast trước khi cần ncu** (người dùng 2026-11-02 ~09:15): dò tham số kernel gom nhóm (microbench), cờ CUDA graph, v.v. **Quy tắc bỏ kỹ thuật lossy, không cần hỏi:** kỹ thuật nào vừa làm giảm chất lượng vừa làm giảm thông lượng (đo được) thì bỏ khỏi cấu hình. Áp dụng ngay cho W4A8 FP8: profile decode +1.5 ms/bước (`reports/round3.md` §4), nhiều câu lật hơn #1 (5.26 % so với 3.76 %, PLAN.md); kiểm thông lượng end-to-end (A/B cùng job: có/không W4A8 trên 1.1 + TQGQA + max_num_seqs 32), không thua thì bỏ.
 - **Bỏ W4A8 FP8 khỏi cấu hình** (theo quy tắc trên, 2026-11-02 ~09:40, không hỏi): A/B cùng job r3g trên 1.1 + TQGQA + max_num_seqs 32: có W4A8 trụ 127, không W4A8 trụ 126 request ở j = 19 (hòa, ≤ 5) ⇒ không mua thông lượng; câu lật nhiều hơn (5.26 % so với 3.76 % của #1). Cấu hình đang tối ưu từ đây: **TQ 4-bit + TQGQA + max_num_seqs 32** (`reports/round3.md` §11b).
 - **Luật so sánh thông lượng mới: không dùng "số request trụ được ở bậc trượt" để phân thắng thua** (người dùng 2026-11-02 13:45: "cứ đưa ra quyết định tốt nhất", sau khi tôi đề xuất). Căn cứ: r3n, cùng cấu hình + code + máy + job, j = 19 trụ 38 / 38 / 126 (`reports/round3.md` §8e) ⇒ số này là "thời điểm lần trượt đầu tiên", nhảy giữa các đợt dồn của trace do số học GPU không tất định; luật hòa "lệch ≤ 5" (`reports/tune_c11.md` §1) không còn hiệu lực. Thay bằng: (1) so bằng **đạt/trượt ở một bậc, có lặp**: mỗi cấu hình ≥ 3 lần ở bậc quyết định, xen kẽ trong cùng job, mỗi lần một exp; thắng chỉ khi số lần đạt hơn rõ ở bậc đó (vd. 3/3 so với 0/3); còn lại = hòa, giữ cấu hình đang dùng (đơn giản hơn / ít lossy hơn). (2) Các quyết định vòng 2–3 dựa vào số trụ được (vd. `max_num_seqs` 24 thua 32: 202 so với 74) **không đo lại ngay**; xét lại trong bước refine sau giai đoạn ncu (thứ tự cuối vòng 3). (3) Số cuối vẫn là đo chính thức kèm ± sai số. (4) Không dùng chế độ tính tất định của vLLM để giảm nhiễu (đổi kernel, không còn đo cấu hình thật).
-- **Sắp xếp lại thư mục dự án: để sau vòng 3** (người dùng 2026-11-02 13:28): muốn cấu trúc chuyên nghiệp hơn (đang phẳng, `bench/` ~95 file); chọn làm **một lần sau đo chính thức cuối vòng 3**, khi không còn job nào chạy. Phương án đã đề xuất (chưa chốt): `src/` (cbe, tqgqa, ref) + `bench/` tách theo chức năng (serving / quality / analysis / profiling) + `scripts/jobs/` (run_*.sh) + `tests/` + `pyproject.toml`; giữ `infra/`, `results/`, `logs/`, `jobs/`; `git mv` giữ lịch sử; cập nhật ~450 đường dẫn cứng trong code + ~360 trong tài liệu; test + `bash -n` trước commit. Lưu ý: chuỗi `tqgqa.backend.TQGQAAttentionBackend` trong `register_backend` đổi theo tên gói.
+- **Sắp xếp lại thư mục dự án: ĐÃ LÀM 2026-11-02 15:10** (người dùng 14:51: "tạm thời chưa thể thuê VM L4, hãy dọn dẹp lại thư mục dự án như đã đề ra" ⇒ làm ngay, không đợi sau đo chính thức; không job nào chạy). Theo đúng phương án dưới, chốt khi làm: `bench/` chia serving / quality / analysis / profiling, `common` `metrics` `guard` ở `bench/`; gói cài bằng `pip install -e .` (pyproject.toml; trên vast là bước `project` của setup_remote.sh); `infra/` giữ là script thường; `src/` luôn được push (bỏ `ref` `cbe` khỏi PUSH_LEAN). Kiểm: 117/117 test qua trước và sau, kiểm tĩnh 134 import nội bộ, import thật 33 module thư viện. Chi tiết + bảng đổi tên: `docs/repo.md`.
+  ~~**Sắp xếp lại thư mục dự án: để sau vòng 3** (người dùng 2026-11-02 13:28): muốn cấu trúc chuyên nghiệp hơn (đang phẳng, `bench/` ~95 file); chọn làm **một lần sau đo chính thức cuối vòng 3**, khi không còn job nào chạy. Phương án đã đề xuất (chưa chốt): `src/` (cbe, tqgqa, ref) + `bench/` tách theo chức năng (serving / quality / analysis / profiling) + `scripts/jobs/` (run_*.sh) + `tests/` + `pyproject.toml`; giữ `infra/`, `results/`, `logs/`, `jobs/`; `git mv` giữ lịch sử; cập nhật ~450 đường dẫn cứng trong code + ~360 trong tài liệu; test + `bash -n` trước commit. Lưu ý: chuỗi `tqgqa.backend.TQGQAAttentionBackend` trong `register_backend` đổi theo tên gói.~~
 - **Tự hành trên vast tới khi xong thật, tự hủy không hỏi** (người dùng 2026-11-02 ~10:20, bận ~1 giờ): việc nào chưa được số đo ủng hộ thì tiếp tục làm (vd. nguyên nhân F1 của TQ tụt 12.65 % ở batch 4 xáo 1, r3e), tự chọn phương án tốt nhất, không hỏi; khi mọi việc trên vast xong thì tự kéo kết quả và hủy máy. Thay hai mục dưới (lớp tự hủy sau r3h đã tắt lúc 10:20).
 - **Ngoại lệ của mục dưới** (người dùng 2026-11-02 ~10:10): nếu bước `bdec` của r3h (TQ 4-bit, batch 4, không chia khúc) cho F1 tụt rõ so với batch 1 (khoảng tin cậy 95 % không chứa 0) thì **tắt lớp tự hủy, giữ máy** để điều tra lỗi decode B > 1 (không cần ncu); không tụt thì hủy như đã định.
 - **Hủy máy 58622084 sau job r3h, không cần hỏi** (người dùng 2026-11-02 ~09:56; thay luật "từ 10:00 hỏi trước khi dừng" cho lần này): `infra/finish_and_destroy.sh 58622084 r3h` kéo kết quả rồi hủy. Đồng thời tìm máy L4 có quyền host (ncu) trên vast hoặc nền tảng khác, so giá.
 - **Mọi thay đổi cấu trúc kernel dồn sang giai đoạn ncu** (người dùng 2026-11-02 ~09:54): gộp kernel nhỏ quanh attention (xoay `q @ Pi^T` ~0.65 ms, stage 2 ~0.7 ms, copy DtoD ~0.5 ms/bước ở B 16, `reports/round3.md` §4), số split, cấu trúc vòng lặp chính. Lý do: không có ncu chỉ đo được nhanh/chậm (CUDA event), không biết *vì sao* kernel chưa tới trần (băng thông, độ trễ gather, thanh ghi/occupancy, stall) nên không biết gộp ở đâu là tối đa; gộp mò bây giờ có thể phải làm lại khi ncu đổi cấu trúc. ⇒ Sau job r3h, giai đoạn trên vast của vòng 3 xong.
-- **Thứ tự cuối vòng 3** (người dùng 2026-11-02 ~09:38): (1) chốt kernel (giai đoạn ncu); (2) quét lại tham số chạy kernel, kể cả số split theo batch (mỗi CUDA graph một B cố định), rồi **thách đấu end-to-end mọi biến thể nhanh hơn trên microbench — không ngưỡng loại trước**; (3) `bench/tune.py --refine` cho các cờ liên tục, xuống tới bước nhỏ nhất phép đo còn phân biệt được (các giá trị kề nhau hòa nhau = chìm vào nhiễu, vd. số request trụ lệch ≤ 5 giữa hai lần thuê — đính chính 13:45: lặp cùng job lệch tới 88, r3n, `reports/tune_c11.md` §1); (4) đo chính thức + chấm giám khảo một lần. Lý do: điểm tối ưu của cờ dịch khi kernel đổi (max_num_seqs 32 thua với kernel vLLM, thắng với kernel gom nhóm), nên tranh từng ms trước khi chốt kernel phần lớn phải làm lại. Độ chính xác "từng đơn vị" của cờ liên tục không đo được: giới hạn bởi nhiễu đo, không bởi số lần đo.
+- **Thứ tự cuối vòng 3** (người dùng 2026-11-02 ~09:38): (1) chốt kernel (giai đoạn ncu); (2) quét lại tham số chạy kernel, kể cả số split theo batch (mỗi CUDA graph một B cố định), rồi **thách đấu end-to-end mọi biến thể nhanh hơn trên microbench — không ngưỡng loại trước**; (3) `bench/serving/tune.py --refine` cho các cờ liên tục, xuống tới bước nhỏ nhất phép đo còn phân biệt được (các giá trị kề nhau hòa nhau = chìm vào nhiễu, vd. số request trụ lệch ≤ 5 giữa hai lần thuê — đính chính 13:45: lặp cùng job lệch tới 88, r3n, `reports/tune_c11.md` §1); (4) đo chính thức + chấm giám khảo một lần. Lý do: điểm tối ưu của cờ dịch khi kernel đổi (max_num_seqs 32 thua với kernel vLLM, thắng với kernel gom nhóm), nên tranh từng ms trước khi chốt kernel phần lớn phải làm lại. Độ chính xác "từng đơn vị" của cờ liên tục không đo được: giới hạn bởi nhiễu đo, không bởi số lần đo.
 - **Đo chính thức chỉ một lần, sau khi xong hết vòng 3** (người dùng 2026-11-02 ~09:05): tối ưu hết cỡ trước (kể cả giai đoạn cần ncu/host), rồi mới đo chính thức thông lượng dưới SLO kèm ± sai số cho full và cấu hình cuối, cùng máy, cùng job, cả mức TTFT 2 s và 10 s. Các điểm gãy trong vòng 2–3 (một lượt tìm trên lưới) chỉ dùng để so sánh và chọn, không phải số chính thức. **Chấm giám khảo cũng vậy** (người dùng ~09:10): chất lượng của cấu hình cuối chấm bằng giám khảo một lần ở cuối vòng 3, sau khi xong hết; trong lúc tối ưu chỉ dùng F1 + câu trùng từng chữ (không tốn giới hạn 5 h). Ngoại lệ: nếu giai đoạn ncu không làm được (không có máy có quyền host), cấu hình hiện tại là cấu hình cuối thì đo chính thức ngay.
 - **Vòng 3: thứ tự khi profile thấy chưa tận dụng hết** (người dùng đồng ý 2026-11-01 ~22:35): (1) cờ cấu hình vLLM chưa quét ở vòng 2 (vd. kích thước CUDA graph capture, compilation_config) → (2) op/backend có sẵn của vLLM → (3) CUDA graph → (4) kernel riêng chỉ khi ba bước trên không gỡ được; chọn ứng viên bằng băng thông đạt được của từng kernel decode so với đỉnh L4 (CLAUDE.md quy tắc 8).
 - **Tạm hoãn cấu hình 7–10** (người dùng 2026-11-01 ~22:05) sau khi phát hiện số #7 không dùng được (`reports/greedy.md` §2d).
@@ -35,8 +36,8 @@ Quyết định đã hết hiệu lực chuyển xuống mục cuối.
 - **Duyệt đo cấu hình 7–10** (người dùng 2026-11-01 ~18:45): phiên sau tiếp quản và chạy luôn (job gcb, `G_PARTS=c`); **xong #10 thì hủy máy luôn, không giữ** (~18:50). Mở lại nhánh CacheBlend để đo.
 - **Cấu hình 7–10 = #6 + CacheBlend r = 0.8 / 0.5 / 0.16 / 0** (người dùng 2026-11-01 ~17:45): **chỉ ghi vào kế hoạch, CHƯA đo, chưa duyệt chạy** (người dùng đang quyết TQ 4-bit + W4A8 trước). Nếu chạy thì đây là mở lại nhánh CacheBlend đã bỏ lúc ~01:50. Ước tính chi phí: PLAN.md.
 - **Thêm cấu hình 1.1 = TQ 4-bit + W4A8 FP8** (người dùng 2026-11-01 ~16:55): đo sau #5 (job gw); xong vẫn **chưa hủy máy**, chờ người dùng xem kết quả.
-- **Đo mọi cấu hình của dãy** (người dùng 2026-11-01 ~15:10): thêm #1 (TQ 4-bit) và #5 (TQ 3-bit + W4A8 FP8 + top-k 7) ngay sau #4 trên cùng máy 58622084 (job gtk, `bench/run_greedy.sh` `G_PARTS=tk`); xong #4, #1, #5 vẫn **giữ máy** (tự STOP, giữ đĩa) chờ người dùng quyết bước tiếp. Không hủy máy cho tới khi người dùng chốt cấu hình vòng 2 (2026-11-01 ~13:45).
-- **Kế hoạch bốn vòng 0–3** (người dùng 2026-11-01 ~13:20, thay "ba vòng lọc" 2026-10-23 và mọi nội dung đo trên 350 câu trong tài liệu chính): (0) tune full tối đa (đã xong 2026-10-31, `reports/tune_full.md`); (1) chọn kỹ thuật có tổn hao bằng dãy tìm nhị phân trên bộ 5 000 câu, cập nhật dần; (2) chỉ tune **một** cấu hình thắng, người dùng chọn trong #2, #3, #4 của dãy; (3) kernel CUDA riêng để vắt kiệt (mở rộng/nâng cấp vLLM qua điểm cắm chính thức). Tài liệu mới phải có đầy đủ biểu đồ chi tiết, nhất là `report.html` (`bench/make_figures.py`). Bản cũ: `archive/2026-11-01_r350/`. Chi tiết: PLAN.md.
+- **Đo mọi cấu hình của dãy** (người dùng 2026-11-01 ~15:10): thêm #1 (TQ 4-bit) và #5 (TQ 3-bit + W4A8 FP8 + top-k 7) ngay sau #4 trên cùng máy 58622084 (job gtk, `scripts/jobs/run_greedy.sh` `G_PARTS=tk`); xong #4, #1, #5 vẫn **giữ máy** (tự STOP, giữ đĩa) chờ người dùng quyết bước tiếp. Không hủy máy cho tới khi người dùng chốt cấu hình vòng 2 (2026-11-01 ~13:45).
+- **Kế hoạch bốn vòng 0–3** (người dùng 2026-11-01 ~13:20, thay "ba vòng lọc" 2026-10-23 và mọi nội dung đo trên 350 câu trong tài liệu chính): (0) tune full tối đa (đã xong 2026-10-31, `reports/tune_full.md`); (1) chọn kỹ thuật có tổn hao bằng dãy tìm nhị phân trên bộ 5 000 câu, cập nhật dần; (2) chỉ tune **một** cấu hình thắng, người dùng chọn trong #2, #3, #4 của dãy; (3) kernel CUDA riêng để vắt kiệt (mở rộng/nâng cấp vLLM qua điểm cắm chính thức). Tài liệu mới phải có đầy đủ biểu đồ chi tiết, nhất là `report.html` (`bench/analysis/make_figures.py`). Bản cũ: `archive/2026-11-01_r350/`. Chi tiết: PLAN.md.
 - **Tìm nhị phân trên dãy cấu hình** (người dùng 2026-11-01 ~02:00, tinh chỉnh cách làm từ trên xuống): xếp các cấu hình
   thành dãy mạnh dần, đo ở giữa; tụt quá ngưỡng ⇒ bỏ cả nửa mạnh hơn (vd. super trừ CacheBlend quá ngưỡng ⇒ không cần đo
   super có CacheBlend), tụt dễ chịu ⇒ mới đo nửa mạnh hơn. Giả định: thêm kỹ thuật lossy không làm chất lượng tốt lên
@@ -93,23 +94,23 @@ Quyết định đã hết hiệu lực chuyển xuống mục cuối.
     - Trong phần decode vẫn giữ luật Etalon: token sớm để dành cho token sau, trễ thì đặt lại mốc.
     - Lý do: output QA ~6 token làm một lần khựng 250 ms thành request trượt (`reports/diag_a.md` §8); ở mức 10 s vẫn
       chặn decode khựng quá dài. Hai mức TTFT 2 s / 10 s giữ nguyên.
-    - Cài đặt: `bench/serve2a.py` `decode_deadline`, `fluidity(tok_t, deadline, arrive)`; test
-      `bench/test_serve2a_slo.py`. Thay cho phương án "mốc = hạn TTFT của từng mức" cùng ngày.
+    - Cài đặt: `bench/serving/serve2a.py` `decode_deadline`, `fluidity(tok_t, deadline, arrive)`; test
+      `tests/bench/test_serve2a_slo.py`. Thay cho phương án "mốc = hạn TTFT của từng mức" cùng ngày.
   - **Chọn ứng viên thắng vòng 2 theo thông lượng ở mức TTFT 10 s** (người dùng 2026-10-31: "sức chịu đựng tối
     đa"); số ở mức 2 s vẫn báo kèm.
 - **Workload thông lượng = trace RAGPulse** (người dùng 2026-10-31; nguồn và số đếm: `reports/workload_mix.md`):
   - Phát lại trace thật (Findings of EMNLP 2026; repo `flashserve/RAGPulse` @ `7da286b`, MIT), theo thứ tự trace; mỗi
     hash id thay bằng token ngẫu nhiên đúng độ dài (cách của chính paper, §4.3); độ dài câu trả lời ép theo trace
-    (`ignore_eos`); tốc độ đến do ta tìm (Poisson). Cài đặt: `bench/ragpulse.py`, `serve2a --ds ragpulse`.
+    (`ignore_eos`); tốc độ đến do ta tìm (Poisson). Cài đặt: `bench/serving/ragpulse.py`, `serve2a --ds ragpulse`.
   - Chất lượng vẫn chấm trên MuSiQue + 2Wiki (vòng 1). Không ghép chữ giữa các bộ (người dùng: ghép gây nhiều vấn đề
     hơn). Không có bộ công khai nào vừa có tải thật vừa có chữ thật cho RAG (hai lượt tìm 2026-10-31).
   - Hệ quả: **bỏ speculative decoding kiểu ngram** khỏi danh sách tune (đoán trúng vô nghĩa trên chữ ngẫu nhiên). Kiểm
-    giả thuyết "MoE chạy khác trên chữ ngẫu nhiên" bằng `bench/text_ab.py`. Mỗi cấu hình trả lời 16 câu MuSiQue thật
+    giả thuyết "MoE chạy khác trên chữ ngẫu nhiên" bằng `bench/serving/text_ab.py`. Mỗi cấu hình trả lời 16 câu MuSiQue thật
     trước khi đo (`serve2a` sanity, F1 < 0.1 thì dừng).
   - Giữ cả request không tra tài liệu (26 %): là tải thật của chính hệ RAG đó.
-- **Cách tune (2026-10-31, chạy theo yêu cầu "tune đi"):** `bench/tune.py`, coordinate descent; mỗi ứng viên "thách
+- **Cách tune (2026-10-31, chạy theo yêu cầu "tune đi"):** `bench/serving/tune.py`, coordinate descent; mỗi ứng viên "thách
   đấu" cấu hình dẫn đầu trên lưới tốc độ ~9 %/bước (probe j luôn dùng cùng 300 request và cùng thời điểm đến), thắng
-  khi đạt ở mức mà cấu hình dẫn đầu trượt; hòa giữ cấu hình cũ. Miền giá trị từng cờ: `bench/tune.py` `stages`.
+  khi đạt ở mức mà cấu hình dẫn đầu trượt; hòa giữ cấu hình cũ. Miền giá trị từng cờ: `bench/serving/tune.py` `stages`.
   Ứng viên trượt ở mức đó thì dừng ngay, không thử thêm mức thấp hơn để phân biệt hòa / thua (người dùng 2026-10-31:
   bước đó không đổi quyết định nào, chỉ tốn tiền).
   Ứng viên đạt thì tìm điểm gãy mới bằng dò tăng dần (HI+1, HI+3, HI+7, …; Bentley & Yao 1976) rồi chia đôi, tới độ
@@ -118,7 +119,7 @@ Quyết định đã hết hiệu lực chuyển xuống mục cuối.
   NHIỀU request hơn của đúng lượt đo đó (cùng request, cùng thời điểm đến) trước khi trượt thì vẫn được giữ: không kém
   trên lưới, tốt hơn ở chỉ số mịn. Sau lượt quét: gộp mọi giá trị "hòa nhưng trụ lâu hơn" vào một cấu hình (lượt 1:
   gpu_memory_utilization 0.98 [58 vs 45 request] + long_prefill_token_threshold 1024 [46]), thách đấu một lần, rồi tinh
-  chỉnh các cờ liên tục trên cấu hình đó, cũng theo luật hòa. [Luật hòa theo số request trụ được hết hiệu lực 2026-11-02 13:45, xem mục đầu file.] Cài đặt: `bench/tune.py` `adopt`, `combo`, `refine`.
+  chỉnh các cờ liên tục trên cấu hình đó, cũng theo luật hòa. [Luật hòa theo số request trụ được hết hiệu lực 2026-11-02 13:45, xem mục đầu file.] Cài đặt: `bench/serving/tune.py` `adopt`, `combo`, `refine`.
 - **Luật dừng** (người dùng 2026-10-31): chỉ **thắng thật** (vượt một bậc lưới) mới mở lượt quét mới; tối đa 3 lượt.
   Các giá trị hòa-nhưng-trụ-lâu-hơn được gom và gộp **một lần ở cuối** (`tune.py --combo auto`), rồi tinh chỉnh các cờ
   liên tục trên cấu hình đó, rồi dừng. Không quét lại sau khi gộp.
@@ -129,7 +130,7 @@ Quyết định đã hết hiệu lực chuyển xuống mục cuối.
 - **Mẫu request cho mỗi lượt đo** (người dùng 2026-10-31): mọi mức tốc độ dùng **chung phần đầu** của một thứ tự trace
   cố định (tải cao = cùng request đến nhanh hơn + request mới), n = max(300, 600 s × tốc độ) (MLPerf Server
   `min_duration` 600 s); xóa prefix cache trước mỗi lượt. Thứ tự: phân tầng theo độ dài prompt × câu trả lời (lựa chọn
-  của ta, vì xáo trộn thường lệch câu trả lời −11 % ở n = 300; `bench/ragpulse.py`, `results/ragpulse_sample_2026-10-31.txt`).
+  của ta, vì xáo trộn thường lệch câu trả lời −11 % ở n = 300; `bench/serving/ragpulse.py`, `results/ragpulse_sample_2026-10-31.txt`).
   Thay cách cũ (cửa sổ 300 dòng liên tiếp theo thứ tự trace, mỗi tốc độ một cửa sổ: lệch phân phối; exp `tune_full`
   bỏ, đo lại ở `tune_full2`).
 - **Nhiễu đo** (người dùng 2026-10-31): nhiễu là tính chất của bài toán, không phải lỗi cần khử; các cấu hình đấu nhau
@@ -137,7 +138,7 @@ Quyết định đã hết hiệu lực chuyển xuống mục cuối.
   tune; bậc lưới ~9 % giữ nguyên; một cấu hình thắng nhờ may vẫn phải trụ qua các lần thách đấu sau. Bù "lời nguyền người thắng": số báo cáo là số đo chính thức
   (mẫu lớn, cấu hình cuối cùng lúc với cấu hình khởi điểm), không dùng số lúc tune.
 - **Chữ điền vào trace RAGPulse: chữ tiếng Anh thật thay token ngẫu nhiên** (người dùng 2026-10-31), sau khi
-  `bench/text_ab.py` cho thấy decode trên token ngẫu nhiên nhanh hơn chữ thật ~24 % (`reports/workload_mix.md`). Chữ
+  `bench/serving/text_ab.py` cho thấy decode trên token ngẫu nhiên nhanh hơn chữ thật ~24 % (`reports/workload_mix.md`). Chữ
   vẫn vô nghĩa khi ghép (người dùng chấp nhận: cần thống kê ngôn ngữ, không cần nghĩa).
 - **Chấm chất lượng lại cấu hình thắng của vòng 2** (người dùng duyệt 2026-10-31): sau tune, chạy bộ chấm vòng 1
   (MuSiQue 150 + 2Wiki 200, giám khảo LLM + F1) trên cấu hình thắng so với full mặc định, vì các cờ đổi kernel chỉ được
@@ -149,7 +150,7 @@ Quyết định đã hết hiệu lực chuyển xuống mục cuối.
   Ngoại lệ duy nhất: **W4A8 INT8 bị loại** (người dùng 2026-10-31): kernel Marlin INT8 sinh đầu ra rác
   (`reports/quality_accept.md` §3b), kết luận là rác, không đo lại.
 - **Hiệu chỉnh số giữa các máy:** người dùng chốt sau (2026-10-31).
-  - Nguồn và lập luận: `reports/slo_sources.md`. Cài đặt: `bench/serve2a.py --slo 2,0.15,0.9` và `--slo 10,0.15,0.9`
+  - Nguồn và lập luận: `reports/slo_sources.md`. Cài đặt: `bench/serving/serve2a.py --slo 2,0.15,0.9` và `--slo 10,0.15,0.9`
     (hai lượt tìm), mỗi tiêu chí cho phép int((1 − q)·n) request vi phạm; ± sai số = khoảng [rate đạt cao nhất, rate
     trượt thấp nhất] + các probe có xác suất đạt (bootstrap) trong (0.1, 0.9) (2026-10-23).
 - **Ngưỡng chất lượng trên bộ 5 000 câu: chưa chốt** (người dùng xem số rồi quyết; m_full của bộ này = 0.48 %, `reports/greedy.md` §2b, 2026-11-01). Mục ngay dưới là ngưỡng của bộ 350 câu, **hết hiệu lực** cho vòng 1 hiện hành.
@@ -163,12 +164,12 @@ Quyết định đã hết hiệu lực chuyển xuống mục cuối.
     mức tụt ước lượng (đó là cột "Tụt").
   - Giám khảo: tôi không chấm, không phân xử, không nêu điểm (tôi không mù); sửa điểm chỉ bằng chấm lại mù đồng đều
     cho mọi cấu hình (2026-10-24).
-  - Quy tắc và nguồn: `reports/quality_accept.md`. Công cụ: `bench/accept_table.py`.
+  - Quy tắc và nguồn: `reports/quality_accept.md`. Công cụ: `bench/quality/accept_table.py`.
   - Nhiễu m_full (§1b): đo cùng một máy, 5 lần full (batch 1/4/8, xáo thứ tự); máy đo là **Czechia 109442** thay cho
     151023 (không thuê được), người dùng quyết 2026-10-23 trước khi có số. Đường cong decode tạm bỏ (chỉ cần nếu còn
     nhiều ứng viên sau ngưỡng mới).
-- **Bỏ hẳn bước lọc bằng đường cong decode / quan hệ trội** (người dùng 2026-10-24; `bench/decode_curve.py`,
-  `bench/decode_dominance.py`): người dùng không tin bước này vì nó giả định mọi thành phần (decode, prefill, pool KV)
+- **Bỏ hẳn bước lọc bằng đường cong decode / quan hệ trội** (người dùng 2026-10-24; `bench/profiling/decode_curve.py`,
+  `bench/analysis/decode_dominance.py`): người dùng không tin bước này vì nó giả định mọi thành phần (decode, prefill, pool KV)
   đồng biến với thông lượng dưới SLO.
 - **Cờ vòng 2: cờ không có đánh đổi thì cố định, cờ nghi ngờ hoặc có đánh đổi thì tune** (người dùng 2026-10-24).
   **2026-10-30 (người dùng):** vì chỉ còn top-1 + full, tune **tối đa mọi cờ** trong danh sách tune dưới đây, kể cả
@@ -224,7 +225,7 @@ Quyết định đã hết hiệu lực chuyển xuống mục cuối.
 - **[HẾT HIỆU LỰC 2026-10-31: thay bằng cách làm tham lam, mục Hướng dự án] Chọn ứng viên vào vòng 2: chỉ top-1** (người dùng 2026-10-30, thay luật k = 3 cùng ngày; chốt trước vòng 1.5):
   - Trên bộ vòng 1.5 (5 000 câu, `reports/quality_accept.md` §3i), lấy **một** cấu hình có thiệt hại xấu nhất nhỏ nhất
     (cận trên 95 % − m_full; hòa thì mức tụt nhỏ hơn). Không ngưỡng loại: top-1 vào dù đạt hay không đạt 1 %; nếu không
-    đạt thì gắn nhãn "dưới ngưỡng mong muốn" kèm mức thiệt hại. Cài đặt: `bench/r15_table.py` `select`.
+    đạt thì gắn nhãn "dưới ngưỡng mong muốn" kèm mức thiệt hại. Cài đặt: `bench/quality/r15_table.py` `select`.
   - Tập con chứa cái tốt nhất (Gupta 1965; Hsu 1984) vẫn được in, **chỉ để báo cáo** top-1 có tách bạch thống kê với
     các cấu hình khác hay không; không dùng để chọn.
   - Full BF16 luôn vào vòng 2 và được **tune y hệt top-1**: cùng danh sách cờ, cùng ngân sách, cùng máy (người dùng
@@ -251,11 +252,11 @@ Quyết định đã hết hiệu lực chuyển xuống mục cuối.
 - **Báo cáo chính:** những số đã kiểm chứng tương đương (cbe ↔ nguyên mẫu LMCache) được trình bày là số của cbe,
   không kèm dòng nguồn gốc (2026-10-22). Nguồn gốc chỉ ghi ở `reports/cbe_mapping.md` (sổ nội bộ).
 - **Báo cáo HTML ở root:** `report.html`, viết kiểu paper cho người ngoài cuộc. Hình vẽ bằng Python
-  (`bench/make_figures.py`), không tự vẽ bằng HTML (2026-10-23).
+  (`bench/analysis/make_figures.py`), không tự vẽ bằng HTML (2026-10-23).
 
 ## Hết hiệu lực
 
-- 2026-10-30/31: vòng 1 mới = chấm 5 000 câu mọi phương pháp (`bench/run_r15.sh`, A + B) rồi chọn top-1 theo
+- 2026-10-30/31: vòng 1 mới = chấm 5 000 câu mọi phương pháp (`scripts/jobs/run_r15.sh`, A + B) rồi chọn top-1 theo
   chất lượng. Thay bằng cách làm tham lam (2026-10-31 ~23:30); chưa đo câu nào trên bộ 5 000 câu.
 - 2026-10-24: "Vòng 2 vào thẳng với mọi ứng viên đạt + full". Thay bằng luật k = 3 (2026-10-30), rồi bằng top-1.
 - 2026-10-30 (trước vòng 1.5): chọn vào vòng 2 = mọi cấu hình đạt 1 % + m_full; nếu ít hơn k = 3 thì bổ sung theo thiệt
@@ -266,5 +267,5 @@ Quyết định đã hết hiệu lực chuyển xuống mục cuối.
 - 2026-10-23 sáng: máy chuẩn 94602. Thay bằng 151023 vào chiều cùng ngày.
 - 2026-10-23: ngưỡng chất lượng 1 % + N1 (3.2 %) = 4.2 %. Thay bằng 1 % + m_full = 3.53 % (đo lại nhiễu cùng máy).
 - 2026-10-23 sáng: SLO MLPerf 2 s / 200 ms. Thay bằng SLO ở trên.
-- 2026-10-22: custom #1 = `cbe/`, custom #2 = op CUDA cho phần glue của CacheBlend (PLAN.md §2b). CacheBlend trượt
+- 2026-10-22: custom #1 = `src/cbe/`, custom #2 = op CUDA cho phần glue của CacheBlend (PLAN.md §2b). CacheBlend trượt
   vòng 1 nên dừng.

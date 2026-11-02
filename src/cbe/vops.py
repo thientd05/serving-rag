@@ -9,7 +9,7 @@ a chain of PyTorch ops (PLAN.md §2b, rung 2). Each one is the op vLLM itself us
   rope         rotary_embedding (neox), forward or inverse, in place: what RotaryEmbedding.forward_cuda calls
                (vllm/_custom_ops.py:210-234)
 Checked against the PyTorch paths on the laptop GPU (sm_75) with the vLLM 0.31 wheel's library: equal for
-batch_copy / paged_write, rope within one bf16 ulp (cbe/test_cbe.py, vLLM-op tests).
+batch_copy / paged_write, rope within one bf16 ulp (tests/cbe/test_cbe.py, vLLM-op tests).
 
 Loading: in the engine, vLLM has registered the ops (torch.ops._C, torch.ops._C_cache_ops) by import. On the laptop
 (no vLLM install), CBE_VLLM_LIB=<site-packages of a venv with the vllm wheel and nvidia-cuda-runtime 13> loads the

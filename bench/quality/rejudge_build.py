@@ -1,11 +1,11 @@
 """Blind re-judge of the answers that decide lost/gained (reports/quality_accept.md §3e, 2026-10-24).
-  python3 bench/rejudge_build.py build      -> results/judge/rejudge/items_NN.jsonl (shuffled, ~115 items each)
-  python3 bench/rejudge_build.py majority   -> results/judge/out/zzz_rejudge_majority.jsonl + agreement stats
+  python3 bench/quality/rejudge_build.py build      -> results/judge/rejudge/items_NN.jsonl (shuffled, ~115 items each)
+  python3 bench/quality/rejudge_build.py majority   -> results/judge/out/zzz_rejudge_majority.jsonl + agreement stats
 Panels write results/judge/rejudge/p{1,2,3}_NN.jsonl ({"k","v","note"}).
 Consistency rule (reports/quality_accept.md §3g, 2026-10-30): answers to one question that are equal after
 normalize_answer get one verdict; each group with different effective verdicts is re-judged as one item.
-  python3 bench/rejudge_build.py cbuild     -> results/judge/consistency/items.jsonl + groups.json
-  python3 bench/rejudge_build.py cmajority  -> results/judge/out/zzzz_consistency.jsonl + agreement stats
+  python3 bench/quality/rejudge_build.py cbuild     -> results/judge/consistency/items.jsonl + groups.json
+  python3 bench/quality/rejudge_build.py cmajority  -> results/judge/out/zzzz_consistency.jsonl + agreement stats
 Panels write results/judge/consistency/p{1,2,3}.jsonl.
 """
 import hashlib
@@ -17,11 +17,10 @@ import random
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import accept_table as at  # noqa: E402
-from metrics import normalize_answer  # noqa: E402
+from bench.quality import accept_table as at  # noqa: E402
+from bench.metrics import normalize_answer  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 D = ROOT / "results/judge/rejudge"
 SIZE = 115
 

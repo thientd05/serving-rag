@@ -12,7 +12,7 @@ wait_ok() {  # job name
   case "$st" in *"rc=0 "*) return 0;; *) log "$1 failed: chain stops"; return 1;; esac
 }
 launch() { timeout 600 python3 infra/remote.py --id $ID pull >/dev/null 2>&1
-  timeout 900 python3 infra/remote.py --id $ID --tries 1 run $1 -- bash bench/run_fig14_cbe.sh $2 && log "$1 launched" \
+  timeout 900 python3 infra/remote.py --id $ID --tries 1 run $1 -- bash scripts/jobs/run_fig14_cbe.sh $2 && log "$1 launched" \
     || { log "$1 launch failed"; exit 1; }; }
 wait_ok cal || exit 1
 launch fig14a a

@@ -1,6 +1,6 @@
 """Round 3 broken-answer check (reports/round3.md §8b-§8d): F1 drop vs a reference tag + broken-answer count.
 
-  .venv/bin/python bench/r3_broken.py REF_EXP:REF_TAG EXP:TAG [EXP:TAG ...]
+  .venv/bin/python bench/quality/r3_broken.py REF_EXP:REF_TAG EXP:TAG [EXP:TAG ...]
 
 For each EXP:TAG, over the questions both it and the reference answered:
   F1        mean F1 (field "score", metric f1)
@@ -10,12 +10,10 @@ For each EXP:TAG, over the questions both it and the reference answered:
   same      answers identical to the reference, character for character
 """
 import sys
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from r15_table import load  # noqa: E402
+from bench.quality.r15_table import load  # noqa: E402
 
 N_BOOT, SEED = 2000, 0
 

@@ -4,9 +4,9 @@
 # the same host (A/B on one machine). Variants in priority order; a variant that fails (dtype unsupported on sm_89 by
 # every attention backend) is logged and skipped, not fatal. Time cap: no step starts after KVQ_BUDGET_MIN minutes
 # (user: approved if the measurement takes <= 1 h, 2026-10-23).
-#   python3 infra/remote.py --tries 1 run kvq -- bash bench/run_kvq.sh
+#   python3 infra/remote.py --tries 1 run kvq -- bash scripts/jobs/run_kvq.sh
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 T0=$(date +%s)
 bash infra/setup_remote.sh || exit 1
 PY=/root/venv/bin/python
@@ -26,7 +26,7 @@ step() {  # name, command...
   touch jobs/kvq_$name.ok
   log "STEP OK $name"
 }
-Q="$PY bench/quality.py --system full_sep --ds musique_paper6 wikimqa_paper6 --exp quality_kvq"
+Q="$PY bench/quality/quality.py --system full_sep --ds musique_paper6 wikimqa_paper6 --exp quality_kvq"
 step auto     $Q
 step fp8      $Q --kv-dtype fp8
 step int4_pth $Q --kv-dtype int4_per_token_head

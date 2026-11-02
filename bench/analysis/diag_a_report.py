@@ -1,13 +1,13 @@
-"""Tables for the temporary report of diagnosis step A (bench/run_diag_a.sh, 2026-10-31): results/diag_a -> stdout
+"""Tables for the temporary report of diagnosis step A (scripts/jobs/run_diag_a.sh, 2026-10-31): results/diag_a -> stdout
 (markdown). Exploratory numbers, one non-standard machine, --per 300.
-  python3 bench/diag_a_report.py > /tmp/diag_a_tables.md
+  python3 bench/analysis/diag_a_report.py > /tmp/diag_a_tables.md
 """
 import json
 import statistics
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra"))
 from ckpt import _read_jsonl  # noqa: E402
 

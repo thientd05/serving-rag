@@ -5,9 +5,9 @@
 #   gon     guard on  (default)            gon2   guard on again
 #   goff2   guard off (TQGQA_GUARD=0 = vLLM's behaviour)
 # GPU SM clock / temperature / power logged before each run (hypothesis (b): the box got slower).
-#   python3 infra/remote.py --id <id> --tries 2 run r3n -- bash bench/run_round3n.sh
+#   python3 infra/remote.py --id <id> --tries 2 run r3n -- bash scripts/jobs/run_round3n.sh
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 bash infra/setup_remote.sh || exit 1
 PY=/root/venv/bin/python
 export VLLM_ENABLE_V1_MULTIPROCESSING=0 PATH=/root/venv/bin:$PATH
@@ -23,7 +23,7 @@ step() {
   if [ "$rc" -ne 0 ]; then log "STEP FAILED $name rc=$rc (skipped)"; return 0; fi
   touch jobs/r3n_$name.ok; log "STEP OK $name"
 }
-mkexp() {  # as bench/run_round3g.sh: tune_final.json = the incumbent
+mkexp() {  # as scripts/jobs/run_round3g.sh: tune_final.json = the incumbent
   mkdir -p results/$1
   [ -f results/$1/tune_final.json ] || $PY -c "
 import json
@@ -36,6 +36,6 @@ OFF='{"_env": {"TQGQA_GUARD": "0"}}'
 for run in gon goff2 gon2; do
   mkexp r3_n_$run
   case $run in goff*) C=$OFF;; *) C='{}';; esac
-  step $run bash -c "$PY bench/tune.py --exp r3_n_$run --sys '$SYS' --combo '$C'"
+  step $run bash -c "$PY bench/serving/tune.py --exp r3_n_$run --sys '$SYS' --combo '$C'"
 done
 log "ALL DONE"

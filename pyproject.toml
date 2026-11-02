@@ -1,0 +1,25 @@
+# Layout (docs/repo.md): src/ = our vLLM extensions, bench/ = experiment harness, tests/, scripts/jobs/ = vast jobs,
+# infra/ = machine tooling (plain scripts, not a package). `pip install -e . --no-deps` puts the packages below on the
+# path of every process of the venv (engine-core subprocesses included); infra/setup_remote.sh does it on vast.
+# Dependencies are pinned by infra/setup_remote.sh (vLLM 0.31.0) and docs/config.md, not here.
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "serving-rag"
+version = "0.0.0"
+description = "Max RAG serving throughput under SLO for Qwen3-30B-A3B W4A16 on one L4, on top of vLLM 0.31"
+requires-python = ">=3.12"
+
+[tool.setuptools]
+packages = ["bench", "bench.serving", "bench.quality", "bench.analysis", "bench.profiling", "cbe", "tqgqa", "ref"]
+
+[tool.setuptools.package-dir]
+bench = "bench"
+cbe = "src/cbe"
+tqgqa = "src/tqgqa"
+ref = "src/ref"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

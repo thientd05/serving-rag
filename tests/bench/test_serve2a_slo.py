@@ -1,13 +1,10 @@
-"""Tests of the SLO logic of bench/serve2a.py (SLO of 2026-10-23, reports/slo_sources.md):
+"""Tests of the SLO logic of bench/serving/serve2a.py (SLO of 2026-10-23, reports/slo_sources.md):
 TTFT q-quantile, per-token deadlines with carried slack and reset after a miss (Etalon §4.1), probe verdict,
 bootstrap pass probability, search result.
-  python3 -m pytest bench/test_serve2a_slo.py -q
+  python3 -m pytest tests/bench/test_serve2a_slo.py -q
 """
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import serve2a as s  # noqa: E402
+from bench.serving import serve2a as s  # noqa: E402
 
 D = 0.15  # decode deadline (s)
 

@@ -1,7 +1,7 @@
 """Generate 3 similar queries per sampled query (Musique / 2WikiMQA extended, §7.1).
 
-  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/gen_similar.py      # on the L4
-  -> results/similar/*.jsonl (ledger), then data/workload/similar_{ds}.jsonl for bench/workload.py extended
+  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/serving/gen_similar.py      # on the L4
+  -> results/similar/*.jsonl (ledger), then data/workload/similar_{ds}.jsonl for bench/serving/workload.py extended
 
 Paper: "For each query, we use GPT4 API to generate 3 more similar queries." The user chose (2026-10-15) to
 use our own model, Qwen3-30B-A3B-Instruct-2507 W4A16, instead of GPT-4. The paper gives no prompt; the prompt
@@ -11,12 +11,10 @@ temperature 0.7 (seeds 1..3) and the attempt that parsed is recorded.
 import json
 import os
 import re
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-from common import Ledger, env_meta, make_llm  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
+from bench.common import Ledger, env_meta, make_llm  # noqa: E402
 
 PROMPT = ("Write 3 new questions that are similar to the question below: same topic and same kind of "
           "information asked, but each worded differently. Output exactly 3 lines, one question per line, "

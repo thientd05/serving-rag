@@ -1,16 +1,14 @@
 """Relative quality drop vs full_sep-sA by LLM judge (rubric v2): (acc_full - acc_sys) / acc_full on the same questions,
 paired bootstrap 95% CI (5000 resamples over questions, seed 0) and the one-sided 95% upper bound (= 95th percentile,
 for a non-inferiority check against a margin). Per dataset (paper6 sets) and pooled over MuSiQue + 2Wiki.
-Rows selected as in bench/sig_table.py (partial-hit rows excluded). Unjudged answers count as wrong and are reported.
+Rows selected as in bench/quality/sig_table.py (partial-hit rows excluded). Unjudged answers count as wrong and are reported.
 Pooled rows also print lost/gained and the one-sided upper bound for bootstrap seeds 0-4 vs a 3% threshold.
-  python3 bench/quality_rel.py <tag> [<tag>...]                     (2026-10-23)
+  python3 bench/quality/quality_rel.py <tag> [<tag>...]                     (2026-10-23)
 """
 import random
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from analyze import rows, judge_verdicts, _judge_key  # noqa: E402
+from bench.analysis.analyze import rows, judge_verdicts, _judge_key  # noqa: E402
 
 DS = ("musique_paper6", "wikimqa_paper6")
 V = judge_verdicts()

@@ -1,15 +1,12 @@
-"""Tests of bench/r15_table.py: the numpy bootstrap matches bench/accept_table.stats, the subset containing the best,
+"""Tests of bench/quality/r15_table.py: the numpy bootstrap matches bench/quality/accept_table.py stats, the subset containing the best,
 and the round-2 selection rule (top-1 by worst-case damage only, whatever its class).
-  .venv/bin/python -m pytest bench/test_r15_table.py -q
+  .venv/bin/python -m pytest tests/bench/test_r15_table.py -q
 """
-import sys
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import accept_table as at  # noqa: E402
-import r15_table as rt  # noqa: E402
+from bench.quality import accept_table as at  # noqa: E402
+from bench.quality import r15_table as rt  # noqa: E402
 
 
 def sample(n, acc, flips, seed):

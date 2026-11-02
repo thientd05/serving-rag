@@ -18,7 +18,7 @@ mù 3 hội đồng, luật nhất quán), F1 kèm theo. Ngưỡng: người dù
 | gw | #1.1 TQ 4-bit + W4A8 FP8 (`tq4_a8fp8`, `G_PARTS=w`), cùng instance, xếp sau gtk (người dùng ~16:55) | `full_sep-sA-kvturboquant_4bit_nc-a8fp8` | xong 2026-11-01 18:04, rc 0 |
 | gx | #1.2 TQ 4-bit + W4A8 FP8 + top-k 7 (`tq4_a8fp8_topk7`, `G_PARTS=x`), cùng instance, xếp sau gw (người dùng ~17:55) | `full_sep-sA-kvturboquant_4bit_nc-a8fp8-topk7` | xong 2026-11-01 18:50 (45 phút), rc 0; chấm 517 câu trả lời mới (lô `g12_00/01`) |
 
-**cbe + TurboQuant (code mới, 2026-10-31):** `cbe/tq.py` ghi slot bằng `triton_turboquant_store` của vLLM và đọc bằng
+**cbe + TurboQuant (code mới, 2026-10-31):** `src/cbe/tq.py` ghi slot bằng `triton_turboquant_store` của vLLM và đọc bằng
 `_tq_full_dequant_kv` + nghịch đảo Hadamard như continuation prefill của backend. Hệ quả cần nhớ khi đọc số: K của chunk
 dùng lại bị lượng tử hóa **hai lần** (lần tính đầu, rồi lần nạp sau khi RoPE dời vị trí); attention của các token được
 tính lại trong blend đọc K/V dùng lại ở BF16 (đã giải nén). Kiểm trên laptop: 16 test so với backend TurboQuant thật
@@ -29,7 +29,7 @@ tính lại trong blend đọc K/V dùng lại ở BF16 (đã giải nén). Ki�
 
 Chấm: prompt chuẩn (`results/judge/PROMPT.md`), lô xáo, mù; 44 lô super trừ CacheBlend (`results/judge/batches/g0s_*`)
 + 8 lô cho 1 897 câu trả lời của full khác super (`g0f_*`; lô ~237 mục để bớt chi phí subagent). Mọi file ra kiểm khớp k
-và thứ tự. Tính: `bench/greedy_drop.py` (bootstrap ghép cặp như `bench/r15_table.py`) → `results/judge/greedy_drop_2026-11-01_super_nocb.txt`.
+và thứ tự. Tính: `bench/quality/greedy_drop.py` (bootstrap ghép cặp như `bench/quality/r15_table.py`) → `results/judge/greedy_drop_2026-11-01_super_nocb.txt`.
 
 | Cấu hình | n | Độ đúng giám khảo | Tụt | Cận dưới / trên 95 % (một phía) | Mất / được | F1 | Tụt F1 |
 |---|---|---|---|---|---|---|---|
@@ -45,7 +45,7 @@ và thứ tự. Tính: `bench/greedy_drop.py` (bootstrap ghép cặp như `bench
 
 Theo bộ: MuSiQue 0.4084 → 0.3471, 2Wiki 0.5017 → 0.4785.
 
-**#3 TQ 3-bit (2026-11-01 ~03:30, giám khảo lượt đầu):** 907 câu trả lời chưa có điểm (còn lại trùng câu trả lời đã chấm của full / #6, dùng chung khóa) chấm trong 4 lô `results/judge/batches/g3_00..03` (~227 mục, dựng bằng `bench/judge_batch_build.py`, xáo `random.Random(20261101)`; kiểm: dựng lại g0s/g0f khớp 100 %), mọi file ra khớp k và thứ tự. Số thô: `results/judge/greedy_drop_2026-11-01_tq3.txt`. Theo bộ: MuSiQue 0.4084 → 0.3827, 2Wiki 0.5017 → 0.4952. F1 gần như không đổi (0.4523 → 0.4521) trong khi độ đúng giám khảo tụt 3.46 %. Chưa làm: chấm lại mù 3 hội đồng các câu quyết định (§3i),
+**#3 TQ 3-bit (2026-11-01 ~03:30, giám khảo lượt đầu):** 907 câu trả lời chưa có điểm (còn lại trùng câu trả lời đã chấm của full / #6, dùng chung khóa) chấm trong 4 lô `results/judge/batches/g3_00..03` (~227 mục, dựng bằng `bench/quality/judge_batch_build.py`, xáo `random.Random(20261101)`; kiểm: dựng lại g0s/g0f khớp 100 %), mọi file ra khớp k và thứ tự. Số thô: `results/judge/greedy_drop_2026-11-01_tq3.txt`. Theo bộ: MuSiQue 0.4084 → 0.3827, 2Wiki 0.5017 → 0.4952. F1 gần như không đổi (0.4523 → 0.4521) trong khi độ đúng giám khảo tụt 3.46 %. Chưa làm: chấm lại mù 3 hội đồng các câu quyết định (§3i),
 luật nhất quán, nhiễu m_full trên bộ này (cần thêm 2 lần full). Ngưỡng: người dùng xem.
 
 ## 2b. Hiệu chỉnh theo nhiễu full (2026-11-01 ~12:40, giám khảo lượt đầu)
@@ -53,7 +53,7 @@ luật nhất quán, nhiễu m_full trên bộ này (cần thêm 2 lần full). 
 Người dùng 2026-11-01: đo nhiễu full trên bộ 5 000 câu, hiệu chỉnh mức tụt và độ lật của #3, #6. Ba lần full theo §3i:
 b1 (g0, instance 58530306) + b4-shuf1, b8-shuf2 (gn, instance 58607850), **cùng máy vật lý 139089**. Chấm thêm 245 + 174
 câu trả lời chưa có điểm (`results/judge/batches/gn4_00`, `gn8_00`; mọi file ra khớp k và thứ tự). Tính:
-`bench/noise_calib.py` (cùng ước lượng bootstrap với `bench/r15_table.py`) → `results/judge/noise_calib_2026-11-01.txt`.
+`bench/quality/noise_calib.py` (cùng ước lượng bootstrap với `bench/quality/r15_table.py`) → `results/judge/noise_calib_2026-11-01.txt`.
 "Lật" = câu đổi kết luận đúng/sai so với full b1, như "flips" của Dutta et al., *Accuracy is Not All You Need*,
 NeurIPS 2024 (arXiv 2407.09141).
 
@@ -92,7 +92,7 @@ Ghi chú:
 
 ## 2c. Kế hoạch #2 + #4 (người dùng 2026-11-01 ~12:50: "đo thêm cấu hình 2 và 4, đo liên tiếp, kéo về chấm")
 
-- Job `g24` = `G_PARTS=24 bench/run_greedy.sh`: `tqk3v4` (#2, `--kv-dtype turboquant_k3v4_nc`, tag
+- Job `g24` = `G_PARTS=24 scripts/jobs/run_greedy.sh`: `tqk3v4` (#2, `--kv-dtype turboquant_k3v4_nc`, tag
   `full_sep-sA-kvturboquant_k3v4_nc`) rồi `tq3_a8fp8` (#4, `--kv-dtype turboquant_3bit_nc --marlin-input fp8`, tag
   `full_sep-sA-kvturboquant_3bit_nc-a8fp8`), bộ 5 000 câu, batch 1.
 - Máy: 139089 (Hong Kong), như full b1 và nhiễu ⇒ so thẳng với full b1, không đo lại mốc (cặp nhiễu khác lần thuê và
@@ -100,8 +100,8 @@ Ghi chú:
 - Ước tính (từ số đo hôm nay): tải model ≤ 60 phút + 2 × ~50 phút ≈ 2.5–3 h ≈ $0.45–0.55 ở $0.177/h.
 - Tự hủy không cần Claude: `finish_and_destroy` (không `--rc0`), `fallback_destroy` 20 phút, hạn chót 4.5 h (kéo + hủy),
   hủy cứng 5.5 h, `credit_guard`.
-- Chấm: kéo về sau mỗi bước, `bench/judge_batch_build.py` chỉ câu trả lời chưa có điểm, ≤ 30 lô / ≤ 4 agent (memory).
-- Tính: `bench/noise_calib.py` cho #2, #3, #4, #6 (xấu nhất = cận trên − m_full, lật / nhiễu) + so ghép cặp trực tiếp
+- Chấm: kéo về sau mỗi bước, `bench/quality/judge_batch_build.py` chỉ câu trả lời chưa có điểm, ≤ 30 lô / ≤ 4 agent (memory).
+- Tính: `bench/quality/noise_calib.py` cho #2, #3, #4, #6 (xấu nhất = cận trên − m_full, lật / nhiễu) + so ghép cặp trực tiếp
   #4 với #3 (kiểm giả định đơn điệu của dãy).
 
 ## 2d. #7 = #6 + CacheBlend r 0.8 trên cbe (2026-11-01 ~21:33, giám khảo lượt đầu) — NGHI LỖI
@@ -118,7 +118,7 @@ câu trả lời chưa có điểm, 12 lô `g7_00..11` (khớp k, thứ tự, v 
   (Yao et al., EuroSys 2025, §7) báo ~15 % tính lại đã gần như không mất, và chính ta đo CacheBlend r 0.8 **không TQ** trên
   350 câu tụt ~2.4 % (`reports/quality_accept.md` §0/§3). Câu trả lời vẫn mạch lạc (không rác; rỗng 82 so với 127 của #6)
   nhưng sai kiểu lẫn ngữ cảnh. Dùng lại KV có thật: lmc_hit_tokens trung vị 2 853 / 2 925 token prompt.
-- *Giả thuyết* (chưa kiểm): đường cbe + TurboQuant (`cbe/tq.py`, viết 2026-10-31, chỉ kiểm bằng unit test so byte, chưa
+- *Giả thuyết* (chưa kiểm): đường cbe + TurboQuant (`src/cbe/tq.py`, viết 2026-10-31, chỉ kiểm bằng unit test so byte, chưa
   kiểm chất lượng) làm hỏng KV dùng lại, vd. K bị lượng tử hai lần sau khi dời RoPE (§1), hoặc sai ở nghịch đảo Hadamard /
   layer BF16 trộn TQ. Cách kiểm rẻ nhất: cbe + TQ ở **r = 1.0** (tính lại toàn bộ ⇒ phải ≈ #6) và cbe r 0.8 **BF16 KV**
   (không TQ), mỗi cái ~200 câu, cùng máy.
@@ -137,20 +137,20 @@ MuSiQue đầu (`--limit 200`), F1 (chưa chấm giám khảo), so trên cùng 2
 | **cbe r 0.8, KV BF16** (bỏ TQ, giữ W4A8 FP8 + top-k 6) | **0.3770** | 98/200 |
 
 **Kết luận:** CacheBlend r 0.8 trên KV BF16 không tụt (F1 ≈ #6); có TurboQuant thì kể cả r = 1.0 (không còn hàng
-nào dùng lại sau check layer) vẫn lệch xa #6 ⇒ **lỗi ở đường cbe + TurboQuant** (`cbe/tq.py` / chỗ cbe đọc-ghi layer TQ),
+nào dùng lại sau check layer) vẫn lệch xa #6 ⇒ **lỗi ở đường cbe + TurboQuant** (`src/cbe/tq.py` / chỗ cbe đọc-ghi layer TQ),
 không phải tổn hao của CacheBlend. Số #7 (§2d trên) và 2 177 câu #9 của g1 **không dùng được** để đánh giá CacheBlend.
 gcb dừng ở #8 r 0.5 = 232 câu (ledger giữ, cũng thuộc đường lỗi). Chưa xác định chỗ sai cụ thể; *giả thuyết*: ở r = 1.0
 lệch vẫn lớn ⇒ nghi đường ghi KV mới tính vào layer TQ hoặc đọc layer TQ (dequant / nghịch đảo Hadamard / trộn layer
 BF16–TQ) hơn là K lượng tử hai lần khi dời RoPE (chỉ chạm hàng dùng lại). Bước tiếp: người dùng quyết.
 
 **Tìm nguyên nhân (2026-11-01 ~22:00, đọc mã nguồn vLLM v0.31.0 tại `third_party/vllm`, commit db9527a):**
-- Đường ghi TQ của cbe (`cbe/tq.py` `TQLayer.write`) dùng cùng hằng số với backend (Hadamard Sylvester, centroids,
+- Đường ghi TQ của cbe (`src/cbe/tq.py` `TQLayer.write`) dùng cùng hằng số với backend (Hadamard Sylvester, centroids,
   midpoints: `turboquant_attn.py:105-120, 455-467`; `_store_kv` :677-721) ⇒ không thấy sai.
 - Layer BF16 ở biên trong chế độ TQ có trang đệm (`platforms/interface.py:707-819`), nhưng cbe ghi bằng
   `reshape_and_cache_flash` (lấy stride từ tensor) ⇒ không thấy sai.
 - **Khác biệt cách so sánh (giả thuyết chính, có căn cứ mã nguồn):** backend TQ chỉ dùng K/V **thô** khi prefill lượt đầu
   (`max_query_len == max_seq_len`, flash attention: `turboquant_attn.py:736-748`); phần tiếp nối (continuation) đọc
-  lại cache **đã lượng tử** (`:827-835`, ngưỡng `_CONTINUATION_DECODE_THRESHOLD = 128` :84). `bench/quality.py` chạy
+  lại cache **đã lượng tử** (`:827-835`, ngưỡng `_CONTINUATION_DECODE_THRESHOLD = 128` :84). `bench/quality/quality.py` chạy
   `LLM` với max_num_batched_tokens mặc định 8192/16384 (`engine/arg_utils.py:2861-2917`, LLM_CLASS) ⇒ prompt ~2 950
   token prefill **một lượt** ⇒ ở #1–#6, câu hỏi attend KV ngữ cảnh chính xác, TQ chỉ tác động lúc decode. Với cbe,
   ngữ cảnh [0, L) được nạp vào cache TQ, câu hỏi là continuation ⇒ attend KV 3-bit, kể cả r = 1.0. Đây có thể là toàn

@@ -1,11 +1,11 @@
-"""RoPE position fix of a reused chunk (CacheBlend §3), PyTorch reference of the vLLM op path (cbe/vops.py rope).
+"""RoPE position fix of a reused chunk (CacheBlend §3), PyTorch reference of the vLLM op path (src/cbe/vops.py rope).
 
 The store keeps keys BEFORE RoPE, as the original CacheBlend code does (llama.py:177-183 of YaoJiayi/CacheBlend):
 the store path rotates a fresh key back from its position (inverse), the loader rotates it to its position in the new
 prompt. Neox layout (Qwen3, vLLM RotaryEmbedding is_neox_style): pairs are (x[i], x[i + rot/2]); vLLM's
 cos_sin_cache[pos] = cat(cos(pos * theta), sin(pos * theta)) (vllm/model_executor/layers/rotary_embedding/base.py);
 the inverse rotation uses sin(-a) = -sin a. rope_ computes in float32 and casts once; vLLM's kernel works in the
-tensor dtype (one bf16 ulp apart, cbe/test_cbe.py). rotate_by (one rotation by new - old position) was the first
+tensor dtype (one bf16 ulp apart, tests/cbe/test_cbe.py). rotate_by (one rotation by new - old position) was the first
 loader; kept as a reference for the tests.
 """
 import torch

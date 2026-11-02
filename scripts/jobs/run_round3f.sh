@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Round 3, flags on the new incumbent (reports/round3.md §9): 1.1 + TQGQA + max_num_seqs 32 (r3d: lo 18 / hi 19, failed
-# j = 19 on the decode deadline after 127 requests). Each value challenges it at j 18/19 (bench/tune.py --combo),
+# j = 19 on the decode deadline after 127 requests). Each value challenges it at j 18/19 (bench/serving/tune.py --combo),
 # exp r3_tune32. Then the best of these is the round-3 final; a same-machine full recheck is not repeated (r3d §7).
-#   python3 infra/remote.py --id <id> --tries 2 run r3f -- bash bench/run_round3f.sh
+#   python3 infra/remote.py --id <id> --tries 2 run r3f -- bash scripts/jobs/run_round3f.sh
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 bash infra/setup_remote.sh || exit 1
 PY=/root/venv/bin/python
 export VLLM_ENABLE_V1_MULTIPROCESSING=0 PATH=/root/venv/bin:$PATH
@@ -29,7 +29,7 @@ SYS='["--kv-dtype", "turboquant_4bit_nc", "--marlin-input", "fp8"]'
 for kv in max_num_seqs:48 max_num_seqs:40 max_num_seqs:24 max_num_batched_tokens:3072 max_num_batched_tokens:1536 \
           long_prefill_token_threshold:1024; do
   k=${kv%%:*} v=${kv#*:}
-  step "flag_${k}_$v" bash -c "$PY bench/tune.py --exp r3_tune32 --sys '$SYS' --combo '{\"$k\": $v}' && \
+  step "flag_${k}_$v" bash -c "$PY bench/serving/tune.py --exp r3_tune32 --sys '$SYS' --combo '{\"$k\": $v}' && \
     cp results/r3_tune32/combo_final.json results/r3_tune32/combo_${k}_$v.json"
 done
 log "ALL DONE"

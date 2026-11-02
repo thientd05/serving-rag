@@ -1,9 +1,9 @@
 """Blind judge batches for the answers of one or more tags on the 5 000-question set that have no verdict yet
-(reports/greedy.md; prompt results/judge/PROMPT.md "First pass"). Same keys as bench/analyze.py _judge_key: identical
+(reports/greedy.md; prompt results/judge/PROMPT.md "First pass"). Same keys as bench/analysis/analyze.py _judge_key: identical
 answers to one question share a key and are judged once. Shuffled with random.Random(20261101), ~SIZE items/batch.
 
-  python3 bench/judge_batch_build.py PREFIX SIZE TAG [TAG ...]   -> results/judge/batches/PREFIX_NN.jsonl
-  python3 bench/judge_batch_build.py --check PREFIX              -> compare items with existing batches PREFIX_* (k ->
+  python3 bench/quality/judge_batch_build.py PREFIX SIZE TAG [TAG ...]   -> results/judge/batches/PREFIX_NN.jsonl
+  python3 bench/quality/judge_batch_build.py --check PREFIX              -> compare items with existing batches PREFIX_* (k ->
                                                                     question/gold/answer), no write
 """
 import json
@@ -12,12 +12,11 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from analyze import _judge_key, judge_verdicts  # noqa: E402
-from metrics import parse_generation  # noqa: E402
-from r15_table import DS, load  # noqa: E402
+from bench.analysis.analyze import _judge_key, judge_verdicts  # noqa: E402
+from bench.metrics import parse_generation  # noqa: E402
+from bench.quality.r15_table import DS, load  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "results/judge/batches"
 
 

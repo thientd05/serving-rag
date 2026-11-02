@@ -1,18 +1,18 @@
-"""End-to-end correctness of the GQA-grouped TurboQuant decode (tqgqa/plugin.py) before any throughput challenge
+"""End-to-end correctness of the GQA-grouped TurboQuant decode (src/tqgqa/plugin.py) before any throughput challenge
 (round 3, reports/round3.md §3: "phải kiểm end-to-end trước khi dùng").
 
 Config 1.1 after round 2 (results/tune_c11/refine_final.json: + KV turboquant_4bit_nc + W4A8 FP8), prefix cache off,
 greedy. Two workloads per variant:
-  short  first --n MuSiQue rows of data/quality/musique_r15.jsonl, full prompt (chunks concatenated, as bench/quality.py
+  short  first --n MuSiQue rows of data/quality/musique_r15.jsonl, full prompt (chunks concatenated, as bench/quality/quality.py
          --system full), the row's max_tokens; F1 by bench/metrics.py score()
   long   first 16 of those prompts, 256 tokens with ignore_eos: where does greedy decoding first diverge from base?
 Variants (one process each, the backend is chosen when the engine is built):
   base     vLLM's kernel
   base_b4  vLLM's kernel, max_num_seqs 4: other batch composition => the numeric noise every config change carries
            (reports/tune_full.md §2: greedy output changes with batching)
-  gqa      TQGQA=fp16 (tqgqa/plugin.py registered through register_backend)
-  python tqgqa/e2e_check.py --variant base|base_b4|gqa   -> results/round3/e2e_<variant>.json
-  python tqgqa/e2e_check.py --compare                    -> table on stdout + results/round3/e2e_compare.json
+  gqa      TQGQA=fp16 (src/tqgqa/plugin.py registered through register_backend)
+  python src/tqgqa/e2e_check.py --variant base|base_b4|gqa   -> results/round3/e2e_<variant>.json
+  python src/tqgqa/e2e_check.py --compare                    -> table on stdout + results/round3/e2e_compare.json
 """
 import argparse
 import json
@@ -20,9 +20,7 @@ import os
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "bench"))
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra"))
 OUT = ROOT / "results/round3"
 ENGINE = {"gpu_memory_utilization": 0.98, "long_prefill_token_threshold": 1536, "max_num_batched_tokens": 2048,
@@ -38,8 +36,8 @@ def run(variant, n):
         tqgqa.plugin.register()
     from vllm import SamplingParams
     from ckpt import atomic_write
-    from common import load_quality, make_llm, tokenize_chunks
-    from metrics import score
+    from bench.common import load_quality, make_llm, tokenize_chunks
+    from bench.metrics import score
     kw = {**ENGINE, "kv_cache_dtype": "turboquant_4bit_nc", "enable_prefix_caching": False}
     if variant == "base_b4":
         kw["max_num_seqs"] = 4

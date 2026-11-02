@@ -95,7 +95,7 @@ class TQLayer:
 
 def block_table_of(slots, n, bs, device):
     """[1, ceil(n / bs)] int32 block table of a sequence from the slots of its tokens [0, n) (slot = block * bs + t % bs,
-    cbe/connector.py slots_of); asserts that the slots have that form."""
+    src/cbe/connector.py slots_of); asserts that the slots have that form."""
     nb = math.ceil(n / bs)
     bt = [slots[i * bs] // bs for i in range(nb)]
     for t in range(n):

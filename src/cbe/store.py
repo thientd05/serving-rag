@@ -7,7 +7,7 @@ file system places a file), so a layer of a chunk is one contiguous K block and 
 per chunk per layer in the common case, no padding, and no room lost to fragmentation (the single-range version lost
 1.3-1.5 points of chunk hit to it, results/sim_cbe_store_2026-10-22.txt). The first version cut the pool into
 slots of 512 tokens; chunks average 464 (MuSiQue) / 410 (2Wiki) tokens, so it held 10-25% fewer chunks than
-exact-size allocation: 3-8 points lower chunk hit on a 24 GB store (bench/sim_cbe_store.py). The whole chunk is
+exact-size allocation: 3-8 points lower chunk hit on a 24 GB store (bench/analysis/sim_cbe_store.py). The whole chunk is
 evicted at once (LRU), so a chunk is never left with some layers only (per-layer eviction leaves partial chunks
 that can block eviction for good).
 
@@ -19,7 +19,7 @@ once), and leaves the disk when it is read back. The chunks written ahead are on
 CPU + disk - demote_bytes. On the Fig. 14 workloads, CPU 45 + disk 155 GiB exclusive hits as
 many chunks as 16 + 200 GiB write-through (MuSiQue 84.0 / 92.3 / 95.2 / 97.1 % at 0.6-1.5 req/s), with 2-2.5x more
 of them from RAM, for ~2.6x the disk writes (simulation 2026-10-23, same LRU and token lengths as
-bench/sim_cbe_store.py). Write-through (exclusive=False) is the earlier policy. A layer of a chunk is one
+bench/analysis/sim_cbe_store.py). Write-through (exclusive=False) is the earlier policy. A layer of a chunk is one
 preadv straight into the K and V rows of its CPU extents, so loads wait layer by layer (CacheBlend §5 loading controller).
 Space is counted on insert / delete, O(1) per write (not by summing the entries on each put, O(N) once full).
 
@@ -246,7 +246,7 @@ class Store:
         step are split over read_threads jobs only (one per thread, each with its own per-layer futures): one reader
         reached ~1-1.5 GB/s under load on vast 57241050, whose disk reads 0.79 GB/s with 1 thread and 2.79 GB/s with
         16 (results/serve2a C4 rows, logs/cal/c4_disk.log). Each preadv reads layers_per_read consecutive layers of an
-        entry (the GIL is released for the whole range). On the laptop (cbe/bench_disk.py, 6 chunks = 265 MB, host-bound
+        entry (the GIL is released for the whole range). On the laptop (src/cbe/bench_disk.py, 6 chunks = 265 MB, host-bound
         loop of 80 ms) 2 threads x 8 layers: 126 ms vs 135 ms with 1 x 1 (2026-10-23; run-to-run spread ~10 ms)."""
         with self.lock:
             if not self.pending:

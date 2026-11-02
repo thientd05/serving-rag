@@ -3,11 +3,10 @@ in by hand. Configs of the binary-search sequence (PLAN.md) that are not measure
 so re-running after each new measurement updates every figure. Output: figures/fig*.png (200 dpi) + .pdf.
 The previous figures (350-question round) are in archive/2026-11-01_r350/.
 
-  .venv/bin/python bench/make_figures.py
+  .venv/bin/python bench/analysis/make_figures.py
 """
 import json
 import re
-import sys
 from pathlib import Path
 
 import matplotlib
@@ -16,10 +15,9 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "bench"))
-from analyze import judge_verdicts, _judge_key  # noqa: E402
-from r15_table import FULLS, REF, boot_sums, correct_matrix, drop_bounds, load  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
+from bench.analysis.analyze import judge_verdicts, _judge_key  # noqa: E402
+from bench.quality.r15_table import FULLS, REF, boot_sums, correct_matrix, drop_bounds, load  # noqa: E402
 
 OUT = ROOT / "figures"
 OUT.mkdir(exist_ok=True)
@@ -50,7 +48,7 @@ SEQ = [
     (4, "TQ 3-bit + W4A8 FP8", "full_sep-sA-kvturboquant_3bit_nc-a8fp8", 3.76),
     (5, "TQ 3-bit + W4A8 FP8 + top-k 7", "full_sep-sA-kvturboquant_3bit_nc-a8fp8-topk7", 3.76),
     (6, "TQ 3-bit + W4A8 FP8 + top-k 6", "full_sep-sA-kvturboquant_3bit_nc-a8fp8-topk6", 3.76),
-    # configs 7-10 (user 2026-11-01 ~18:40): bench/run_greedy.sh G_PARTS=c, cbe tags (r printed as float: r0.0)
+    # configs 7-10 (user 2026-11-01 ~18:40): scripts/jobs/run_greedy.sh G_PARTS=c, cbe tags (r printed as float: r0.0)
     (7, "#6 + CacheBlend r = 0.8", "cbe-r0.8-cl1-sA-cpu8-kvturboquant_3bit_nc-a8fp8-topk6", 3.76),
     (8, "#6 + CacheBlend r = 0.5", "cbe-r0.5-cl1-sA-cpu8-kvturboquant_3bit_nc-a8fp8-topk6", 3.76),
     (9, "#6 + CacheBlend r = 0.16", "cbe-r0.16-cl1-sA-cpu8-kvturboquant_3bit_nc-a8fp8-topk6", 3.76),
@@ -225,7 +223,7 @@ def fig_sweep():
 
 
 def sched():
-    """Parse results/sched_breakdown_2026-10-31.txt (bench/sched_breakdown.py): per probe, decode step ms by batch
+    """Parse results/sched_breakdown_2026-10-31.txt (bench/profiling/sched_breakdown.py): per probe, decode step ms by batch
     and the time share of steps with prefill."""
     txt = (ROOT / "results/sched_breakdown_2026-10-31.txt").read_text().split("\n")
     out = []

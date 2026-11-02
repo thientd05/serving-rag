@@ -6,7 +6,7 @@ Các trích dẫn được đọc ngày 2026-10-23.
 ## 0. Định nghĩa đã chốt
 
 Áp dụng chung cho mọi request (prompt dài và ngắn). TTFT tính từ thời điểm request đến theo lịch Poisson tới token đầu,
-gồm cả thời gian xếp hàng (`bench/serve2a.py`, docstring).
+gồm cả thời gian xếp hàng (`bench/serving/serve2a.py`, docstring).
 
 | Tiêu chí | Giá trị | Nguồn chính |
 |---|---|---|
@@ -124,7 +124,7 @@ F. F.-Y. Tan, O. Nov (NYU Tandon), CHI '26, DOI 10.1145/3772318.3790716.
 
 ### 2.2 Token/từ của Qwen3: số đo của ta
 
-`results/slo_tok_per_word/` (laptop, CPU, script `bench/tok_per_word.py`, 2026-10-23). Từ = tách theo khoảng trắng.
+`results/slo_tok_per_word/` (laptop, CPU, script `bench/serving/tok_per_word.py`, 2026-10-23). Từ = tách theo khoảng trắng.
 Đếm trên đáp án tham chiếu:
 
 | Bộ | Đáp án | Từ | Token | Token/từ |
@@ -159,7 +159,7 @@ Response Time Law: R = N/X − Z" (N người dùng, X thông lượng, R thời
 - Hạn chậm hơn tốc độ đọc: chu kỳ dài thêm đúng bằng thời gian chờ chữ. Hệ có vẻ phục vụ được nhiều người hơn, nhưng
   là nhờ bắt người dùng chờ.
 - ⇒ Điểm cân bằng là hạn bằng tốc độ đọc.
-- Phép đo của ta là open-loop (Poisson, `bench/serve2a.py`; MLPerf Server cũng vậy), nên thông lượng đo được luôn tăng
+- Phép đo của ta là open-loop (Poisson, `bench/serving/serve2a.py`; MLPerf Server cũng vậy), nên thông lượng đo được luôn tăng
   khi nới hạn. Hạn vì vậy phải đặt theo trải nghiệm người dùng như trên, không đặt bằng cách tối ưu thông lượng.
 - Không mô hình thời gian đọc trong tải: người dùng quyết định 2026-10-23, vì khó đo và nhiễu cao.
 
@@ -201,7 +201,7 @@ Với x = 90 %, mỗi request chỉ được trễ tối đa 3 token, nên tiêu
 
 ## 4. Chưa làm
 
-- Sửa `bench/serve2a.py --slo` theo hai ngưỡng TTFT và fluidity (hiện đang dùng TTFT/TPOT trung bình p99 kiểu MLPerf).
+- Sửa `bench/serving/serve2a.py --slo` theo hai ngưỡng TTFT và fluidity (hiện đang dùng TTFT/TPOT trung bình p99 kiểu MLPerf).
 - Cách tính ± sai số cho nghiệm tìm nhị phân.
 - Đọc toàn văn CHI'26 (§1.3) và Wang et al. (§3) trước khi trích vào báo cáo chính.
 

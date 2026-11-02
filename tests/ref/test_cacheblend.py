@@ -1,6 +1,6 @@
 """P0.3 tests of the reference CacheBlend on a randomly initialised, shrunk Qwen3-MoE (CPU, float64).
 
-  .venv/bin/python -m pytest -q ref/test_cacheblend.py
+  .venv/bin/python -m pytest -q tests/ref/test_cacheblend.py
 """
 import pytest
 import torch
@@ -155,7 +155,7 @@ def test_recompute_ratio_moves_logits_toward_full_prefill(model):
 @pytest.mark.parametrize("arch", ["qwen2", "qwen3"])
 def test_dense_models_match_hf_and_full(arch):
     """The reference also runs dense decoders with (Qwen3) and without (Qwen2) per-head QK-norm, used by
-    ref/diag.py to compare the two families: prefill must match HF, and blend at r = 1.0 must match prefill."""
+    src/ref/diag.py to compare the two families: prefill must match HF, and blend at r = 1.0 must match prefill."""
     from transformers import Qwen2Config, Qwen2ForCausalLM, Qwen3Config, Qwen3ForCausalLM
     torch.manual_seed(0)
     kw = dict(vocab_size=128, hidden_size=64, num_hidden_layers=3, num_attention_heads=8, num_key_value_heads=2,

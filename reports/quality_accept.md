@@ -1,7 +1,7 @@
 # Ngưỡng chất lượng chấp nhận được: quy tắc đã chốt, nguồn, kết quả
 
 Chốt 2026-10-23 (người dùng). Số thô: `results/judge/accept_table_2026-10-23.txt` (ngưỡng cũ 4.2 %),
-`results/judge/accept_table_2026-10-23b.txt` (**ngưỡng hiện hành 3.53 %**, §3d) (`python3 bench/accept_table.py`).
+`results/judge/accept_table_2026-10-23b.txt` (**ngưỡng hiện hành 3.53 %**, §3d) (`python3 bench/quality/accept_table.py`).
 
 ## 1. Quy tắc
 
@@ -46,7 +46,7 @@ Chốt 2026-10-23 (người dùng). Số thô: `results/judge/accept_table_2026-
     (`results/quality_noise`, instance 57393279) và full của `quality_r1b` (instance 57375733), cùng máy 109442, batch 1,
     cùng lệnh và phiên bản ⇒ full KHÔNG tất định giữa các lần chạy ngay cả ở batch cố định. Nguyên nhân: *giả thuyết*
     (kernel cộng nguyên tử, vd. Marlin MoE `use_atomic_add`), chưa kiểm. Số câu lật đúng/sai: chờ giám khảo.
-- Đường cong decode (`bench/decode_curve.py`) tạm bỏ (người dùng 2026-10-23): chỉ cần nếu sau ngưỡng mới còn nhiều ứng viên.
+- Đường cong decode (`bench/profiling/decode_curve.py`) tạm bỏ (người dùng 2026-10-23): chỉ cần nếu sau ngưỡng mới còn nhiều ứng viên.
 - **Ngưỡng mới = 1 % + m_full**, áp lại cho mọi phương pháp. Quy tắc chốt trước khi có số; dù m_full tăng hay giảm cũng
   áp đúng như vậy.
 
@@ -79,7 +79,7 @@ Chốt 2026-10-23 (người dùng). Số thô: `results/judge/accept_table_2026-
 **Nguồn gốc số liệu:**
 - CacheBlend (đường cbe: HKVD, mask dưới-phải): nguyên mẫu LMCache, 2026-10-16/17, so với `full_sep-sA` cùng đợt.
   cbe tương đương nguyên mẫu về chất lượng (C2, `reports/cbe_mapping.md`).
-- KV quantization: full recompute, vLLM 0.31.0 `kv_cache_dtype`, máy 94602, 2026-10-23 (`bench/run_kvq.sh`).
+- KV quantization: full recompute, vLLM 0.31.0 `kv_cache_dtype`, máy 94602, 2026-10-23 (`scripts/jobs/run_kvq.sh`).
 
 | KV | Backend | Pool KV | TTFT p50 (batch 1) |
 |---|---|---|---|
@@ -89,7 +89,7 @@ Chốt 2026-10-23 (người dùng). Số thô: `results/judge/accept_table_2026-
 | TurboQuant 4-bit | TURBOQUANT | 117 664 | 0.53 s |
 | INT8/FP8/INT4 per-token-head | TRITON_ATTN | 74 624 / 74 624 / 144 480 | 0.84–1.00 s |
 
-## 3b. Đợt A của vòng 1 (2026-10-23, `bench/run_r1a.sh`, `results/quality_r1a`)
+## 3b. Đợt A của vòng 1 (2026-10-23, `scripts/jobs/run_r1a.sh`, `results/quality_r1a`)
 
 Mốc: full_sep-sA chạy lại trong cùng job. Full và W4A8 FP8 đo trên L4 Czechia 100181; năm cấu hình còn lại đo trên L4
 Texas 154371 (vòng 1 chỉ phụ thuộc model, người dùng 2026-10-23). Giám khảo: 452 cặp mới, `results/judge/out/new_7_0*.jsonl`.
@@ -106,15 +106,15 @@ Texas 154371 (vòng 1 chỉ phụ thuộc model, người dùng 2026-10-23). Gi�
 - **Chẩn đoán W4A8 INT8** (2026-10-23; dừng khi chưa có kết luận cuối cùng):
   - Đã loại trừ: cách vLLM làm tròn scale của expert (`marlin_utils.py:544-548`). Mô phỏng trên scale thật của layer 0
     trong checkpoint cho sai số tương đối trung vị 0.08 %, không scale nào về 0.
-  - Đã loại trừ ở cỡ nhỏ: INT8 per-token tự nó không gây rác. Giả lập trên Qwen3-0.6B (`ref/diag_act8.py`,
+  - Đã loại trừ ở cỡ nhỏ: INT8 per-token tự nó không gây rác. Giả lập trên Qwen3-0.6B (`src/ref/diag_act8.py`,
     `results/diag_act8`): INT8 trùng bản gốc 6/12 câu, FP8 9/12, KL ~1e-4, đầu ra mạch lạc. Outlier activation có thật:
     max/trung vị theo token lên tới 68 000; INT8 làm tròn ~10 % giá trị về 0.
-  - Trên 30B (`bench/run_int8diag.sh`, `results/quality_int8diag`): bật INT8 **chỉ cho MoE** hoặc **chỉ cho attention**
-    (`bench/quality.py --marlin-scope`) đều ra rác, 0/20 câu trùng full. Như vậy lỗi không riêng một đường kernel.
-  - **Kết luận (2026-10-23, `bench/run_r1b.sh` phần chẩn đoán): lỗi nằm ở kernel Marlin W4A8-INT8 của vLLM 0.31.0 với
+  - Trên 30B (`scripts/jobs/run_int8diag.sh`, `results/quality_int8diag`): bật INT8 **chỉ cho MoE** hoặc **chỉ cho attention**
+    (`bench/quality/quality.py --marlin-scope`) đều ra rác, 0/20 câu trùng full. Như vậy lỗi không riêng một đường kernel.
+  - **Kết luận (2026-10-23, `scripts/jobs/run_r1b.sh` phần chẩn đoán): lỗi nằm ở kernel Marlin W4A8-INT8 của vLLM 0.31.0 với
     checkpoint này trên sm_89 (H3); không phải do số học INT8 hay outlier (H2 bị bác bỏ).**
     - Trên chính 30B, eager, 20 câu, giả lập INT8 per-token ở đầu vào các lớp nhưng vẫn dùng kernel BF16
-      (`bench/quality.py --fake-act8`, hook qua `LLM.apply_model`), `results/quality_int8diag`:
+      (`bench/quality/quality.py --fake-act8`, hook qua `LLM.apply_model`), `results/quality_int8diag`:
       - INT8 ở attention: 17/20 câu trùng full eager, F1 bằng full.
       - INT8 ở đầu vào MoE (phía w13): 14/20 câu trùng, đầu ra mạch lạc.
       - Đối chứng FP8 ở attention: 18/20 câu trùng.
@@ -128,7 +128,7 @@ Texas 154371 (vòng 1 chỉ phụ thuộc model, người dùng 2026-10-23). Gi�
   (`turboquant/config.py:74-75`), nhưng trên bộ QA của ta cả hai vẫn đạt ngưỡng.
 - Top-k 7 tụt nhiều hơn top-k 6. Hai khoảng tin cậy chồng nhau nên đây là dao động mẫu, không kết luận được gì.
 
-## 3c. Đợt B: tổ hợp W4A8 FP8 × TurboQuant (2026-10-23, `bench/run_r1b.sh`, `results/quality_r1b`)
+## 3c. Đợt B: tổ hợp W4A8 FP8 × TurboQuant (2026-10-23, `scripts/jobs/run_r1b.sh`, `results/quality_r1b`)
 
 Máy Czechia 109442, mốc full_sep-sA chạy lại trong cùng job (TTFT p50 0.534 s). Giám khảo: 46 cặp mới
 (`results/judge/out/new_12_0.jsonl`).
@@ -174,7 +174,7 @@ chữ, lật đúng/sai 3/3, cận trên 3.28 %.
 Các phương pháp đã trượt ở 4.2 % vẫn trượt. Đường cong decode (quan hệ trội) chưa đo: người dùng tạm bỏ.
 
 **Đo lại K3V4 / 3-bit cùng máy (người dùng duyệt 2026-10-23 ~23:55; quy tắc ghi TRƯỚC khi đo):** job `r1c`
-(`bench/run_r1c.sh`, `results/quality_r1c`): full_sep-sA rồi TurboQuant K3V4, 3-bit, cùng job, cùng máy. Kết luận của
+(`scripts/jobs/run_r1c.sh`, `results/quality_r1c`): full_sep-sA rồi TurboQuant K3V4, 3-bit, cùng job, cùng máy. Kết luận của
 hai cấu hình lấy theo cận trên của phép so trong r1c với ngưỡng 3.53 %; số r1a (khác máy) chỉ giữ để tham khảo.
 - **Đưa về hệ quy chiếu 109442 (người dùng hỏi 2026-10-24 ~00:05; ghi TRƯỚC khi có số r1c):** mức tụt là tương đối so
   với full CÙNG máy nên lệch mức của máy đã bị trừ; ngưỡng 3.53 % là một ngưỡng chung. Giả định còn lại: nhiễu ở 108582 =
@@ -239,12 +239,12 @@ Lý do: sau §3e vẫn còn nhóm câu trả lời chỉ khác hoa/thường ho�
   phiên 2026-10-24, chỉ đổi đường dẫn file), điểm nhóm = **đa số 2/3**. Tôi không chấm, không phân xử, không sửa điểm.
 - **Áp dụng:** điểm nhóm thay điểm của mọi biến thể trong nhóm, ở mọi cấu hình và ở full
   (`results/judge/out/zzzz_consistency.jsonl`, đọc sau `zzz_rejudge_majority.jsonl`). File cũ giữ nguyên.
-- **Sau đó:** chạy lại `bench/accept_table.py` (m_full và ngưỡng 1 % + m_full tính lại), báo mọi thay đổi đạt/trượt ở mọi
+- **Sau đó:** chạy lại `bench/quality/accept_table.py` (m_full và ngưỡng 1 % + m_full tính lại), báo mọi thay đổi đạt/trượt ở mọi
   cấu hình theo cả hai chiều, kể cả bất lợi cho ứng viên hiện tại; báo số nhóm, đồng thuận ba hội đồng, số câu đổi điểm.
 - **Hạn chế đã biết (ghi trước):** bỏ mạo từ có thể làm mất nghĩa ở vài tên riêng ("The Who"); dạng chữ thường có thể
   khiến giám khảo đọc khác dạng viết hoa. Áp dụng đồng đều cho mọi nhóm, nên không thiên về cấu hình nào.
 
-**Kết quả (2026-10-30; `bench/rejudge_build.py cbuild/cmajority`, `results/judge/consistency/`, bảng
+**Kết quả (2026-10-30; `bench/quality/rejudge_build.py cbuild/cmajority`, `results/judge/consistency/`, bảng
 `results/judge/accept_table_2026-10-30_consistency.txt`, `results/judge/xref_check_2026-10-30_consistency.txt`).**
 - Dò 4 453 nhóm (câu hỏi, câu trả lời chuẩn hóa): **1 nhóm mâu thuẫn**, gồm 3 câu trả lời cho `musique_paper6-11`
   ("National Cycle Network" = 0; "national cycle network", "National cycle network." = 1). Mục đưa chấm:
@@ -295,7 +295,7 @@ phân vị 5 / 95 của cùng bootstrap như `accept_table` (5 000 lần, trung 
 **Mục đích:** 350 câu không đủ độ phân giải cho mục tiêu 1 % (nửa khoảng tin cậy 2.7–3.8 %, §3h). Đo lại trên bộ lớn
 mọi cấu hình đạt hoặc chưa kết luận ở §3h; **bộ mới quyết định**, bộ 350 câu chỉ để tham khảo.
 
-- **Dữ liệu** (`bench/data_r15.py`, `data/quality/{musique,wikimqa}_r15.jsonl`): toàn bộ 2 417 câu MuSiQue answerable
+- **Dữ liệu** (`bench/quality/data_r15.py`, `data/quality/{musique,wikimqa}_r15.jsonl`): toàn bộ 2 417 câu MuSiQue answerable
   v1.0 dev + 2 583 câu 2WikiMQA validation (`random.Random(20261030)`), = 5 000. Ngữ cảnh: đoạn văn của chính câu hỏi,
   cắt 512 token; > 6 khúc thì lấy 6 khúc gần nhất (L2, all-mpnet-base-v2) như `qa_paper6`; < 6 khúc thì bù bằng các khúc
   đủ 512 token gần nhất của câu khác cho đủ 6 (prompt trung bình 2 934 / 2 893 token, thấp nhất ~2 650; bộ 350
@@ -304,7 +304,7 @@ mọi cấu hình đạt hoặc chưa kết luận ở §3h; **bộ mới quyế
   prompt ở 95.4 % câu MuSiQue (thiếu ở câu có > 6 khúc, chọn 6 khúc giống nhất) và 99.1 % câu 2Wiki. Lý do không dựng lại như CacheBlend: ngữ cảnh của
   họ là cửa sổ ~400 từ viết thường phủ nhiều đoạn liên tiếp, chọn bằng bộ truy hồi không công bố. Lý do không truy hồi
   trên toàn kho như tải thông lượng: 19.5 % câu MuSiQue không lấy được khúc nào của chính nó.
-- **Cấu hình** (`bench/run_r15.sh`, một máy, một job, theo thứ tự): full ×3 (batch 1; batch 4 xáo seed 1; batch 8 xáo
+- **Cấu hình** (`scripts/jobs/run_r15.sh`, một máy, một job, theo thứ tự): full ×3 (batch 1; batch 4 xáo seed 1; batch 8 xáo
   seed 2); 4 cấu hình đạt không cần LMCache (TQ 4-bit, TQ K8V4, W4A8 FP8, W4A8 FP8 + TQ 4-bit); 11 cấu hình chưa kết
   luận không cần LMCache (KV FP8, TQ K3V4, TQ 3-bit, W4A8 FP8 + TQ K8V4 / K3V4 / 3-bit, top-k 6, 7, KV INT8 / FP8 / INT4
   per-token-head) = **phần A**. **Phần B** (cần người dùng duyệt riêng vì chi phí): CacheBlend r = 0.8, r = 0.5, mask
@@ -316,7 +316,7 @@ mọi cấu hình đạt hoặc chưa kết luận ở §3h; **bộ mới quyế
 - **Chấm:** mọi câu trả lời khác nhau được chấm một lượt (prompt chuẩn, rubric v2, mù, xáo lô); mọi câu trả lời quyết
   định mất/được ở bất kỳ phép so nào (cấu hình với full batch 1, các cặp full) được chấm lại mù bởi 3 hội đồng, lấy đa
   số (§3e); sau đó áp luật nhất quán (§3g).
-- **Thống kê** (`bench/r15_table.py`, test `bench/test_r15_table.py`): bootstrap ghép cặp theo câu, 5 000 lần, seed 0–4,
+- **Thống kê** (`bench/quality/r15_table.py`, test `tests/bench/test_r15_table.py`): bootstrap ghép cặp theo câu, 5 000 lần, seed 0–4,
   trung vị. m_full = trung bình cận trên 95 % qua 3 cặp full. M = 1 % + m_full. Đạt: cận trên ≤ M; trượt chắc: cận
   dưới > M; còn lại chưa kết luận.
 - **Chọn vào vòng 2** (`docs/decisions.md`; người dùng 2026-10-30, thay luật k = 3 cùng ngày, vẫn trước khi đo):
@@ -335,7 +335,7 @@ luận ở §3e giữ nguyên. Ví dụ: TurboQuant K8V4 2.48 − 2.13 = 0.35 % 
 ## 3e. Chấm lại mù các câu trả lời quyết định mất/được (người dùng duyệt 2026-10-24; quy trình chốt TRƯỚC khi chấm)
 
 - **Phạm vi:** mọi câu trả lời mà ở đó full và phương pháp (hoặc hai lần full của phép đo nhiễu) trả lời khác nhau, qua
-  36 phép so của `bench/accept_table.py` (26 phương pháp + 10 cặp nhiễu): 1 588 câu trả lời duy nhất, cộng mọi câu trả lời
+  36 phép so của `bench/quality/accept_table.py` (26 phương pháp + 10 cặp nhiễu): 1 588 câu trả lời duy nhất, cộng mọi câu trả lời
   thuộc 2 nhóm chấm không nhất quán ("national cycle network", "socialist party"). Câu trả lời giống nhau ở hai phía
   không ảnh hưởng mất/được nên không chấm lại.
 - **Mù:** mỗi mục chỉ gồm id băm, câu hỏi, đáp án chuẩn, câu trả lời; xáo thứ tự (seed cố định) rồi chia lô ~115 mục, nên
@@ -348,7 +348,7 @@ luận ở §3e giữ nguyên. Ví dụ: TurboQuant K8V4 2.48 − 2.13 = 0.35 % 
   ở mọi cấu hình, cả thay đổi bất lợi cho ứng viên đang dẫn; báo tỉ lệ đồng thuận giữa ba hội đồng và giữa điểm mới với
   điểm cũ.
 
-**Kết quả (2026-10-24 ~01:30; `bench/rejudge_build.py`, `results/judge/rejudge/`, bảng
+**Kết quả (2026-10-24 ~01:30; `bench/quality/rejudge_build.py`, `results/judge/rejudge/`, bảng
 `results/judge/accept_table_2026-10-24_rejudge.txt`, `results/judge/xref_check_2026-10-24_rejudge.txt`).**
 - 1 590 câu trả lời, 14 lô × 3 hội đồng (42 subagent, prompt chuẩn). Cả ba đồng thuận 1 589 / 1 590 (99.9 %). Đa số khác
   điểm cũ ở **5 câu (0.3 %)**: "Cape Verde Islands" ×2 (0 → 1, rubric v2 điều 1), "Ur" cho "Akkadian empire" (0 → 1),

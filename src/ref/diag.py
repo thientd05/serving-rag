@@ -3,8 +3,8 @@
   .venv/bin/python -m ref.diag --model Qwen/Qwen3-0.6B --limit 20
   .venv/bin/python -m ref.diag --model Qwen/Qwen2.5-0.5B-Instruct --limit 20
 
-Same reference CacheBlend as ref/cacheblend.py (HKVD, one check layer, V deviation, bottom-right mask) on real
-small models, so families can be compared without vLLM/LMCache. The prompt is the *_paper6 QA prompt (bench/data.py)
+Same reference CacheBlend as src/ref/cacheblend.py (HKVD, one check layer, V deviation, bottom-right mask) on real
+small models, so families can be compared without vLLM/LMCache. The prompt is the *_paper6 QA prompt (bench/quality/data.py)
 without separators; every chunk except the query is computed on its own, the query chunk and the gold answer are
 always recomputed (forced). Generation is replaced by teacher forcing on the first gold answer, because F1 of small
 models is too noisy at n = 20-50.
@@ -19,7 +19,7 @@ Variants:
   oracle_r<r>  same number of tokens, chosen by the true V deviation (old vs full KV) averaged over layers > check
                layer: an upper bound on what *selection* alone can recover (diagnostic, not a proposed algorithm)
   reuse        r = 0: only the query and answer are recomputed
-Also per request: KV deviation profile (median relative V deviation, top-15% share) as in bench/analyze.py kvdebug.
+Also per request: KV deviation profile (median relative V deviation, top-15% share) as in bench/analysis/analyze.py kvdebug.
 Rows go through infra/ckpt.py (results/diag_<model>/), so a rerun only does the missing requests.
 """
 import argparse
@@ -29,9 +29,8 @@ from pathlib import Path
 
 import torch
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra"))
-sys.path.insert(0, str(ROOT))
 from ckpt import Ledger  # noqa: E402
 from ref.cacheblend import RefQwen3Moe, blend, build_old_kv  # noqa: E402
 

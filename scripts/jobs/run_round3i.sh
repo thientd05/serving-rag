@@ -6,9 +6,9 @@
 #   mixf    full, same: control
 #   mixg    TQ 4-bit + TQGQA, same: the config being tuned, as served
 #   bdeca8  1.1 (TQ 4-bit + W4A8), batch 4, budget 16384: W4A8 x batching without mixing
-#   python3 infra/remote.py --id <id> --tries 2 run r3i -- bash bench/run_round3i.sh
+#   python3 infra/remote.py --id <id> --tries 2 run r3i -- bash scripts/jobs/run_round3i.sh
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 bash infra/setup_remote.sh || exit 1
 PY=/root/venv/bin/python
 export VLLM_ENABLE_V1_MULTIPROCESSING=0 PATH=/root/venv/bin:$PATH
@@ -23,7 +23,7 @@ step() {
   if [ "$rc" -ne 0 ]; then log "STEP FAILED $name rc=$rc (skipped)"; return 0; fi
   touch jobs/r3i_$name.ok; log "STEP OK $name"
 }
-Q="$PY bench/quality.py --system full_sep --ds musique_r15 wikimqa_r15 --exp quality_r15 --limit 500"
+Q="$PY bench/quality/quality.py --system full_sep --ds musique_r15 wikimqa_r15 --exp quality_r15 --limit 500"
 TQ="--kv-dtype turboquant_4bit_nc"
 step mix  $Q $TQ --batch 4 --mnbt 2048
 step mixf $Q --batch 4 --mnbt 2048

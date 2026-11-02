@@ -1,15 +1,15 @@
-"""Is the KL floor of blend at every r < 1 the bottom-right mask? (phase-2 diagnosis, laptop GPU, after ref/diag_sink.py)
+"""Is the KL floor of blend at every r < 1 the bottom-right mask? (phase-2 diagnosis, laptop GPU, after src/ref/diag_sink.py)
 
   .venv/bin/python -m ref.diag_mask --model Qwen/Qwen3-0.6B --limit 20
 
 Observation (results/diagattn_*, diagsink_*): KL at the last prompt token stays ~1.4-2.3 (Qwen3-0.6B) for r = 0.16,
 0.5 and 0.8 although the attention deviation of the query rows falls 10x, and is exactly 0 at r = 1. With query rows
 scattered over the prompt, the bottom-right mask used by both codes [CB xformers.py:220, LMC flash_attn.py:91] lets
-recomputed context tokens see later tokens (A4, ref/test_cacheblend.py); only r = 1 removes that. The original repo
+recomputed context tokens see later tokens (A4, tests/ref/test_cacheblend.py); only r = 1 removes that. The original repo
 has an exact mask commented out [CB xformers.py:219]. On Qwen3-30B-A3B the exact mask did not recover F1 (n = 90,
 p2_diagnosis §2), but F1 at n = 90 is coarse; KL here is sharper.
 
-Variants <how>_r<r>_<mask>, old KV as ref/diag_sink.py (std = chunks on their own, instr = behind the instruction
+Variants <how>_r<r>_<mask>, old KV as src/ref/diag_sink.py (std = chunks on their own, instr = behind the instruction
 prefix), mask in {br (bottom-right, both codes), exact (causal at the original positions)}.
 Rows go through infra/ckpt.py (results/diagmask_<model>/), resumable.
 """
@@ -20,9 +20,8 @@ from pathlib import Path
 
 import torch
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra"))
-sys.path.insert(0, str(ROOT))
 from ckpt import Ledger  # noqa: E402
 from ref.cacheblend import RefQwen3Moe, blend  # noqa: E402
 from ref.diag import QWEN3_NO_THINK, load  # noqa: E402
@@ -81,7 +80,7 @@ def main():
         (h, float(r), mk) for h, r, mk in (v.split(":") for v in a.variants.split(",")))
     tok, m = load(a.model, getattr(torch, a.dtype), a.device)
     ref = RefQwen3Moe(m)
-    think = "Qwen3" in a.model and "2507" not in a.model  # as ref/diag.py
+    think = "Qwen3" in a.model and "2507" not in a.model  # as src/ref/diag.py
     name = a.model.split("/")[-1].replace(".", "_")
     led = Ledger(f"diagmask{a.tag}_{name}", meta={"model": a.model, "ds": a.ds, "dtype": a.dtype,
                                              "variants": [list(v) for v in variants], "think": think,

@@ -1,6 +1,6 @@
 """Quality + TTFT per request for the baselines and CacheBlend (Fig. 12 / Fig. 15-16 equivalents), batch size 1.
 
-  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/quality.py --system full --ds musique
+  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/quality/quality.py --system full --ds musique
   ... --system blend --r 0.16 --ds musique
 
 Systems (PLAN.md P1.3 / P2.2; paper baselines §7.1):
@@ -28,9 +28,9 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from common import Ledger, env_meta, gpu_log, load_quality, make_llm, tokenize_chunks  # noqa: E402
-from metrics import score  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # blend/ (PUSH_R15=1): repo root
+from bench.common import Ledger, env_meta, gpu_log, load_quality, make_llm, tokenize_chunks  # noqa: E402
+from bench.metrics import score  # noqa: E402
 
 # LMCache's default blend_special_str is " # # " (lmcache/v1/config.py:158), but values read from the environment
 # are stripped (lmcache/v1/config_base.py:149), so LMCache actually splits on "# #". Use the stripped form
@@ -39,7 +39,7 @@ from metrics import score  # noqa: E402
 SEP_STR = "# #"
 SEP_TAG = "-sA"
 
-# Chat markers that replace the Qwen3 ones of bench/data.py (USER, ASSISTANT), and whether BOS starts the prompt.
+# Chat markers that replace the Qwen3 ones of bench/quality/data.py (USER, ASSISTANT), and whether BOS starts the prompt.
 TEMPLATES = {
     "mistral": ("[INST] ", " [/INST]", True),  # CB blend_musique.py:46,54
     # chat_template.jinja of amd/gemma-4-26B-A4B-it-w4a16-llmcompressor rendered for one user turn with
@@ -150,7 +150,7 @@ def main():
     if a.system == "reuse":
         a.r, a.check_layer = 0.0, 0
     blending = a.system in ("blend", "reuse", "cbe")
-    use_cbe = a.system == "cbe"   # our engine, cbe/ (no LMCache): same chunk stores, same prompts
+    use_cbe = a.system == "cbe"   # our engine, src/cbe/ (no LMCache): same chunk stores, same prompts
     tmpl = TEMPLATES["mistral"] if a.mistral else TEMPLATES["gemma"] if a.gemma else None
     kw = dict(enforce_eager=a.eager, disable_log_stats=False)
     if a.gemma:  # skips the towers (vllm v0.31.0 interfaces.py:337-348, config/multimodal.py:519)
@@ -164,7 +164,7 @@ def main():
         import cbe
         from transformers import AutoTokenizer
         cbe.install()
-        from common import TOKENIZER
+        from bench.common import TOKENIZER
         sep_ids = AutoTokenizer.from_pretrained(TOKENIZER).encode(SEP_STR, add_special_tokens=False)
         kw.update(kv_transfer_config=cbe.kv_config(sep=sep_ids, r=a.r, check_layer=a.check_layer,
                                                    cpu_gb=float(a.cpu_gb or 20), min_load_tokens=a.min_load))
@@ -177,7 +177,7 @@ def main():
         import blend.patch
         blend.patch.apply()
         if a.b2a:
-            from guard import install_log_guard
+            from bench.guard import install_log_guard
             install_log_guard()
         from vllm.config import KVTransferConfig
         kw.update(kv_transfer_config=KVTransferConfig(kv_connector="LMCacheConnectorV1", kv_role="kv_both"))
@@ -252,7 +252,7 @@ def main():
         sys_tag += f"-fake{a.fake_act8}{a.fake_scope}"
     if a.mnbt:
         sys_tag += f"-mnbt{a.mnbt}"
-    if os.environ.get("TQGQA"):  # round 3: GQA-grouped TurboQuant decode (tqgqa/plugin.py, registered in make_llm)
+    if os.environ.get("TQGQA"):  # round 3: GQA-grouped TurboQuant decode (src/tqgqa/plugin.py, registered in make_llm)
         sys_tag += f"-tqgqa{os.environ['TQGQA']}"
     if a.model:
         sys_tag = a.model.split("/")[-1] + "__" + sys_tag  # no "/": the tag is also a file name (gpu_log)
@@ -288,7 +288,7 @@ def main():
                 random.Random(a.shuffle).shuffle(rows)
             todo = list(led.todo(rows, key=lambda row: f"{sys_tag}-{row['id']}"))
             if tmpl:
-                from bench.data import ASSISTANT, USER
+                from bench.quality.data import ASSISTANT, USER
                 for _, row in todo:
                     row["chunks"][0] = row["chunks"][0].replace(USER, tmpl[0])
                     row["chunks"][-1] = row["chunks"][-1].replace(ASSISTANT, tmpl[1])
@@ -362,7 +362,7 @@ def main():
                     extra = {}
                     if use_cbe:
                         from cbe import connector as cc
-                        from guard import check_output, fail
+                        from bench.guard import check_output, fail
                         b2 = cc.pop_stats(cc.STATS, out.request_id)
                         if b2 is None or b2.get("skipped") and not a.min_load:
                             fail("I1", f"{key}: cbe did not blend request {out.request_id}")
@@ -370,7 +370,7 @@ def main():
                         extra["b2a"] = b2
                     if a.b2a:
                         from blend import fix2a
-                        from guard import check_output, fail
+                        from bench.guard import check_output, fail
                         b2 = fix2a.pop_stats(fix2a.STATS, out.request_id)
                         if b2 is None:
                             fail("I1", f"{key}: blend request {out.request_id} was not loaded by LMCache")

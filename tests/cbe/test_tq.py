@@ -1,6 +1,6 @@
-"""cbe + TurboQuant KV (cbe/tq.py) against vLLM 0.31's own TurboQuant backend, on the laptop GPU.
+"""cbe + TurboQuant KV (src/cbe/tq.py) against vLLM 0.31's own TurboQuant backend, on the laptop GPU.
 
-  LD_LIBRARY_PATH=$PWD/.venv-vllm/lib/python3.12/site-packages/nvidia/cu13/lib .venv-vllm/bin/python -m pytest -q cbe/test_tq.py
+  LD_LIBRARY_PATH=$PWD/.venv-vllm/lib/python3.12/site-packages/nvidia/cu13/lib .venv-vllm/bin/python -m pytest -q tests/cbe/test_tq.py
 
 Reference = TurboQuantAttentionImpl itself (v1/attention/backends/turboquant_attn.py): its do_kv_cache_update for the
 bytes a slot must hold, its _continuation_prefill (SDPA branch, the laptop has no flash-attn kernels for sm_75) for what

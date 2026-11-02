@@ -31,11 +31,13 @@ ROOT = Path(__file__).resolve().parent.parent
 RDIR = "/root/serving-rag"
 SSH_OPTS = ["-o", "ConnectTimeout=20", "-o", "ServerAliveInterval=15", "-o", "StrictHostKeyChecking=accept-new"]
 LEAN_EXCLUDES = ["data/quality", "data/raw/*.json", "data/raw/*.jsonl", "chunk_emb.npy", "similar_*.jsonl",
-                 "figures", "report.html", "reports", "docs", "ref", "cbe", "blend", "PLAN.md"]
-# PUSH_R15=1 (round 1.5, bench/run_r15.sh): lean + its two datasets + blend/; results/ is never read, so not pushed.
+                 "figures", "report.html", "reports", "docs", "blend", "PLAN.md"]
+# src/ (cbe, ref, tqgqa: 0.3 MB) is always pushed since 2026-11-02: setup_remote.sh `pip install -e .` needs every
+# package directory of pyproject.toml
+# PUSH_R15=1 (round 1.5, scripts/jobs/run_r15.sh): lean + its two datasets + blend/; results/ is never read, so not pushed.
 # rsync applies the first matching rule, so the includes come before data/quality/* and LEAN_EXCLUDES' data/quality
 R15_INCLUDES = ["data/quality/", "data/quality/musique_r15.jsonl", "data/quality/wikimqa_r15.jsonl",
-                "data/quality/r15_meta.json", "/cbe"]   # cbe/: bench/quality.py --system cbe (bench/run_greedy.sh)
+                "data/quality/r15_meta.json"]
 R15_BLEND = "archive/lmcache_proto/blend"
 
 
@@ -49,7 +51,7 @@ def push_filters():
     return f
 # never shipped by push: big or remote-generated (results go separately, without overwriting)
 EXCLUDES = [".venv", ".venv-*", "venv", "archive", "third_party", "models", "kv_cache", "__pycache__", "*.nsys-rep", "*.sqlite", "build",
-            "jobs", "logs", "results", ".claude", ".vscode", ".*_r15_emb.npz"]
+            "jobs", "logs", "results", ".claude", ".vscode", ".*_r15_emb.npz", "*.egg-info"]
 BOOTSTRAP = ("(command -v rsync >/dev/null && python3 -m pip --version >/dev/null 2>&1) || (apt-get update -qq && "
              "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq rsync python3-pip >/dev/null); "
              "command -v vastai >/dev/null || python3 -m pip install -q vastai")
@@ -92,7 +94,7 @@ class Remote:
         # RAGPulse jobs never read; PUSH_RESULTS=a,b pushes only those results/ subdirectories
         r15 = os.environ.get("PUSH_R15") == "1"
         self.rsync(f"{ROOT}/", f"{self.target}:{RDIR}/", *push_filters())
-        if r15:  # bench/quality.py --system blend/reuse imports blend.* from the repo root (archive/lmcache_proto/README.md)
+        if r15:  # bench/quality/quality.py --system blend/reuse imports blend.* from the repo root (archive/lmcache_proto/README.md)
             self.rsync(f"{ROOT}/{R15_BLEND}/", f"{self.target}:{RDIR}/blend/", "--exclude=__pycache__",
                        "--exclude=test_*.py")
             self.push_hf_token()

@@ -1,6 +1,6 @@
 # P2: vì sao CacheBlend mất chất lượng trên Qwen3-30B-A3B (chẩn đoán, 2026-10-15/16)
 
-Số thô: `results/quality/*.jsonl` (bảng: `python3 bench/analyze.py quality`), `results/kvdebug*.jsonl`.
+Số thô: `results/quality/*.jsonl` (bảng: `python3 bench/analysis/analyze.py quality`), `results/kvdebug*.jsonl`.
 Máy: vast 56083610 (L4, Czechia, PCIe 7.86 GB/s). Delta = ghép cặp theo request so với `full_sep-sA`
 (cùng token, separator `"# #"`), khoảng tin cậy bootstrap 95%. Bộ: top-6 theo §7.2 (`*_paper6`).
 
@@ -95,7 +95,7 @@ Blend dùng đường LMCache gốc (chưa sửa B12; bảng RoPE của Mistral 
 ## 7. Hồ sơ độ lệch của Mistral-7B: chỉ số "không thưa" không phân biệt được model đạt và model không đạt (2026-10-16)
 
 Cùng phép đo như §3 (`archive/lmcache_proto/blend/patch.py` mục 8, r = 1.0, 2 request MuSiQue, bỏ token gap), bảng sinh bằng
-`python3 bench/analyze.py kvdebug results/<file>`; so ở cùng độ sâu tương đối:
+`python3 bench/analysis/analyze.py kvdebug results/<file>`; so ở cùng độ sâu tương đối:
 
 | Độ sâu | Qwen3-30B-A3B (V med / top-15% / Spearman L1) | Qwen3-4B dense | Mistral-7B |
 |---|---|---|---|
@@ -117,13 +117,13 @@ Cùng phép đo như §3 (`archive/lmcache_proto/blend/patch.py` mục 8, r = 1.
     chuẩn cố định, có thể làm attention "sắc" hơn với sai lệch. Cách kiểm: đo độ lệch attention output (không phải K/V)
     ở token query.
 
-## 8. Chẩn đoán trên model nhỏ, laptop (ref/diag.py, XONG n = 50 mỗi model, 2026-10-16 15:47)
+## 8. Chẩn đoán trên model nhỏ, laptop (src/ref/diag.py, XONG n = 50 mỗi model, 2026-10-16 15:47)
 
 Mục đích: tách xem Qwen3 mất chất lượng do *chọn token* hay do *độ nhạy của model*, và thử giả thuyết QK-norm bằng
-cặp cùng dòng họ: Qwen3-0.6B (QK-norm) với Qwen2.5-0.5B-Instruct (không QK-norm). Reference PyTorch (`ref/cacheblend.py`,
+cặp cùng dòng họ: Qwen3-0.6B (QK-norm) với Qwen2.5-0.5B-Instruct (không QK-norm). Reference PyTorch (`src/ref/cacheblend.py`,
 đã tổng quát cho model dense), fp16 trên GTX 1650 (laptop), musique_paper6 (~3.16K token), không separator, câu hỏi và
 đáp án luôn tính lại, đáp án chuẩn chấm bằng teacher forcing. Số thô: `results/diag_Qwen3-0_6B`,
-`results/diag_Qwen2_5-0_5B-Instruct`; bảng: `python3 bench/analyze.py diag diag_Qwen3-0_6B diag_Qwen2_5-0_5B-Instruct`.
+`results/diag_Qwen2_5-0_5B-Instruct`; bảng: `python3 bench/analysis/analyze.py diag diag_Qwen3-0_6B diag_Qwen2_5-0_5B-Instruct`.
 Kiểm tra đúng: r = 1.0 cho d_nll = 0 và KL = 0 tuyệt đối trên cả hai. top1 = token đầu ra đầu tiên khớp full; KL tại
 token prompt cuối; [CI bootstrap 95% theo request].
 
@@ -150,14 +150,14 @@ Kết luận ở mức model nhỏ (chẩn đoán, chưa chuyển sang 30B):
   nhạy hơn với cùng mức sai lệch", nhưng chưa tách được QK-norm khỏi các khác biệt khác (dữ liệu, kích thước, checkpoint
   hybrid-thinking với khối `<think></think>` rỗng).
 - NLL đáp án chuẩn **không dùng được** ở model ~0.5B (NLL full 3–5/token, d_nll toàn nhiễu). Dùng top1/KL.
-- Việc tiếp (chờ người dùng duyệt chạy GPU laptop): `ref/diag_attn.py` (2026-10-16) đo trực tiếp độ nhạy bằng nhiễu
+- Việc tiếp (chờ người dùng duyệt chạy GPU laptop): `src/ref/diag_attn.py` (2026-10-16) đo trực tiếp độ nhạy bằng nhiễu
   tương đối cùng mức trên KV đúng (không qua HKVD), Δattn theo r (đại lượng của paper §4.1, Fig. 6) với r 0/0.16/0.5/0.8,
-  và độ thưa attention của full prefill (§4.2). Bảng: `python3 bench/analyze.py diagattn diagattn_<model>...`.
+  và độ thưa attention của full prefill (§4.2). Bảng: `python3 bench/analysis/analyze.py diagattn diagattn_<model>...`.
 
-## 9. Độ nhạy và attention ở token câu hỏi (ref/diag_attn.py, laptop, n = 20 mỗi model, 2026-10-16 16:35)
+## 9. Độ nhạy và attention ở token câu hỏi (src/ref/diag_attn.py, laptop, n = 20 mỗi model, 2026-10-16 16:35)
 
 Cùng setup §8 (20 request đầu musique_paper6, fp16, GTX 1650). Số thô `results/diagattn_{Qwen3-0_6B,Qwen2_5-0_5B-Instruct}`;
-bảng `python3 bench/analyze.py diagattn diagattn_Qwen3-0_6B diagattn_Qwen2_5-0_5B-Instruct`. Kiểm chéo: KL của
+bảng `python3 bench/analysis/analyze.py diagattn diagattn_Qwen3-0_6B diagattn_Qwen2_5-0_5B-Instruct`. Kiểm chéo: KL của
 blend r = 0.16 và reuse trùng tuyệt đối với cùng 20 request ở §8. Δattn = đại lượng của paper [§4.1], trung bình theo
 layer như Fig. 6; tính ở hàng token câu hỏi. Nhiễu: x + s·‖x‖·u (u ngẫu nhiên, đơn vị, theo token × KV head) trên KV
 **đúng** của các passage, chunk chỉ dẫn giữ nguyên (lựa chọn của ta; 5 dòng đầu chạy bản nhiễu cả chunk 0 đã vào
@@ -190,14 +190,14 @@ Nhận xét (model nhỏ, chẩn đoán):
   nguyên nhân.
 - **Attention sink:** câu hỏi dồn ~47% (Qwen3) / 35% (Qwen2.5) attention vào key 0 ⇒ dẫn tới phép thử §10.
 
-## 10. Sink giả ở đầu mỗi chunk tính riêng (ref/diag_sink.py, laptop, n = 20 mỗi model, 2026-10-16 17:19)
+## 10. Sink giả ở đầu mỗi chunk tính riêng (src/ref/diag_sink.py, laptop, n = 20 mỗi model, 2026-10-16 17:19)
 
 Giả thuyết: chunk tính riêng bắt đầu ở vị trí 0 nên token đầu chunk thành attention sink giả. CacheBlend gốc tính mỗi
 chunk sau BOS rồi bỏ hàng BOS [CB `example/blend_musique.py:70-82`, `s_start_1_len = 1` ở :51] nên sink rơi vào BOS;
 Qwen không có BOS. Biến thể KV cũ của passage: `std` (tính riêng, như LMCache và mọi lần chạy trước), `bos` (sau 1 token
 `<|im_start|>`, tương tự BOS của CB; lựa chọn của ta), `instr` (sau prefix chỉ dẫn 43 token, như phép thử §2 trên 30B).
 cs = mass attention của token câu hỏi trên token đầu 6 passage, TB layer. Số thô `results/diagsink_*`; bảng
-`python3 bench/analyze.py diagsink diagsink_Qwen3-0_6B diagsink_Qwen2_5-0_5B-Instruct`.
+`python3 bench/analysis/analyze.py diagsink diagsink_Qwen3-0_6B diagsink_Qwen2_5-0_5B-Instruct`.
 
 | KL [CI 95%] / cs | Qwen3-0.6B | Qwen2.5-0.5B |
 |---|---|---|
@@ -218,12 +218,12 @@ cs = mass attention của token câu hỏi trên token đầu 6 passage, TB laye
 - Phù hợp với §2: trên Qwen3-30B-A3B, biến thể chunk sau prefix chỉ dẫn gần như không đổi hồ sơ độ lệch.
 - Hệ quả cho baseline "full KV reuse" (LMCache MP, §7.1 của paper): trên Qwen, baseline này bị sink giả làm tệ thêm.
 
-## 11. Mask căn góc dưới-phải là "sàn" KL ở model nhỏ (ref/diag_mask.py, laptop, n = 20 mỗi model, 2026-10-16 18:06)
+## 11. Mask căn góc dưới-phải là "sàn" KL ở model nhỏ (src/ref/diag_mask.py, laptop, n = 20 mỗi model, 2026-10-16 18:06)
 
 Với query rải rác, mask dưới-phải của cả hai bản code [CB `xformers.py:220`, LMC `compute/attention/flash_attn.py:91`]
 cho token context được tính lại nhìn thấy token *sau* nó (A4); repo gốc có mask chính xác nhưng đã comment out
-[CB `xformers.py:219`]. `exact` = nhân quả theo vị trí gốc (`ref/cacheblend.py` `attend(mask="exact")`). Số thô
-`results/diagmask_*`; bảng `python3 bench/analyze.py diagmask diagmask_Qwen3-0_6B diagmask_Qwen2_5-0_5B-Instruct`.
+[CB `xformers.py:219`]. `exact` = nhân quả theo vị trí gốc (`src/ref/cacheblend.py` `attend(mask="exact")`). Số thô
+`results/diagmask_*`; bảng `python3 bench/analysis/analyze.py diagmask diagmask_Qwen3-0_6B diagmask_Qwen2_5-0_5B-Instruct`.
 
 | KL [CI 95%] | Qwen3-0.6B | Qwen2.5-0.5B |
 |---|---|---|
@@ -269,7 +269,7 @@ Trên cặp Qwen3-0.6B / Qwen2.5-0.5B (laptop, KL ở token đầu ra; **chưa k
 | Qwen3 nhạy hơn với sai lệch K (attention sắc) | Phù hợp: nhiễu K 30% KL 15 so với 3; còn lại sau khi sửa mask | §9, §11 |
 
 - Hệ quả (giả thuyết, cần đo trên 30B): mask exact có thể hạ r cần thiết của Qwen3-30B-A3B xuống dưới 0.8; số 30B duy
-  nhất hiện có ở r = 0.16 không ủng hộ. Phép thử tối thiểu cần GPU thuê: `bench/quality.py --system blend --mask exact
+  nhất hiện có ở r = 0.16 không ủng hộ. Phép thử tối thiểu cần GPU thuê: `bench/quality/quality.py --system blend --mask exact
   --rope-gpu --ds musique_paper6 wikimqa_paper6 --r R`, chạy hai lần với R = 0.3 và 0.5 (đã có baseline dưới-phải
   ở cùng r, §1).
 - Nếu không: phần còn lại là tính chất của model (độ nhạy K của Qwen3), ngoài phạm vi tri thức của paper ⇒ báo cáo cái giá.
@@ -303,14 +303,14 @@ Output trùng full_sep (số request): r = 0.5 MuSiQue exact 88 / dưới-phải
 ## 14. Phương pháp đã công bố khác HKVD (blend/engine.py) + chấm bằng giám khảo LLM (2026-10-17)
 
 **Engine** (`archive/lmcache_proto/blend/engine.py`, `archive/lmcache_proto/blend/patch.py` mục 11): LMCache chỉ nạp KV cũ vào bộ nhớ paged; engine tính lại token
-được chọn trên layer của vLLM. Kiểm đúng: 58 test CPU so với `ref/` (r = 1 khớp full; HKVD/EPIC/ProphetKV khớp tham chiếu);
+được chọn trên layer của vLLM. Kiểm đúng: 58 test CPU so với `src/ref/` (r = 1 khớp full; HKVD/EPIC/ProphetKV khớp tham chiếu);
 smoke trên L4: spec `full` cho output trùng full_sep 5/5. Máy: vast 56264537 (L4 Utah, PCIe 26 GB/s), MuSiQue 150 + 2Wiki
 200 (`*_paper6`); mask exact trừ khi ghi `-br`; dòng trúng cache một phần bị loại (`analyze.py methods/flips`).
 
 **Giám khảo LLM** (yêu cầu của người dùng: F1 đo trùng chữ, không đo đúng sai): 2787 cặp (câu hỏi, câu trả lời) khử trùng
 lặp, giấu tên hệ, chấm bởi 8 subagent Claude song song theo `results/judge/RUBRIC.md`; 1110 ca ranh giới (có ghi chú, liệt kê,
 yes/no) chấm lại bởi 3 subagent trọng tài theo rubric v2 (đổi 47 = 4.2%, 22 ⇒ 1, 25 ⇒ 0). Đối chứng nhiễu: full không
-separator so với full_sep: ròng +1 / −2 câu. Lệnh: `python3 bench/analyze.py flips quality judge <tag...>`.
+separator so với full_sep: ròng +1 / −2 câu. Lệnh: `python3 bench/analysis/analyze.py flips quality judge <tag...>`.
 mất = full đúng ⇒ hệ sai; được = full sai ⇒ hệ đúng; ròng = mất − được; p = McNemar chính xác hai phía.
 
 | Qwen3-30B-A3B, r = 0.16 trừ khi ghi khác | MuSiQue: % đúng, ròng (p) | 2Wiki: % đúng, ròng (p) | F1 Δ (MuSiQue / 2Wiki) |
@@ -353,8 +353,8 @@ Kết luận (số của ta):
 Máy: L4 Utah, PCIe 25.8 GB/s, on-demand $0.41/h; job `bench/run_p2methods{3,4,5}.sh`; số thô `results/quality`.
 Giám khảo: thêm 336 cặp (`results/judge/out/new_0_0.jsonl`, `new_1_{0,1}.jsonl`, rubric v2) + 4 ca trọng tài
 (`zz_adj_new1.jsonl`: năm/thập kỷ nằm trong khoảng "1950s–1970s" ⇒ 0 theo quy tắc 2 và tiền lệ "1967 era" = 0; liệt kê
-3 thành viên khi câu hỏi cần một ⇒ 0 theo quy tắc 3). Bảng: `python3 bench/sig_table.py <tag...>` (đã lưu
-`results/judge/sig_table_2026-10-17.txt`), `python3 bench/analyze.py flips quality judge <tag...>`, `methods`.
+3 thành viên khi câu hỏi cần một ⇒ 0 theo quy tắc 3). Bảng: `python3 bench/quality/sig_table.py <tag...>` (đã lưu
+`results/judge/sig_table_2026-10-17.txt`), `python3 bench/analysis/analyze.py flips quality judge <tag...>`, `methods`.
 mất ròng = (mất − được) / số câu; [CI bootstrap 95%]; "trùng" = câu trả lời trùng hệt full_sep sau chuẩn hóa.
 
 **Mức nhiễu nền** (full không separator so với full_sep, thay đổi vô hại): mất ròng +0.7% [−2.0, +3.3] / −1.0%

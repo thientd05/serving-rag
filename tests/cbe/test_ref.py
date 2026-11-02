@@ -1,4 +1,4 @@
-"""cbe.blend_rows against ref/cacheblend.py (our plain-PyTorch CacheBlend reference, CacheBlend §4), on a tiny Qwen
+"""cbe.blend_rows against src/ref/cacheblend.py (our plain-PyTorch CacheBlend reference, CacheBlend §4), on a tiny Qwen
 model in float64 on CPU: same KV as the reference's HKVD blend, and a batch equals its requests blended one by one.
 
 Reference settings = cbe's semantics: deviation on K at check layer 1 against the loaded KV, bottom-right mask, missed

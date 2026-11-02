@@ -1,6 +1,6 @@
 """Break down GPU/CPU time inside the blend windows (start_load_kv > 20 ms) of an nsys report.
 
-  python bench/nsys_win.py <report.nsys-rep> <tag>     (on a host with nsys; writes build/<tag>_*.csv)
+  python bench/profiling/nsys_win.py <report.nsys-rep> <tag>     (on a host with nsys; writes build/<tag>_*.csv)
 
 Windows without any GPU op are dropped: the last requests of a profiled run end up with no GPU trace (the process
 leaves with os._exit before nsys flushes them; seen 2026-10-16, 2 of 6 windows in both 56083610 profiles)."""

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# The one calibration run of the cbe engine (reports/cbe_mapping.md §4 = PLAN.md 2b.0): first run of cbe/ in a real
+# The one calibration run of the cbe engine (reports/cbe_mapping.md §4 = PLAN.md 2b.0): first run of src/cbe/ in a real
 # vLLM 0.31, then the measurements that the LMCache-prototype numbers cannot be carried over without. Same step
 # machinery as bench/run_2a.sh: stops at the first failing step (3 = invariant, not retried), logscan I4,
 # jobs/cal_<step>.ok; A/B steps interleaved (cbe, prototype, cbe, prototype) on one host.
-#   python3 infra/remote.py --tries 1 run cal -- bash bench/run_cbe_cal.sh
+#   python3 infra/remote.py --tries 1 run cal -- bash scripts/jobs/run_cbe_cal.sh
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 bash infra/setup_remote.sh || exit 1
 PY=/root/venv/bin/python
 export VLLM_ENABLE_V1_MULTIPROCESSING=0 PATH=/root/venv/bin:$PATH BLEND_2A_ST=1
@@ -31,17 +31,17 @@ prof() {  # name, command... (nsys CUDA + NVTX; the window is the NVTX range sta
   local out=results/nsys/${name}_${HOST:-local}
   nsys profile -t cuda,nvtx --sample=none --cpuctxsw=none --force-overwrite true -o build/${name} "$@" || return $?
   cp build/${name}.nsys-rep $out.nsys-rep
-  $PY bench/nsys_win.py build/${name}.nsys-rep ${name} | tee $out.windows.txt
+  $PY bench/profiling/nsys_win.py build/${name}.nsys-rep ${name} | tee $out.windows.txt
 }
-# vLLM's ops must be the ones used (cbe/vops.py): every blended request of the smoke has fast and fast_write
+# vLLM's ops must be the ones used (src/cbe/vops.py): every blended request of the smoke has fast and fast_write
 fast_used() { $PY -c "
-import sys; sys.path.insert(0, 'bench')
-from analyze import rows
+import sys
+from bench.analysis.analyze import rows
 rs = [r['b2a'] for r in rows('smoke_cbe') if r.get('b2a') and not r['b2a'].get('skipped')]
 bad = [r for r in rs if not (r.get('fast') and r.get('fast_write'))]
 print(f'[cal] blended {len(rs)}, without vLLM ops {len(bad)}'); sys.exit(0 if rs and not bad else 3)"; }
-Q="$PY bench/quality.py"
-S="$PY bench/serve2a.py"
+Q="$PY bench/quality/quality.py"
+S="$PY bench/serving/serve2a.py"
 C="--system cbe --cpu-gb 20"
 B="--system blend --b2a --cpu-gb 20"
 
@@ -54,7 +54,7 @@ step c0_serve   env CBE_CPU_GB=12 CBE_DISK_GB=20 CBE_DISK_DIR=/root/cbe_kv_smoke
                 --rates 0.9 --per 100 --warm 100 --tag=-smoke --exp smoke_cbe
 rm -rf /root/cbe_kv_smoke
 # C1: one-request TTFT, A/B interleaved on this host with the prototype (2a path) and full_sep (ttft2a setting)
-T="$PY bench/quality.py --exp ttft_cal"
+T="$PY bench/quality/quality.py --exp ttft_cal"
 step c1_full    $T --system full_sep --ds wikimqa_paper6 --limit 60
 for r in 0.16 0.8; do
   step c1_cbe_r$r   $T $C --r $r --ds wikimqa_paper6 --limit 60
@@ -66,7 +66,7 @@ step c3_nsys    prof cal_cbe_blend_r0.16 $Q $C --ds musique_paper6 --limit 6 --e
 # run at 0.6), CPU 16 + disk 150 GiB (this host's disk; sim: chunk hit 83.6 % vs the prototype's 84.0 % with 200 GiB,
 # reports/cbe_mapping.md §5), no skip (the prototype's policy, for the bound of §2d)
 # the prototype's 2d run read 5.6 GB/s from its disk (p2a.md §10b); on a much slower disk C4 would not compare
-if $PY bench/disk_bench.py --dir /root/cbe_kv_bench --gib 4 --min-gbs 1.5 >> logs/cal/c4_disk.log 2>&1; then
+if $PY bench/profiling/disk_bench.py --dir /root/cbe_kv_bench --gib 4 --min-gbs 1.5 >> logs/cal/c4_disk.log 2>&1; then
   step c4_mus06 env CBE_CPU_GB=16 CBE_DISK_GB=150 CBE_MIN_LOAD=0 $S --system cbe --ds musique --rates 0.6
 else
   log "C4 SKIPPED: disk read below 1.5 GB/s (logs/cal/c4_disk.log)"

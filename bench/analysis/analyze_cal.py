@@ -1,22 +1,20 @@
-"""Tables of the cbe calibration run (bench/run_cbe_cal.sh, reports/cbe_mapping.md §5), cbe vs the LMCache prototype.
+"""Tables of the cbe calibration run (scripts/jobs/run_cbe_cal.sh, reports/cbe_mapping.md §5), cbe vs the LMCache prototype.
 
-    .venv/bin/python bench/analyze_cal.py > results/cal_tables_<date>.txt
+    .venv/bin/python bench/analysis/analyze_cal.py > results/cal_tables_<date>.txt
 
 C1 one-request TTFT (exp ttft_cal), C2 quality (quality_cbe vs quality2a, both vs full_sep of phase 1), C3 nsys
 windows (results/nsys/cal_cbe_*), C4 serving point (serve2a: cbe vs the prototype's 2d run and full, same requests),
-with the skip-blend policy applied offline to cbe's own numbers (bench/skip_threshold.py method).
+with the skip-blend policy applied offline to cbe's own numbers (bench/analysis/skip_threshold.py method).
 """
 import collections
 import glob
 import random
 import statistics as st
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "bench"))
-from analyze import rows  # noqa: E402
-import skip_threshold as SK  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
+from bench.analysis.analyze import rows  # noqa: E402
+from bench.analysis import skip_threshold as SK  # noqa: E402
 
 
 def by_tag(exp):
@@ -112,7 +110,7 @@ def c4():
         print(f"  served alone in both runs: {len(both)}; service p50 cbe {st.median(cb[k]['ttft_s'] for k in both):.3f} "
               f"prototype {st.median(pr[k]['ttft_s'] for k in both):.3f} full {st.median(fu[k]['ttft_s'] for k in both):.3f}; "
               f"cbe faster in {sum(cb[k]['ttft_s'] < pr[k]['ttft_s'] for k in both) / len(both):.0%}")
-    # skip-blend policy on cbe's own numbers (bench/skip_threshold.py): blend iff loaded >= T, else full's time / F1
+    # skip-blend policy on cbe's own numbers (bench/analysis/skip_threshold.py): blend iff loaded >= T, else full's time / F1
     al_f = SK.alone(fu)
     rows_ = [(cb[k]["b2a"]["loaded_tokens"], cb[k]["ttft_s"], fu[k]["ttft_s"]) for k in cb
              if k in fu and k in al_c and k in al_f and cb[k].get("b2a")]

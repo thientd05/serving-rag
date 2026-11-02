@@ -7,14 +7,11 @@ only if, beyond measurement spread, B is at least as good on every measured axis
   - pool: B's KV pool >= A's,
 and B ran at least every batch A ran. Overlapping or crossing curves keep both (user: no wrongful elimination).
 Also prints B150 = largest measured batch whose median decode step is <= 150 ms (the SLO's per-token deadline).
-  python3 bench/decode_dominance.py
+  python3 bench/analysis/decode_dominance.py
 """
 import statistics
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from analyze import rows  # noqa: E402
+from bench.analysis.analyze import rows  # noqa: E402
 
 DEADLINE = 0.15
 
@@ -54,7 +51,7 @@ def dominates(B, A):
 
 def main():
     cfg = load()
-    print("# python3 bench/decode_dominance.py")
+    print("# python3 bench/analysis/decode_dominance.py")
     for tag, c in sorted(cfg.items()):
         b150 = max((b for b, v in c["curve"].items() if v["p50"] <= DEADLINE), default=None)
         pts = "  ".join(f"b{b}:{1000*v['p50']:.0f}ms[{1000*v['p10']:.0f}-{1000*v['p90']:.0f}]" for b, v in c["curve"].items())

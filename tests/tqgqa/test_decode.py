@@ -2,7 +2,7 @@
 written by vLLM's own store kernel. Runs on the GPU host (real vLLM) or on the laptop with the kernel-only shim
 (PYTHONPATH=<shim>: vllm.platforms / triton_utils stubs + the v0.31.0 kernel files, see reports/round3.md).
 
-  python -m pytest -q tqgqa/test_decode.py
+  python -m pytest -q tests/tqgqa/test_decode.py
 """
 import math
 

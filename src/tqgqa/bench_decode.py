@@ -1,10 +1,10 @@
 """Microbenchmark of TurboQuant decode attention for one layer (round 3): vLLM v0.31.0's
 triton_turboquant_decode_attention vs tqgqa stage 1 variants (+ vLLM stage 2), on a real TurboQuant cache written by
-vLLM's store kernel (tqgqa/test_decode.py _setup). Shapes: Qwen3-30B-A3B (32 Q / 4 KV heads, head_dim 128,
+vLLM's store kernel (tests/tqgqa/test_decode.py _setup). Shapes: Qwen3-30B-A3B (32 Q / 4 KV heads, head_dim 128,
 docs/config.md), block 32, NUM_KV_SPLITS 32 (vLLM's default max_num_kv_splits), batch x context sweep.
 CUDA-event timing, median of --iters after warm-up; also the effective bandwidth = packed KV bytes read / time
 (the packed cache is the only operand that grows with batch x context).
-  python tqgqa/bench_decode.py [--dtype turboquant_4bit_nc] -> results/round3/bench_decode_<dtype>.json
+  python src/tqgqa/bench_decode.py [--dtype turboquant_4bit_nc] -> results/round3/bench_decode_<dtype>.json
 """
 import argparse
 import json
@@ -14,12 +14,12 @@ from pathlib import Path
 
 import torch
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))   # tests/ is not an installed package (pyproject.toml)
 sys.path.insert(0, str(ROOT / "infra"))
-from tqgqa.test_decode import _ours, _ref, _setup  # noqa: E402
+from tests.tqgqa.test_decode import _ours, _ref, _setup  # noqa: E402
 
-VARIANTS = {   # name -> kwargs of tqgqa.test_decode._ours
+VARIANTS = {   # name -> kwargs of tests.tqgqa.test_decode._ours
     "gqa_ieee_kv16_w4": dict(dot_precision="ieee", block_kv=16, num_warps=4),
     "gqa_tf32_kv16_w4": dict(dot_precision="tf32", block_kv=16, num_warps=4),
     "gqa_fp16_kv16_w4": dict(dot_precision="fp16", block_kv=16, num_warps=4),

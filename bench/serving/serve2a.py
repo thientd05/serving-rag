@@ -1,6 +1,6 @@
 """Fig. 14 for phase 2a: TTFT under load on MuSiQue / 2WikiMQA extended, several request rates in one process.
 
-  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/serve2a.py --system blend --ds musique --rates 0.6,0.9,1.2
+  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/serving/serve2a.py --system blend --ds musique --rates 0.6,0.9,1.2
 
 Paper (§7.1-7.2): 6000 requests (1500 original + 4500 similar), top-6 chunks in random order, results of the first
 1K requests skipped because the KV store starts empty; Fig. 14 plots delay vs request rate.
@@ -17,14 +17,14 @@ Differences to bench/serve_sim.py (phase 1), PLAN.md §2a.1 M1-M4 (OUR CHOICES, 
   M2  hit rates counted per request (blend/fix2a.py): chunk segments hit at lookup, tokens loaded / forced /
       recomputed; not vLLM's "External prefix cache hit rate", which after A14 also counts forced misses.
 Invariants (bench/guard.py, exit 3): I1 in the engine, I2 per output, I3 F1 window vs full rows of the same
-requests (when the full system already ran), I4 log handler, I5 chunk hit rate of the first rate vs bench/sim_store.py.
+requests (when the full system already ran), I4 log handler, I5 chunk hit rate of the first rate vs bench/analysis/sim_store.py.
 TTFT = wall time from the request's scheduled arrival to its first output token (includes queueing).
 Systems: full (vLLM, no prefix caching), prefix (vLLM APC), blend (LMCache in-process CacheBlend + blend/patch.py +
 blend/fix2a.py, CPU store LMCACHE_MAX_LOCAL_CPU_SIZE GB, check layer 1, --r).
 Harness (--harness, 2026-10-30): step = LLMEngine in this process (VLLM_ENABLE_V1_MULTIPROCESSING=0), this script calls
 eng.step(); async = AsyncLLM with the engine core in its own process, as `vllm serve` (full / prefix only):
 
-  python bench/serve2a.py --system full --harness async --ds musique --slo 2,0.15,0.9
+  python bench/serving/serve2a.py --system full --harness async --ds musique --slo 2,0.15,0.9
 """
 import argparse
 import asyncio
@@ -37,14 +37,13 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "bench"))
-from common import TOKENIZER, Ledger, env_meta, gpu_log, make_async_llm, make_llm  # noqa: E402
-from metrics import f1_max  # noqa: E402
-from quality import SEP_STR, lmcache_env  # noqa: E402
-from prompts import build_prompts, requests  # noqa: E402
-import guard  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))   # blend/: PUSH_R15=1 copy at the repo root, not installed
+from bench.common import TOKENIZER, Ledger, env_meta, gpu_log, make_async_llm, make_llm  # noqa: E402
+from bench.metrics import f1_max  # noqa: E402
+from bench.quality.quality import SEP_STR, lmcache_env  # noqa: E402
+from bench.serving.prompts import build_prompts, requests  # noqa: E402
+from bench import guard  # noqa: E402
 
 WARM = {"full": 0, "prefix": 100, "blend": 1000, "cbe": 1000}
 ENGINES = []  # AsyncLLM engines, shut down before os._exit (their engine core runs in a child process)
@@ -52,9 +51,9 @@ ENGINES = []  # AsyncLLM engines, shut down before os._exit (their engine core r
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--system", choices=["full", "prefix", "blend", "cbe"], required=True)  # cbe: our engine, cbe/
+    ap.add_argument("--system", choices=["full", "prefix", "blend", "cbe"], required=True)  # cbe: our engine, src/cbe/
     ap.add_argument("--ds", choices=["musique", "wikimqa", "ragpulse"], required=True,
-                    help="ragpulse: real RAG trace, random tokens per hash id, forced output lengths (bench/ragpulse.py)")
+                    help="ragpulse: real RAG trace, random tokens per hash id, forced output lengths (bench/serving/ragpulse.py)")
     ap.add_argument("--rates", help="comma list, served in this order (or --slo: binary search of the rate)")
     ap.add_argument("--slo", help="binary search of the largest Poisson rate meeting the SLO (MLPerf Inference server "
                     "scenario: max Poisson rate under p99 bounds); probes of --per requests each, on disjoint request "
@@ -88,7 +87,7 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=32)  # QA output length, CB blend_musique.py:103
     ap.add_argument("--exp", default="serve2a")
     ap.add_argument("--tag", default="", help="extra tag (smoke runs)")
-    ap.add_argument("--workload", default="extended", help="data/workload/<ds>/<workload>.jsonl (bench/prompts.py); "
+    ap.add_argument("--workload", default="extended", help="data/workload/<ds>/<workload>.jsonl (bench/serving/prompts.py); "
                     "tag suffix -<workload> unless extended")
     # round-2 flags (docs/decisions.md 2026-10-24): APC is on by default in vLLM 0.31 (vllm/engine/arg_utils.py:2956);
     # the CacheBlend baseline turned it off (PLAN.md "Full KV recompute"). Tag suffix -apc when on, so the earlier
@@ -96,7 +95,7 @@ def main():
     ap.add_argument("--apc", choices=["on", "off"], default="on", help="prefix caching for --system full")
     ap.add_argument("--engine", default="", help='extra vLLM engine args as JSON, e.g. \'{"max_num_batched_tokens": '
                     '2048}\'; each one goes into the tag (-<key><value>)')
-    # round-2 candidates (reports/quality_accept.md §3e), same flags and tags as bench/quality.py
+    # round-2 candidates (reports/quality_accept.md §3e), same flags and tags as bench/quality/quality.py
     ap.add_argument("--kv-dtype", default="auto",
                     help="vLLM kv_cache_dtype (vllm/config/cache.py:39 in v0.31.0), e.g. turboquant_4bit_nc, "
                          "turboquant_k8v4; tag suffix -kv<dtype>")
@@ -149,14 +148,14 @@ def main():
     stm = None
     if a.system == "blend":
         stm = fix2a
-    if a.system == "cbe":  # the engine of cbe/ (no LMCache); store sizes from CBE_CPU_GB / CBE_DISK_GB / CBE_DISK_DIR
+    if a.system == "cbe":  # the engine of src/cbe/ (no LMCache); store sizes from CBE_CPU_GB / CBE_DISK_GB / CBE_DISK_DIR
         import cbe
         from transformers import AutoTokenizer
         cpu_gb = os.environ.get("CBE_CPU_GB", "16")
         disk_gb = os.environ.get("CBE_DISK_GB") or None
         sep = AutoTokenizer.from_pretrained(TOKENIZER).encode(SEP_STR, add_special_tokens=False)
         cbe.install()
-        min_load = os.environ.get("CBE_MIN_LOAD")   # skip-blend threshold (cbe/connector.py DEFAULTS when unset)
+        min_load = os.environ.get("CBE_MIN_LOAD")   # skip-blend threshold (src/cbe/connector.py DEFAULTS when unset)
         extra = {} if min_load is None else {"min_load_tokens": int(min_load)}
         kw["kv_transfer_config"] = cbe.kv_config(sep=sep, r=a.r, cpu_gb=float(cpu_gb), disk_gb=float(disk_gb or 0),
                                                  disk_dir=os.environ.get("CBE_DISK_DIR", "/root/cbe_kv"), **extra)
@@ -169,11 +168,11 @@ def main():
         os.environ["VLLM_MARLIN_INPUT_DTYPE"] = a.marlin_input
     env = json.loads(a.env) if a.env else {}
     os.environ.update({k: str(v) for k, v in env.items()})  # before the engine is built (child processes inherit)
-    if os.environ.get("TQGQA"):  # round 3: GQA-grouped TurboQuant decode via vLLM's backend registry (tqgqa/plugin.py)
+    if os.environ.get("TQGQA"):  # round 3: GQA-grouped TurboQuant decode via vLLM's backend registry (src/tqgqa/plugin.py)
         assert a.harness != "async", "TQGQA registers in this process; the async engine core would not see it"
         import tqgqa.plugin
         tqgqa.plugin.register()
-    if a.ds == "ragpulse":  # longest trace row 26 125 + its output (bench/ragpulse_stats.py); 16384 drops 66 rows
+    if a.ds == "ragpulse":  # longest trace row 26 125 + its output (bench/serving/ragpulse_stats.py); 16384 drops 66 rows
         kw["max_model_len"] = 32768
     engine = json.loads(a.engine) if a.engine else {}
     assert not set(engine) & set(kw), f"--engine overrides {set(engine) & set(kw)}"
@@ -271,7 +270,7 @@ def main():
             ENGINES.append(eng)
             tok = eng.get_tokenizer()
         if a.ds == "ragpulse":
-            import ragpulse
+            from bench.serving import ragpulse
             prompts = ragpulse.Prompts(n_total)
             assert len(prompts) == n_total, (len(prompts), n_total)
             if a.harness == "step" and not led.done(f"{sys_tag}-sanity"):
@@ -553,7 +552,7 @@ def sched_hook(eng):
 
 def sched_dump(path, t_start, rate):
     """Write this probe's scheduler steps (t relative to t_start), print a short diagnosis, clear the buffer."""
-    from common import atomic_write
+    from bench.common import atomic_write
     st = [[round(s[0] - t_start, 4)] + s[1:] for s in SCHED["steps"]]
     SCHED["steps"] = []
     atomic_write(path, json.dumps({"cols": SCHED_COLS, "rate": rate, "steps": st}))
@@ -764,7 +763,7 @@ def grid_result(probes):
 def write_result(path, tag, res, probes):
     if not path:
         return
-    from common import atomic_write
+    from bench.common import atomic_write
     atomic_write(Path(path), json.dumps({"tag": tag, **res, "probe_rows": {str(j): probes[j] for j in sorted(probes)}},
                                         default=str))
 

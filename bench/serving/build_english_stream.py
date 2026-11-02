@@ -1,10 +1,10 @@
 """Real English token stream for the RAGPulse replay (user 2026-10-31: real-language text instead of random token
-ids, after bench/text_ab.py measured ~24 % faster decode on random ids, reports/workload_mix.md).
+ids, after bench/serving/text_ab.py measured ~24 % faster decode on random ids, reports/workload_mix.md).
 Source: every chunk text of the MuSiQue and 2WikiMQA extended stores (data/workload/{musique,wikimqa}/chunks.jsonl,
-Wikipedia paragraphs, bench/workload.py), each encoded on its own with the Qwen3 tokenizer and concatenated in file
-order. bench/ragpulse.py cuts the token sequence of a hash id from this stream at an offset fixed by the hash id, so a
+Wikipedia paragraphs, bench/serving/workload.py), each encoded on its own with the Qwen3 tokenizer and concatenated in file
+order. bench/serving/ragpulse.py cuts the token sequence of a hash id from this stream at an offset fixed by the hash id, so a
 hash id is the same English text in every request; joined segments are grammatical English without meaning.
-  python3 bench/build_english_stream.py      # -> data/raw/ragpulse_text/stream.npy (+ meta.json)
+  python3 bench/serving/build_english_stream.py      # -> data/raw/ragpulse_text/stream.npy (+ meta.json)
 """
 import hashlib
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data/raw/ragpulse_text"
 TOKENIZER = "Qwen/Qwen3-30B-A3B-Instruct-2507"
 

@@ -5,19 +5,16 @@ decode step of the B requests: its median / p10 / p90 duration is the decode ste
 setting of round 2 makes a pure decode step faster than this (CUDA graphs are on, as by default), so it is a lower
 bound under load; with the 150 ms/token deadline of the SLO it bounds the usable concurrency of each configuration.
 Batches whose KV would not fit the pool are skipped and recorded as such.
-  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/decode_curve.py [--kv-dtype X] [--marlin-input fp8]
+  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/profiling/decode_curve.py [--kv-dtype X] [--marlin-input fp8]
 """
 import argparse
 import os
 import statistics
 import sys
 import time
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import Ledger, env_meta, gpu_log, make_llm  # noqa: E402
-from prompts import build_prompts  # noqa: E402
+from bench.common import Ledger, env_meta, gpu_log, make_llm  # noqa: E402
+from bench.serving.prompts import build_prompts  # noqa: E402
 
 
 def main():

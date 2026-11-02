@@ -2,16 +2,13 @@
 1. full of quality_r1c (machine 108582) vs the 6 full runs of machine 109442 (5 of quality_noise + full of quality_r1b):
    if these cross-machine pairs fall inside the range of the same-machine pairs, both machines share one reference.
 2. TurboQuant K3V4 / 3-bit of quality_r1c vs every 109442 full run: mean upper bound = the value "seen from 109442",
-   reported next to the official same-machine number. Same statistics as bench/accept_table.py.
-  python3 bench/xref_check.py
+   reported next to the official same-machine number. Same statistics as bench/quality/accept_table.py.
+  python3 bench/quality/xref_check.py
 """
 import itertools
 import statistics
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import accept_table as at  # noqa: E402
+from bench.quality import accept_table as at  # noqa: E402
 
 
 def acc(rows):

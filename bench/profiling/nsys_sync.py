@@ -1,7 +1,7 @@
 """Count host-side CUDA API calls (synchronizations, memcpys, launches) inside the blend windows of an nsys report
 (NVTX range start_load_kv > 20 ms), with the calling Python-visible kernel names around each synchronization.
 
-  python bench/nsys_sync.py <report.nsys-rep> <tag>      (on a host with a matching nsys; writes build/<tag>.sqlite)
+  python bench/profiling/nsys_sync.py <report.nsys-rep> <tag>      (on a host with a matching nsys; writes build/<tag>.sqlite)
 B13s check (PLAN.md §2a.1): blend/fix2a.py builds every index on the host, so the synchronizations left in a window
 come from other code (vLLM ops, LMCache store); this lists which kernel ran right before each one.
 """

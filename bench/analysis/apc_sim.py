@@ -1,9 +1,7 @@
 # Offline APC estimate: vLLM-style block-hash chain, LRU eviction, requests served in order.
-import sys
 from collections import OrderedDict
-sys.path.insert(0, '.')
 from transformers import AutoTokenizer
-from bench.prompts import build_prompts
+from bench.serving.prompts import build_prompts
 tok = AutoTokenizer.from_pretrained("Qwen/Qwen3-30B-A3B-Instruct-2507")
 B = 16
 for ds in ["musique", "wikimqa"]:

@@ -1,9 +1,9 @@
-"""Attention-level diagnosis of CacheBlend's quality loss on Qwen3 (phase-2 step 1, laptop GPU, follows ref/diag.py).
+"""Attention-level diagnosis of CacheBlend's quality loss on Qwen3 (phase-2 step 1, laptop GPU, follows src/ref/diag.py).
 
   .venv/bin/python -m ref.diag_attn --model Qwen/Qwen3-0.6B --limit 20
   .venv/bin/python -m ref.diag_attn --model Qwen/Qwen2.5-0.5B-Instruct --limit 20
 
-Same prompt/blend setup as ref/diag.py (musique_paper6, no separators, query + gold answer always recomputed, HKVD at
+Same prompt/blend setup as src/ref/diag.py (musique_paper6, no separators, query + gold answer always recomputed, HKVD at
 check layer 1 on V, bottom-right mask). All attention numbers are at the query rows (the tokens whose output matters),
 over all heads; per layer.
 
@@ -12,7 +12,7 @@ over all heads; per layer.
                context keys), sink (mass on key 0)
   dattn        attention deviation, the paper's own target quantity (§4.1: L2 norm of A_i - A_i^full; Fig. 6 plots its
                mean over layers against r): mean over heads and query rows of the row-wise L2 norm
-  kl, top1     as ref/diag.py, at the last prompt token
+  kl, top1     as src/ref/diag.py, at the last prompt token
 Variants:
   blend_r<r>   r in {0 (= full reuse), 0.16, 0.5, 0.8}: does the small model reproduce the 30B's curve (flat up to 0.5)?
   noise<K|V><s> no chunking at all: the *full* KV of the passages with relative noise s on K or on V only
@@ -33,9 +33,8 @@ from pathlib import Path
 
 import torch
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra"))
-sys.path.insert(0, str(ROOT))
 from ckpt import Ledger  # noqa: E402
 from ref.cacheblend import RefQwen3Moe, blend, build_old_kv  # noqa: E402
 from ref.diag import QWEN3_NO_THINK, load  # noqa: E402
@@ -144,7 +143,7 @@ def main():
     a = ap.parse_args()
     tok, m = load(a.model, getattr(torch, a.dtype), a.device)
     ref = RefQwen3Moe(m)
-    think = "Qwen3" in a.model and "2507" not in a.model  # as ref/diag.py
+    think = "Qwen3" in a.model and "2507" not in a.model  # as src/ref/diag.py
     name = a.model.split("/")[-1].replace(".", "_")
     led = Ledger(f"diagattn_{name}", meta={"model": a.model, "ds": a.ds, "dtype": a.dtype, "r": list(RS),
                                              "noise": [list(x) for x in NOISE], "think": think, "check_layer": 1,

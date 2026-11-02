@@ -2,11 +2,9 @@
 Etalon@t_first = current serve2a definition; TPOT-mean = MLPerf-style per-request mean > 150 ms;
 Etalon@D_p = Etalon §4.1 anchored at the prefill deadline (arrival + TTFT SLO); new = serve2a rule of
 2026-10-31; viol(new) = requests failing TTFT or the new decode rule. Probes were cut early,
-so counts are over completed requests only. Usage: python3 bench/diag_a_altslo.py results/diag_a/*.jsonl"""
+so counts are over completed requests only. Usage: python3 bench/analysis/diag_a_altslo.py results/diag_a/*.jsonl"""
 import json, sys, collections
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from serve2a import fluidity  # noqa: E402  rule of 2026-10-31 (2 s slack, 150 -> 200 ms ramp)
+from bench.serving.serve2a import fluidity  # noqa: E402  rule of 2026-10-31 (2 s slack, 150 -> 200 ms ramp)
 D = 0.15
 def flu(tok_t, t0):
     # Etalon §4.1 deadlines with carried slack and reset on miss; token 0 due at t0
@@ -19,7 +17,7 @@ def flu(tok_t, t0):
 for f in sys.argv[1:]:
     rows = [json.loads(l) for l in open(f)]
     meta = rows[0]["_meta"]["argv"]
-    if "bench/serve2a.py" not in meta: continue
+    if "bench/serving/serve2a.py" not in meta: continue
     slo = float(meta[meta.index("--slo")+1].split(",")[0])
     eng = meta[meta.index("--engine")+1]; ds = meta[meta.index("--ds")+1]
     wl = "top12" if "--workload" in meta else "top6"

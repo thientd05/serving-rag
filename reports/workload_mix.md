@@ -15,7 +15,7 @@ Người dùng hỏi: thay vì chọn một độ dài prompt, có thể trộn 
 
 ## Số đếm của ta
 
-Script `bench/ragpulse_stats.py`, kết quả `results/ragpulse_stats_2026-10-31.txt`. Số đoạn = `len(passages_ids)`.
+Script `bench/serving/ragpulse_stats.py`, kết quả `results/ragpulse_stats_2026-10-31.txt`. Số đoạn = `len(passages_ids)`.
 
 | Số đoạn tài liệu / request | Tỉ lệ (mọi request) | Tỉ lệ (request có ≥ 1 đoạn) |
 |---|---|---|
@@ -46,7 +46,7 @@ Script `bench/ragpulse_stats.py`, kết quả `results/ragpulse_stats_2026-10-31
 
 ## Kiểm: chữ ngẫu nhiên có chạy nhanh như chữ thật không (2026-10-31, máy 139089 HK, instance 58495942)
 
-`bench/text_ab.py`, `results/text_ab/20261031T071934-99eaa841fd57-6088.jsonl`, log `logs/tune/textab.log`. 64 prompt
+`bench/serving/text_ab.py`, `results/text_ab/20261031T071934-99eaa841fd57-6088.jsonl`, log `logs/tune/textab.log`. 64 prompt
 MuSiQue top-6 thật vs 64 prompt token ngẫu nhiên cùng độ dài; batch 8; 3 lần lặp; xen kẽ; APC tắt.
 
 | Pha | Chữ thật (trung vị) | Ngẫu nhiên (trung vị) | Ngẫu nhiên / thật, theo cặp (p10 / trung vị / p90) |
@@ -76,7 +76,7 @@ MuSiQue top-6 thật vs 64 prompt token ngẫu nhiên cùng độ dài; batch 8;
 ### Lần 2: thêm chữ tiếng Anh ghép (text_ab2, 2026-10-31, cùng máy)
 
 `results/text_ab2/20261031T075951-99eaa841fd57-8235.jsonl`. "english" = đoạn token cắt từ dòng chữ Wikipedia
-(`bench/build_english_stream.py`), cùng độ dài.
+(`bench/serving/build_english_stream.py`), cùng độ dài.
 
 | Pha | Thật (trung vị) | Ngẫu nhiên / thật (p10 / trung vị / p90) | Tiếng Anh ghép / thật (p10 / trung vị / p90) |
 |---|---|---|---|

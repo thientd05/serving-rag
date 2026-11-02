@@ -1,28 +1,25 @@
-"""Does random-token text (RAGPulse replay, bench/ragpulse.py) run at the same speed as real text? Hypothesis under
+"""Does random-token text (RAGPulse replay, bench/serving/ragpulse.py) run at the same speed as real text? Hypothesis under
 test (2026-10-31): MoE routing differs on random tokens, so kernel times differ. A/B on one engine, same lengths:
-  real    the first N MuSiQue extended prompts (bench/prompts.py, real Wikipedia chunks + question)
+  real    the first N MuSiQue extended prompts (bench/serving/prompts.py, real Wikipedia chunks + question)
   random  for each real prompt, uniform random token ids of the same length (ragpulse.VOCAB)
   english for each real prompt, the same length of English cut from the RAGPulse text stream (ragpulse._tokens; real
           words, no meaning: the RAGPulse replay text since 2026-10-31)
 Prefill: batches of B prompts, max_tokens 1; decode: B prompts, 256 tokens forced (ignore_eos). Real and random batches
 alternate (R, X, R, X, ...), REPS times; results/text_ab/ keeps every timing; the summary prints medians and the
 random / real ratio. APC off, so repeated prompts are recomputed.
-  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/text_ab.py
+  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/serving/text_ab.py
 """
 import argparse
 import statistics
-import sys
 import time
 from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "bench"))
-from common import Ledger, env_meta, gpu_log, make_llm  # noqa: E402
-from prompts import build_prompts  # noqa: E402
-import ragpulse  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
+from bench.common import Ledger, env_meta, gpu_log, make_llm  # noqa: E402
+from bench.serving.prompts import build_prompts  # noqa: E402
+from bench.serving import ragpulse  # noqa: E402
 
 
 def main():

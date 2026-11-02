@@ -29,9 +29,9 @@ probe nhỏ, lượt tìm bị giới hạn.
 | GPU | L4 sm_89, driver 595.91.07, H2D 25.1 GB/s, xung tối đa 2040 MHz | như trên |
 | Phần mềm | vLLM 0.31.0, torch 2.13.0, flashinfer 0.7.0.post1 | như trên |
 | Model | Qwen3-30B-A3B-Instruct-2507 W4A16, KV BF16 | `docs/config.md` |
-| Cấu hình khởi điểm | `max_num_batched_tokens` 2048 (mặc định API server của vLLM khi GPU < 70 GiB), `max_num_seqs` 16, `gpu_memory_utilization` 0.92, prefix caching bật, harness step, async scheduling bật (mặc định) | `bench/run_diag_a.sh`, `docs/decisions.md` |
+| Cấu hình khởi điểm | `max_num_batched_tokens` 2048 (mặc định API server của vLLM khi GPU < 70 GiB), `max_num_seqs` 16, `gpu_memory_utilization` 0.92, prefix caching bật, harness step, async scheduling bật (mặc định) | `scripts/jobs/run_diag_a.sh`, `docs/decisions.md` |
 | SLO | TTFT p99 ≤ 2 s (job diaga) hoặc ≤ 10 s (job diagb); hạn decode 150 ms/token, cộng dồn kiểu Etalon; p99 request có ≥ 90 % token đúng hạn | `reports/slo_sources.md` |
-| Tìm nhị phân | Poisson, 300 request mỗi probe (p99 cho phép 3 request trượt mỗi tiêu chí), ngắt sớm khi có > 3 request trượt | `bench/serve2a.py` |
+| Tìm nhị phân | Poisson, 300 request mỗi probe (p99 cho phép 3 request trượt mỗi tiêu chí), ngắt sớm khi có > 3 request trượt | `bench/serving/serve2a.py` |
 | Chẩn đoán | Log mọi bước của scheduler (số token, số request decode, running/waiting, KV usage, preemption; `--sched-log`, mới) + log xung nhịp GPU | `results/diag_a/sched/`, `logs/gpu/` |
 | Workload | MuSiQue top-6 (prompt TB 2 780 token), 2Wiki top-6 (1 730), MuSiQue top-12 (5 424); output TB 6.1–6.9 token (`max_tokens` 32) | `results/diag_a` (cột `prompt_tokens`, `out_tokens`) |
 
@@ -40,7 +40,7 @@ probe nhỏ, lượt tìm bị giới hạn.
    phải xuống khoảng 0.015 req/s, tức probe đạt mất tới 300 / 0.0156 s ≈ 5.3 h. Vì vậy mỗi lượt tìm bị giới hạn còn 3
    probe.
 2. Thêm bước `mq6_512` (`max_num_batched_tokens` 512) để kiểm giả thuyết "bước prefill dài hơn hạn 150 ms".
-3. Người dùng nhắc mức SLO TTFT 10 s, nên thêm job `diagb` (`bench/run_diag_b.sh`): cấu hình 512, TTFT 10 s, tối đa 4
+3. Người dùng nhắc mức SLO TTFT 10 s, nên thêm job `diagb` (`scripts/jobs/run_diag_b.sh`): cấu hình 512, TTFT 10 s, tối đa 4
    probe. Mức 10 s không chạy cho cấu hình 2048, vì cấu hình này chỉ trượt ở tiêu chí decode, mà tiêu chí đó giống
    nhau ở cả hai mức SLO.
 
@@ -77,7 +77,7 @@ decode là 0.
 
 \* Thời gian một bước được tính bằng khoảng cách giữa hai lần gọi `schedule()`. Khi bật async scheduling, scheduler
 chạy trước GPU một bước, nên thời gian không gán chính xác được cho từng bước. Đây là **ước tính**. Phép hồi quy tuyến
-tính trong `bench/diag_a_report.py` cho hệ số âm (khoảng cách giữa hai bước có lẫn thời gian GPU rỗi), nên **không
+tính trong `bench/analysis/diag_a_report.py` cho hệ số âm (khoảng cách giữa hai bước có lẫn thời gian GPU rỗi), nên **không
 dùng được**.
 
 **Xung nhịp GPU** (`logs/gpu/serve2a-*20261030T1[789]*.csv`): không throttle nhiệt (cờ 0x20 = 0 %), nhiệt độ tối đa
@@ -155,13 +155,13 @@ tạo 58428020 ($0.538/h, khoảng 1 phút, trước khi người dùng chặn g
 
 - Số thô: `results/diag_a/*.jsonl` (từng request + tóm tắt probe + mem probe), `results/diag_a/sched/*.json` (từng
   bước scheduler), `logs/gpu/serve2a-*20261030T1[789]*.csv`, `logs/diaga.log`, `logs/diagb.log`.
-- Script: `bench/run_diag_a.sh`, `bench/run_diag_b.sh`, `bench/mem_probe.py`, `bench/serve2a.py --sched-log` (test
-  `bench/test_serve2a_harness.py::test_sched_hook_and_dump`), bảng: `bench/diag_a_report.py`.
+- Script: `scripts/jobs/run_diag_a.sh`, `scripts/jobs/run_diag_b.sh`, `bench/serving/mem_probe.py`, `bench/serving/serve2a.py --sched-log` (test
+  `tests/bench/test_serve2a_harness.py::test_sched_hook_and_dump`), bảng: `bench/analysis/diag_a_report.py`.
 
 ## 8. Chấm lại tiêu chí decode theo định nghĩa khác (offline, 2026-10-31)
 
 Người dùng hỏi nên làm gì với tiêu chí decode khi output ngắn. Chấm lại số sẵn có, không tốn GPU:
-`bench/diag_a_altslo.py`, kết quả `results/diag_a_altslo_2026-10-31.txt`. Đếm số request trượt decode trên các request
+`bench/analysis/diag_a_altslo.py`, kết quả `results/diag_a_altslo_2026-10-31.txt`. Đếm số request trượt decode trên các request
 đã xong. Probe bị ngắt sớm, nên đây **không** phải thông lượng mới.
 
 | Cấu hình | Probe (req/s) | n | Hiện tại (Etalon, mốc t_first) | TPOT TB > 150 ms (MLPerf) | Etalon, mốc D_p = đến + 2 s |

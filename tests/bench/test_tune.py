@@ -1,14 +1,13 @@
-"""Tests of bench/tune.py against a fake serve2a whose knee is a known function of the configuration.
-  python3 -m pytest bench/test_tune.py -q
+"""Tests of bench/serving/tune.py against a fake serve2a whose knee is a known function of the configuration.
+  python3 -m pytest tests/bench/test_tune.py -q
 """
 import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace as NS
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import serve2a as s  # noqa: E402
-import tune  # noqa: E402
+from bench.serving import serve2a as s  # noqa: E402
+from bench.serving import tune  # noqa: E402
 
 
 def knee(cfg):

@@ -1,7 +1,7 @@
-# VERBATIM copy of tqgqa/backend.py at commit 3917470 (the code r3f/r3g ran, before the prefill guard), kept only to
-# re-run that exact code next to the guarded one (bench/run_round3o.sh; reports/round3.md §8e). Select with
-# TQGQA_MODULE=tqgqa.backend_r3g (tqgqa/plugin.py register()). Do not edit.
-"""TurboQuant backend whose CUDA Triton decode uses tqgqa's GQA-grouped stage 1 (registered by tqgqa/plugin.py
+# VERBATIM copy of src/tqgqa/backend.py at commit 3917470 (the code r3f/r3g ran, before the prefill guard), kept only to
+# re-run that exact code next to the guarded one (scripts/jobs/run_round3o.sh; reports/round3.md §8e). Select with
+# TQGQA_MODULE=tqgqa.backend_r3g (src/tqgqa/plugin.py register()). Do not edit.
+"""TurboQuant backend whose CUDA Triton decode uses tqgqa's GQA-grouped stage 1 (registered by src/tqgqa/plugin.py
 register(); see its docstring). Module-level classes: vLLM resolves backends by module + __qualname__."""
 import os
 

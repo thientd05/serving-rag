@@ -1,22 +1,22 @@
 """Round-1.5 quality sets (reports/quality_accept.md §3i, 2026-10-30): ~5 000 questions in the format of the *_paper6
-sets (bench/data.py qa_paper6), from the same splits.
+sets (bench/quality/data.py qa_paper6), from the same splits.
 
-  .venv/bin/python -m bench.data_r15     # -> data/quality/{musique_r15,wikimqa_r15}.jsonl + data/quality/r15_meta.json
+  .venv/bin/python -m bench.quality.data_r15     # -> data/quality/{musique_r15,wikimqa_r15}.jsonl + data/quality/r15_meta.json
 
 Questions: every MuSiQue answerable v1.0 dev question (2 417, all that exist) and 5 000 - 2 417 = 2 583 2WikiMultihopQA
-validation questions sampled with random.Random(20261030) (bench/workload.py loaders, same files and hashes).
+validation questions sampled with random.Random(20261030) (bench/serving/workload.py loaders, same files and hashes).
 
 Context, OUR CHOICES (the CB inputs cannot be rebuilt: their ctxs are lower-cased ~400-word windows over several
 consecutive dev paragraphs, chosen by an undocumented retriever; checked 2026-10-30 on CB inputs/musique_s.json):
-  - the question's own paragraphs, "{title}\\n\\n{text}\\n\\n" in dataset order (CB utils.py:45, bench/workload.py),
+  - the question's own paragraphs, "{title}\\n\\n{text}\\n\\n" in dataset order (CB utils.py:45, bench/serving/workload.py),
     split into 512-token chunks (langchain split_text_on_tokens, Qwen3 tokenizer, overlap 0), as qa_paper6;
   - own chunks > 6: the 6 nearest to the question by L2 (all-mpnet-base-v2), as qa_paper6;
   - own chunks < 6: all own chunks + the nearest FULL-LENGTH (512-token) chunks of OTHER questions of the same set,
     up to 6, so the prompt stays near the ~3.1K tokens of the *_paper6 sets (6 x 512); filling with any chunk gave
-    2Wiki prompts of 1.6K tokens on average (tail chunks are short; first build, 2026-10-30). A retrieval over the whole chunk DB (bench/workload.py)
+    2Wiki prompts of 1.6K tokens on average (tail chunks are short; first build, 2026-10-30). A retrieval over the whole chunk DB (bench/serving/workload.py)
     was rejected: 19.5 % of MuSiQue queries get none of their own chunks in the top-6 (data/workload, 2026-10-30),
     so the answer is often absent and a quality test would mostly measure retrieval misses;
-  - chunks shuffled with random.Random(case index), as qa_paper6. Prompts and answers as bench/data.py.
+  - chunks shuffled with random.Random(case index), as qa_paper6. Prompts and answers as bench/quality/data.py.
 """
 import hashlib
 import json
@@ -25,10 +25,10 @@ from pathlib import Path
 
 import numpy as np
 
-from bench.data import ASSISTANT, QA_PROMPTS, USER, normalize_question
-from bench.workload import LOADERS, embed, splitter, top_k_l2
+from bench.quality.data import ASSISTANT, QA_PROMPTS, USER, normalize_question
+from bench.serving.workload import LOADERS, embed, splitter, top_k_l2
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data/quality"
 N_TOTAL, K, SEED = 5000, 6, 20261030
 
@@ -82,7 +82,7 @@ def build(name, rows, split, tok):
 
 def main():
     from transformers import AutoTokenizer
-    from bench.workload import TOK_MODEL
+    from bench.serving.workload import TOK_MODEL
     split, tok = splitter(), AutoTokenizer.from_pretrained(TOK_MODEL)
     sets, sizes = cases()
     meta = {"n_total": N_TOTAL, "k": K, "seed": SEED, "split_sizes": sizes,

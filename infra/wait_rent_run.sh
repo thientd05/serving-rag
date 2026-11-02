@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Poll every 2 min until one of the given vast machines can be rented (first in the list wins), then launch job NAME
 # on it with infra/remote.py and start infra/finish_and_destroy.sh for it. Gives up after MAX_MIN minutes.
-#   setsid nohup bash infra/wait_rent_run.sh NAME MAX_MIN "151023 94602" -- bash bench/run_r1a.sh \
+#   setsid nohup bash infra/wait_rent_run.sh NAME MAX_MIN "151023 94602" -- bash scripts/jobs/run_r1a.sh \
 #       >> logs/wait_NAME.log 2>&1 < /dev/null &
 NAME=$1; MAX_MIN=$2; MACHINES=$3; shift 3; [ "${1:-}" = "--" ] && shift
 cd "$(dirname "$0")/.."

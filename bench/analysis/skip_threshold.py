@@ -6,7 +6,7 @@ request that loads < 10% of its prompt is slower than full recompute (0.79 vs 0.
 loaded-token count where blend and full cost the same, from requests served ALONE (the previous request of the same
 run was done before this one arrived), so TTFT = service time without queueing or batching, in both runs, same request.
 
-    .venv/bin/python bench/skip_threshold.py > results/skip_threshold_2026-10-22.txt
+    .venv/bin/python bench/analysis/skip_threshold.py > results/skip_threshold_2026-10-22.txt
 """
 import collections
 import glob
@@ -14,8 +14,8 @@ import json
 import statistics as st
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-# blend tags = the final 2a path (`-st`); full runs that cover the same request indices (bench/serve2a.py --start)
+ROOT = Path(__file__).resolve().parents[2]
+# blend tags = the final 2a path (`-st`); full runs that cover the same request indices (bench/serving/serve2a.py --start)
 PAIRS = [("musique", "blend-r0.16-cpu24-st-musique", ["full-musique", "full-s1000-musique"]),
          ("musique", "blend-r0.16-cpu16-disk200-st-musique", ["full-s1000-musique", "full-musique"]),
          ("wikimqa", "blend-r0.16-cpu24-st-wikimqa", ["full-wikimqa"]),

@@ -1,8 +1,8 @@
 """Musique / 2WikiMQA extended workloads of CacheBlend §7.1 (throughput, Fig. 14) and the paper-style
 top-6 quality requests of §7.2 (Fig. 12).
 
-  .venv/bin/python -m bench.workload base               # sample queries, chunk DB, top-6 for the originals
-  .venv/bin/python -m bench.workload extended --similar data/workload/similar_{ds}.jsonl
+  .venv/bin/python -m bench.serving.workload base               # sample queries, chunk DB, top-6 for the originals
+  .venv/bin/python -m bench.serving.workload extended --similar data/workload/similar_{ds}.jsonl
                                                         # + 3 similar queries per query -> 6000 requests
 
 Paper (§7.1): "randomly pick 1500 queries in the Musique and 2WikiMQA datasets each and build a context chunk
@@ -31,7 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "third_party/qa_raw"
 OUT = ROOT / "data/workload"
 TOK_MODEL = "Qwen/Qwen3-30B-A3B-Instruct-2507"

@@ -6,10 +6,10 @@ TurboQuantAttentionImpl._decode_attention (turboquant_attn.py:1101-1223) swaps _
 tqgqa.decode._tq_decode_stage1_gqa. Grid (B, Hk, NUM_KV_SPLITS) with the fixed split count of the backend, no host sync
 => capturable by CUDA graphs like the original.
 
-  TQGQA=fp16 | tf32 | ieee   dot precision of stage 1 (tqgqa/bench_decode.py: fp16 fastest on the L4)
+  TQGQA=fp16 | tf32 | ieee   dot precision of stage 1 (src/tqgqa/bench_decode.py: fp16 fastest on the L4)
   import tqgqa.plugin; tqgqa.plugin.register()   before the engine is built (engine core in-process:
-                                                 VLLM_ENABLE_V1_MULTIPROCESSING=0, as bench/serve2a.py's step harness)
-bench/serve2a.py calls register() when TQGQA is set (env of the tune config, so the result tag carries -eTQGQA<prec>).
+                                                 VLLM_ENABLE_V1_MULTIPROCESSING=0, as bench/serving/serve2a.py's step harness)
+bench/serving/serve2a.py calls register() when TQGQA is set (env of the tune config, so the result tag carries -eTQGQA<prec>).
 """
 
 import os
@@ -20,7 +20,7 @@ from tqgqa.decode import tq_decode_stage1_gqa
 
 CALLS = [0]   # Python-side calls of the override (eager steps + CUDA-graph captures); e2e_check asserts > 0
 # launch parameters: default = best of r3's microbench on the L4 at B >= 4 (results/round3/bench_decode_turboquant_4bit_nc
-# .json); overridable for the round-3 sweep (tqgqa/bench_decode.py --sweep). TQGQA_SPLITS <= the backend's
+# .json); overridable for the round-3 sweep (src/tqgqa/bench_decode.py --sweep). TQGQA_SPLITS <= the backend's
 # tq_max_kv_splits_for_cuda_graph (32): the CUDA-graph workspace buffers are sized by it.
 BLOCK_KV = int(os.environ.get("TQGQA_KV", 16))
 NUM_WARPS = int(os.environ.get("TQGQA_WARPS", 4))
@@ -75,10 +75,10 @@ def tq_decode_attention_gqa(query, kv_cache, block_table, seq_lens, Pi, centroid
 
 def register():
     """Override the TURBOQUANT backend with the GQA-grouped decode (idempotent, safe to call in every process). The
-    classes live in tqgqa/backend.py at module level: vLLM resolves backends by module + __qualname__
+    classes live in src/tqgqa/backend.py at module level: vLLM resolves backends by module + __qualname__
     (vllm/v1/attention/backend.py:97, v0.31.0), so they cannot be built inside a function."""
     from vllm.v1.attention.backends.registry import AttentionBackendEnum, register_backend
-    # TQGQA_MODULE=tqgqa.backend_r3g: the pre-guard code of r3f/r3g, verbatim (bench/run_round3o.sh)
+    # TQGQA_MODULE=tqgqa.backend_r3g: the pre-guard code of r3f/r3g, verbatim (scripts/jobs/run_round3o.sh)
     module = os.environ.get("TQGQA_MODULE", "tqgqa.backend")
     assert module in ("tqgqa.backend", "tqgqa.backend_r3g"), module
     register_backend(AttentionBackendEnum.TURBOQUANT, f"{module}.TQGQAAttentionBackend")

@@ -13,10 +13,12 @@ mất ~50 phút kể cả có token HF). Credit **$8.19**. Không có job nào c
   (không ngưỡng), luật dừng, nhiễu là tính chất bài toán: `docs/decisions.md`.
 - Tune full xong: cấu hình cuối mnbt 2048, mns 16, APC, **gmu 0.98, long_prefill_token_threshold 1536**; đạt 0.354,
   trượt 0.386 req/s (như khởi điểm), trụ 45 → 58 request ở 0.386. `reports/tune_full.md` (§1–5), `report.html`.
-- Nút thắt (`reports/tune_full.md` §6, `bench/sched_breakdown.py`): ~75 % thời gian decode (băng thông: trọng số + đọc
+- Nút thắt (`reports/tune_full.md` §6, `bench/profiling/sched_breakdown.py`): ~75 % thời gian decode (băng thông: trọng số + đọc
   KV, +3.2 ms/request/bước), ~20–25 % prefill, KV đầy chỉ trong đợt dồn.
 
-**[2026-11-02 13:58] TRẠNG THÁI (phiên serving-rag-fc). MÁY 58622084 ĐÃ HỦY (13:57, `vastai show instances` rỗng), credit $2.43. Không job nào chạy; lớp nền còn: credit_guard (pid 1350336, vô hại khi không có máy).** Lỗi "câu trả lời hỏng" xong (`reports/round3.md` §8e): lỗi vLLM 0.31 (đường nhanh prefill TURBOQUANT, `turboquant_attn.py:740`; PR #46461 mở), đã vá qua `tqgqa/backend.py` (mặc định bật; `TQGQA_GUARD=0` tắt), 0 câu hỏng, không tốn thông lượng. Luật so sánh mới (đạt/trượt có lặp ≥ 3, `docs/decisions.md` 13:45); sắp xếp thư mục để sau đo chính thức (`docs/decisions.md`). **Việc tiếp theo cần người dùng:** giai đoạn ncu trên máy có quyền host (`docs/environment.md`, đề xuất GCP g2-standard-4: tạo tài khoản + xin quota GPU), rồi thứ tự cuối vòng 3. Chuẩn bị không tốn GPU: script dựng VM + script ncu cho `_tq_decode_stage1_gqa` (prompt cũ `docs/prompt_2026-11-02_r3l.md` §4). Watcher: `remote.py status` chậm > 120 s khi nhiều job ⇒ watcher phải đọc marker `jobs/<J>.done` qua ssh (bài học 13:45).
+**[2026-11-02 15:10] THƯ MỤC ĐÃ SẮP XẾP LẠI (người dùng 14:51: chưa thuê được L4 ⇒ dọn ngay).** Không máy, không job. Cấu trúc mới + bảng đổi tên + cách cài: `docs/repo.md` (`bench/{serving,quality,analysis,profiling}`, `src/{cbe,tqgqa,ref}`, `tests/`, `scripts/jobs/run_*.sh`, `pyproject.toml`). **Mỗi venv phải `pip install --no-deps -e .` một lần** (laptop: đã làm cho `.venv`, `.venv-vllm`; vast: bước `project` của `infra/setup_remote.sh`). Lệnh job giờ là `bash scripts/jobs/run_X.sh`. Chưa chạy trên GPU sau khi sắp xếp: lần thuê tới nên chạy smoke (setup + `pytest tests/tqgqa` + một probe serve2a ngắn) trước job chính. Việc tiếp theo không đổi (mục 13:58).
+
+**[2026-11-02 13:58] TRẠNG THÁI (phiên serving-rag-fc). MÁY 58622084 ĐÃ HỦY (13:57, `vastai show instances` rỗng), credit $2.43. Không job nào chạy; lớp nền còn: credit_guard (pid 1350336, vô hại khi không có máy).** Lỗi "câu trả lời hỏng" xong (`reports/round3.md` §8e): lỗi vLLM 0.31 (đường nhanh prefill TURBOQUANT, `turboquant_attn.py:740`; PR #46461 mở), đã vá qua `src/tqgqa/backend.py` (mặc định bật; `TQGQA_GUARD=0` tắt), 0 câu hỏng, không tốn thông lượng. Luật so sánh mới (đạt/trượt có lặp ≥ 3, `docs/decisions.md` 13:45); sắp xếp thư mục để sau đo chính thức (`docs/decisions.md`). **Việc tiếp theo cần người dùng:** giai đoạn ncu trên máy có quyền host (`docs/environment.md`, đề xuất GCP g2-standard-4: tạo tài khoản + xin quota GPU), rồi thứ tự cuối vòng 3. Chuẩn bị không tốn GPU: script dựng VM + script ncu cho `_tq_decode_stage1_gqa` (prompt cũ `docs/prompt_2026-11-02_r3l.md` §4). Watcher: `remote.py status` chậm > 120 s khi nhiều job ⇒ watcher phải đọc marker `jobs/<J>.done` qua ssh (bài học 13:45).
 
 **[2026-11-02 12:15] BÀN GIAO SANG PHIÊN MỚI — prompt đầy đủ: `docs/prompt_2026-11-02_r3l.md`.** Phiên serving-rag-d7 gần đầy context, đã tắt báo thức + Monitor. Máy 58622084 đang chạy job r3l (tách yếu tố lỗi "câu trả lời hỏng": TQ một mình có dính không?). Lớp nền: credit_guard (1350336), pull_only_job r3l (2410180, không hủy). Credit ~$2.74. Phiên mới tự hành, xong thì tự hủy máy.
 
@@ -24,7 +26,7 @@ mất ~50 phút kể cả có token HF). Credit **$8.19**. Không có job nào c
 
 **[2026-11-02 08:40] VÒNG 3 (KHÔNG HOST) XONG (phiên serving-rag-d7).** Cấu hình cuối: 1.1 + `TQGQA=fp16` + `max_num_seqs` 32 ⇒ đạt 0.545 (0.595 sát biên) / trượt 0.648 req/s = +54 % so với full (`reports/round3.md` §10, report.html §6 Hình 14). F1 5 000 câu = full (giám khảo chưa chấm, §8). Tối ưu tiếp cần ncu ⇒ điều kiện dừng đạt; 10:00 hỏi người dùng. Job r3e (mốc nhiễu TQ 5 000 câu) chạy từ 08:34 trên 58622084.
 
-**[2026-11-02 05:50] VÒNG 3: KERNEL GOM NHÓM GQA THẮNG (phiên serving-rag-d7).** `tqgqa/` cắm qua `register_backend(TURBOQUANT)` (bật bằng `TQGQA=fp16`): e2e 200 câu cỡ nhiễu đổi batch; bước decode 1.1 103 → 52 ms; thông lượng **đạt 0.459 / trượt 0.5 req/s** (1.1 vòng 2: 0.229; full: 0.354). `reports/round3.md` §3–6, report.html §6. Đang chạy job r3d trên 58622084 (A/B cùng job với full ở j 15 + j 12–14; chất lượng 5 000 câu G_PARTS=q; cờ ở điểm gãy mới); lớp nền: credit_guard, pull_only_job r3d (không hủy).
+**[2026-11-02 05:50] VÒNG 3: KERNEL GOM NHÓM GQA THẮNG (phiên serving-rag-d7).** `src/tqgqa/` cắm qua `register_backend(TURBOQUANT)` (bật bằng `TQGQA=fp16`): e2e 200 câu cỡ nhiễu đổi batch; bước decode 1.1 103 → 52 ms; thông lượng **đạt 0.459 / trượt 0.5 req/s** (1.1 vòng 2: 0.229; full: 0.354). `reports/round3.md` §3–6, report.html §6. Đang chạy job r3d trên 58622084 (A/B cùng job với full ở j 15 + j 12–14; chất lượng 5 000 câu G_PARTS=q; cờ ở điểm gãy mới); lớp nền: credit_guard, pull_only_job r3d (không hủy).
 
 **[2026-11-02 03:40] VÒNG 2 XONG, VÒNG 3 ĐANG CHẠY (phiên serving-rag-d7).** t11 ALL DONE 03:28: cấu hình cuối của 1.1 = cấu hình xuất phát, đạt 0.229 / trượt 0.25 req/s (full 0.354 / 0.386), `reports/tune_c11.md` §5, report.html §5, PLAN.md. Job r3 trên 58622084 (từ 03:30): test 12/12, microbench xong (bản gom nhóm GQA nhanh 3.9× ở B 16; cờ kv_splits không giúp, `reports/round3.md` §3); đang profile. Lớp nền: credit_guard, pull_only_r3 (pid 2050560, không hủy).
 
@@ -36,11 +38,11 @@ mất ~50 phút kể cả có token HF). Credit **$8.19**. Không có job nào c
 
 **[2026-11-01 ~18:55] BÀN GIAO SANG PHIÊN MỚI — prompt đầy đủ: `docs/prompt_2026-11-01_cb.md`.** Máy 58622084 (139089) đang chạy gx (#1.2), sau đó phiên mới chạy job gcb = cấu hình 7–10 (#6 + CacheBlend r 0.8/0.5/0.16/0, `G_PARTS=c`), dùng lại 2 177 câu g1 cho #9; **xong #10 thì HỦY máy** (người dùng ~18:50). Đã đo + chấm: #1, #1.1, #2–#6 (`reports/greedy.md`). Phiên cũ 73 (pid 1476500) đã tắt báo thức + Monitor. Credit ~$5.8.
 
-**[2026-11-01 ~14:00] ĐANG CHẠY job g24 (#2 TQ K3V4 rồi #4 TQ 3-bit + W4A8 FP8) trên instance 58622084 (máy 139089), do phiên Claude "serving-rag-7e" điều khiển** (canh, hủy máy, chấm, ghi `reports/greedy.md` + `reports/status.md`; mỗi lúc chỉ một phiên điều khiển vast). Tự hủy không cần Claude: finish_and_destroy + fallback_destroy g24, hạn chót ~17:40, hủy cứng ~18:40, credit_guard. **Tài liệu viết lại theo bốn vòng 0–3** (người dùng ~13:20): PLAN.md, report.html (10 hình mới, `bench/make_figures.py` tự thêm cấu hình mới khi đã đo + chấm đủ), CLAUDE.md, `docs/decisions.md`; bản cũ 350 câu ở `archive/2026-11-01_r350/`. Khi #2, #4 chấm xong: chạy `.venv/bin/python bench/make_figures.py`, điền dòng #2/#4 vào bảng PLAN.md (Dãy tìm nhị phân) và bảng vòng 1 của report.html (§4), sửa tóm tắt; rồi người dùng chọn cấu hình vòng 2 trong #2/#3/#4.
+**[2026-11-01 ~14:00] ĐANG CHẠY job g24 (#2 TQ K3V4 rồi #4 TQ 3-bit + W4A8 FP8) trên instance 58622084 (máy 139089), do phiên Claude "serving-rag-7e" điều khiển** (canh, hủy máy, chấm, ghi `reports/greedy.md` + `reports/status.md`; mỗi lúc chỉ một phiên điều khiển vast). Tự hủy không cần Claude: finish_and_destroy + fallback_destroy g24, hạn chót ~17:40, hủy cứng ~18:40, credit_guard. **Tài liệu viết lại theo bốn vòng 0–3** (người dùng ~13:20): PLAN.md, report.html (10 hình mới, `bench/analysis/make_figures.py` tự thêm cấu hình mới khi đã đo + chấm đủ), CLAUDE.md, `docs/decisions.md`; bản cũ 350 câu ở `archive/2026-11-01_r350/`. Khi #2, #4 chấm xong: chạy `.venv/bin/python bench/analysis/make_figures.py`, điền dòng #2/#4 vào bảng PLAN.md (Dãy tìm nhị phân) và bảng vòng 1 của report.html (§4), sửa tóm tắt; rồi người dùng chọn cấu hình vòng 2 trong #2/#3/#4.
 
-**[2026-11-01 ~12:45] KHÔNG CÓ MÁY, KHÔNG CÓ JOB.** Đo nhiễu full xong (job gn, instance 58607850 trên máy 139089, đã HỦY 12:27). Credit **$6.93**. m_full (5 000 câu) = **0.48 %**, lật nhiễu 2.51 %; #3 TQ 3-bit xấu nhất 4.13 %, lật 2.1× nhiễu; #6 xấu nhất 10.30 %, lật 4.8× nhiễu (`reports/greedy.md` §2b, `bench/noise_calib.py`). Ngưỡng + bước sau: chờ người dùng.
+**[2026-11-01 ~12:45] KHÔNG CÓ MÁY, KHÔNG CÓ JOB.** Đo nhiễu full xong (job gn, instance 58607850 trên máy 139089, đã HỦY 12:27). Credit **$6.93**. m_full (5 000 câu) = **0.48 %**, lật nhiễu 2.51 %; #3 TQ 3-bit xấu nhất 4.13 %, lật 2.1× nhiễu; #6 xấu nhất 10.30 %, lật 4.8× nhiễu (`reports/greedy.md` §2b, `bench/quality/noise_calib.py`). Ngưỡng + bước sau: chờ người dùng.
 
-**[2026-11-01 ~03:35] KHÔNG CÓ MÁY, KHÔNG CÓ JOB.** Máy 58530306 đã **HỦY** (03:16, sau job g3; đĩa + model mất ⇒ lần thuê sau phải tải lại model và đo lại full trên máy mới để so). Credit **$7.41**. **#3 (TQ 3-bit một mình) đã đo:** tụt **3.46 %** [2.30, 4.61] so với full, mất/được 172/93, F1 tụt 0.05 % (giám khảo lượt đầu; `reports/greedy.md`). Chờ người dùng quyết bước sau theo dãy nhị phân (PLAN.md đầu file). Chấm: `bench/judge_batch_build.py` (mới) dựng lô chỉ cho câu trả lời chưa có điểm; luật giới hạn 5 h: memory judge-batch-cost. Lớp tự hủy dự phòng mới: `infra/fallback_destroy.sh`.
+**[2026-11-01 ~03:35] KHÔNG CÓ MÁY, KHÔNG CÓ JOB.** Máy 58530306 đã **HỦY** (03:16, sau job g3; đĩa + model mất ⇒ lần thuê sau phải tải lại model và đo lại full trên máy mới để so). Credit **$7.41**. **#3 (TQ 3-bit một mình) đã đo:** tụt **3.46 %** [2.30, 4.61] so với full, mất/được 172/93, F1 tụt 0.05 % (giám khảo lượt đầu; `reports/greedy.md`). Chờ người dùng quyết bước sau theo dãy nhị phân (PLAN.md đầu file). Chấm: `bench/quality/judge_batch_build.py` (mới) dựng lô chỉ cho câu trả lời chưa có điểm; luật giới hạn 5 h: memory judge-batch-cost. Lớp tự hủy dự phòng mới: `infra/fallback_destroy.sh`.
 
 **[2026-11-01 ~01:55] KHÔNG CÓ JOB.** Máy 58530306 **STOPPED** (đĩa còn model; start lại: `vastai start instance 58530306`),
 credit $7.61. Kết quả: super trừ CacheBlend tụt 9.11 % [7.40, 10.78] so với full (giám khảo lượt đầu; `reports/greedy.md`).
@@ -48,26 +50,26 @@ Người dùng **bỏ CacheBlend**, g1 đã hủy (2 157/5 000 câu, không dùn
 một mình, theo dãy nhị phân ở đầu PLAN.md; bước sau #3 chưa định. Chấm: lô ~240 mục (memory judge-batch-cost).
 
 **[2026-11-01 ~00:00] ĐANG CHẠY trên 58530306:** `g0` (super trừ CacheBlend, rồi full b1) và `g1` (xếp sau g0: super
-đầy đủ trên cbe + TurboQuant, smoke 20 câu trước, smoke hỏng ⇒ exit 3 không thử lại), cả hai `bench/run_greedy.sh`, ledger
+đầy đủ trên cbe + TurboQuant, smoke 20 câu trước, smoke hỏng ⇒ exit 3 không thử lại), cả hai `scripts/jobs/run_greedy.sh`, ledger
 `results/quality_r15/`. Canh: `infra/finish_and_destroy.sh 58530306 g1 --rc0` (nền; bản chờ g0 đã dừng), credit_guard,
-Monitor + cron 20 phút (chỉ sống trong phiên). Sổ kết quả: `reports/greedy.md`. Code mới: `cbe/tq.py` (+ `cbe/test_tq.py`,
-`cbe/model.py` `tq_attn_kwargs`, `cbe/connector.py` đăng ký layer trộn BF16/TQ và lưu từ layer TQ); `PUSH_R15` giờ gửi cả
-`cbe/`. Cách làm = **từ trên xuống** (`docs/decisions.md`). Xong super: báo người dùng mức mất chất lượng (chấm giám khảo
+Monitor + cron 20 phút (chỉ sống trong phiên). Sổ kết quả: `reports/greedy.md`. Code mới: `src/cbe/tq.py` (+ `tests/cbe/test_tq.py`,
+`src/cbe/model.py` `tq_attn_kwargs`, `src/cbe/connector.py` đăng ký layer trộn BF16/TQ và lưu từ layer TQ); `PUSH_R15` giờ gửi cả
+`src/cbe/`. Cách làm = **từ trên xuống** (`docs/decisions.md`). Xong super: báo người dùng mức mất chất lượng (chấm giám khảo
 theo `reports/quality_accept.md` §3i).
 
 **[2026-10-31 ~23:30] KẾ HOẠCH ĐỔI: bỏ đo hàng loạt r15 + top-1; thay bằng cách làm tham lam (`docs/decisions.md`, Hướng dự án; PLAN.md đầu file). Thứ tự phương pháp + các điểm chưa chốt: chờ người dùng. Phần dưới (r15) là lịch sử; code `PUSH_R15`, phần B mới vẫn giữ.**
 
 ~~Việc tiếp theo~~ (cũ): vòng 1.5 thành **vòng 1 mới**: chấm chất
 lượng 5 000 câu cho MỌI phương pháp (không loại gì trước, trừ W4A8 INT8 = rác), rồi người dùng quyết.
-1. ~~Sửa `bench/run_r15.sh` phần B~~ **XONG 2026-10-31 ~23:00:** thêm `cb_r0` (`--system reuse --rope-gpu`, tag
-   `reuse-r0.0-cl0-sA-rg`), `cb_r016`, `cb_r03` (`bench/accept_table.py:25-26`), đặt cuối phần B ⇒ phần B có 8 cấu hình.
+1. ~~Sửa `scripts/jobs/run_r15.sh` phần B~~ **XONG 2026-10-31 ~23:00:** thêm `cb_r0` (`--system reuse --rope-gpu`, tag
+   `reuse-r0.0-cl0-sA-rg`), `cb_r016`, `cb_r03` (`bench/quality/accept_table.py:25-26`), đặt cuối phần B ⇒ phần B có 8 cấu hình.
 2. ~~Push~~ **XONG:** `PUSH_R15=1` trong `infra/remote.py` (`push_filters()`): lean + `data/quality/{musique,wikimqa}_r15.jsonl`
    + `r15_meta.json`, `blend/` lấy từ `archive/lmcache_proto/blend/` (thư mục `blend/` ở gốc KHÔNG còn: đã cất
    2026-10-22), không đẩy `results/`. Kiểm trên bản sao local: không có `results/ logs/ archive/`; import `common metrics
    guard blend.patch blend.engine blend.fix2a` OK (không có vllm/lmcache trên laptop); dựng prompt 5 000 câu: 8 khúc, đúng
    7 dấu phân cách, 2 656–3 208 token. **Lỗi trong lệnh cũ:** `remote.py run` chỉ chuyển AUTOSTOP/AUTOSTOP_MIN/JOB_TRIES
    sang máy, nên `R15_PARTS=AB` đặt trên laptop bị mất ⇒ chỉ chạy phần A. Lệnh đúng:
-   `PUSH_R15=1 python3 infra/remote.py --id 58530306 --tries 3 run r15 -- env R15_PARTS=AB bash bench/run_r15.sh`.
+   `PUSH_R15=1 python3 infra/remote.py --id 58530306 --tries 3 run r15 -- env R15_PARTS=AB bash scripts/jobs/run_r15.sh`.
    Code `blend/` mới hơn code đã đo 350 câu (patch.py sửa 10-18, đo 10-15/16); các mục thêm sau đều bị chặn bằng cờ
    (mục 11 `BLEND_ENGINE`, 12 `BLEND_2A`) hoặc chỉ chạy khi mask toàn False (mục 10) ⇒ *suy luận* là không đổi kết quả.
 3. **Chi phí (sửa 2026-10-31 ~23:00, ước tính cũ ~18 h / $3.2 SAI):** tính từ thời gian/câu thật của các lần đo 350 câu
@@ -78,7 +80,7 @@ lượng 5 000 câu cho MỌI phương pháp (không loại gì trước, trừ 
    chạy lại khi có máy), Monitor + báo thức 20 phút (CronCreate, chỉ sống trong phiên). Mỗi kết quả ghi ngay vào
    `reports/` + `report.html`.
 5. Sau đó: chấm bằng giám khảo theo `reports/quality_accept.md` §3i (chấm, chấm lại mù 3 hội đồng, luật nhất quán),
-   `bench/r15_table.py`; người dùng quyết ứng viên → tune ứng viên (`bench/tune.py`, cùng quy trình) → đo chính thức
+   `bench/quality/r15_table.py`; người dùng quyết ứng viên → tune ứng viên (`bench/serving/tune.py`, cùng quy trình) → đo chính thức
    full + ứng viên cùng job (async, mẫu lớn, hai mức TTFT gộp một lần tìm).
 
 **Bài học hôm nay (đừng lặp lại):**
@@ -92,10 +94,10 @@ lượng 5 000 câu cho MỌI phương pháp (không loại gì trước, trừ 
 
 - Lần thuê đầu: máy Malaysia 136725 offline khi còn setup, rồi online lại; người dùng bảo tạm dừng, sau đó hủy hết để
   thảo luận tiếp. Chưa đo câu nào.
-- Sẵn sàng: `bench/run_r15.sh` (R15_PARTS=A / AB), `data/quality/{musique,wikimqa}_r15.jsonl`, `bench/r15_table.py`,
+- Sẵn sàng: `scripts/jobs/run_r15.sh` (R15_PARTS=A / AB), `data/quality/{musique,wikimqa}_r15.jsonl`, `bench/quality/r15_table.py`,
   quy trình `reports/quality_accept.md` §3i.
 - **Luật chọn vòng 2 đổi (người dùng 2026-10-30, trước khi đo): chỉ top-1** theo thiệt hại xấu nhất, không ngưỡng
-  loại; full tune y hệt top-1; tune tối đa mọi cờ (`docs/decisions.md`, PLAN.md đầu file). `bench/r15_table.py`
+  loại; full tune y hệt top-1; tune tối đa mọi cờ (`docs/decisions.md`, PLAN.md đầu file). `bench/quality/r15_table.py`
   `select` đã sửa, test 3/3 qua. Chưa chốt: làm gì nếu top-1 đã tune không nhanh hơn full. Người dùng dặn: **chưa
   thuê GPU**.
 - **2026-10-31: đã chạy thí nghiệm tối thiểu (bước A rút gọn), 0 máy, credit $9.819.** Báo cáo tạm
@@ -119,7 +121,7 @@ lượng 5 000 câu cho MỌI phương pháp (không loại gì trước, trừ 
   điểm chấm lại: `results/judge/out/zzz_rejudge_majority.jsonl` (đọc sau cùng, đè điểm cũ của 1 590 câu trả lời).
 - **Credit $0.38** (kiểm 2026-10-30, 0 máy). Người dùng chưa nạp được tiền. Không có tiến trình vast nền nào (credit_guard đã dừng).
 - **Bỏ hẳn** lọc bằng đường cong decode / quan hệ trội (người dùng 2026-10-24, `docs/decisions.md`). Vòng 2 vào thẳng
-  với các ứng viên đạt + mốc full BF16. `bench/decode_curve.py` giữ lại nhưng không dùng (chưa chạy trên GPU).
+  với các ứng viên đạt + mốc full BF16. `bench/profiling/decode_curve.py` giữ lại nhưng không dùng (chưa chạy trên GPU).
 - Cờ vòng 2 đã duyệt 2026-10-24 (cố định / tune, `docs/decisions.md`); `serve2a` có `--apc` (mặc định on) và `--engine`.
   Đã rà toàn bộ 247 trường `EngineArgs` (bổ sung cố định / tune / loại, `docs/decisions.md`).
   **2026-10-30:** `serve2a` có cờ chọn ứng viên (`--kv-dtype`, `--marlin-input`) và `--harness async` (AsyncLLM, engine
@@ -140,7 +142,7 @@ lượng 5 000 câu cho MỌI phương pháp (không loại gì trước, trừ 
 5. `reports/quality_accept.md`: quy tắc chất lượng (§1, §1b), kết quả §3, §3b (đợt A + chẩn đoán INT8), §3c (đợt B).
 6. `reports/slo_sources.md`: SLO và nguồn.
 7. `docs/environment.md`, `docs/repo.md`, `docs/history.md`, `reports/status.md` (đọc các dòng cuối).
-8. `report.html`: báo cáo kiểu paper cho người ngoài cuộc. Hình sinh bằng `bench/make_figures.py`, không tự vẽ bằng HTML.
+8. `report.html`: báo cáo kiểu paper cho người ngoài cuộc. Hình sinh bằng `bench/analysis/make_figures.py`, không tự vẽ bằng HTML.
 
 ## 2. Trạng thái dự án tóm tắt
 

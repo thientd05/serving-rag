@@ -1,7 +1,7 @@
-# Engine `cbe/` so với nguyên mẫu LMCache: tối ưu, ánh xạ kết quả, phần phải đo (cập nhật 2026-10-22)
+# Engine `src/cbe/` so với nguyên mẫu LMCache: tối ưu, ánh xạ kết quả, phần phải đo (cập nhật 2026-10-22)
 
 **Yêu cầu (người dùng, 2026-10-22):**
-- `cbe/` là engine chính, cắm vào vLLM 0.31 qua `kv_connector_module_path`, không dùng LMCache.
+- `src/cbe/` là engine chính, cắm vào vLLM 0.31 qua `kv_connector_module_path`, không dùng LMCache.
 - cbe phải **ít nhất bằng**, tốt nhất là **hơn**, nguyên mẫu LMCache đã vá (GĐ1–2a) ở mọi điểm.
 - Kết quả cũ chuyển sang cbe theo cách rẻ nhất. Chỉ những gì thật sự phải đo mới đem đi đo, và chỉ đo sau khi đã tối
   ưu hết mức có thể trên laptop.
@@ -24,7 +24,7 @@
 
 ## 1. Từng điểm khác nhau: cbe giờ bằng hay hơn nguyên mẫu
 
-Code: `cbe/`. Test: 17 test trong `cbe/test_cbe.py`. Cả bộ cbe + blend + ref có 98 test qua và 1 test bỏ qua (test cần
+Code: `src/cbe/`. Test: 17 test trong `tests/cbe/test_cbe.py`. Cả bộ cbe + blend + ref có 98 test qua và 1 test bỏ qua (test cần
 op vLLM, chạy riêng với `CBE_VLLM_LIB`, qua). Các bộ test trước đây nhiễm chéo `default_dtype`; đã sửa thành fixture
 theo module.
 
@@ -38,7 +38,7 @@ theo module.
 | D6 | Lookup | Lookup server qua ZMQ; có thể trả `None` (đang tra) để vLLM thử lại ở bước sau (LMC `vllm_v1_adapter.py:1400-1440`) | Đồng bộ, trong process | **Hơn** (chưa đo; xem §4) |
 | D7 | Đọc đĩa | 16 luồng, đọc nguyên chunk, đồng bộ trước blend (0.04–0.07 s/request trên đường găng, `p2a.md` §10b) | `fadvise` + một `preadv`/layer, chờ theo từng layer (chồng với tính) | **Hơn** (chưa đo trên L4) |
 | D8 | Nạp RAM → GPU, ghi paged | Chép từng object/layer + shim | 1 lời gọi `swap_blocks_batch` cho mọi extent của mọi chunk + 1 `reshape_and_cache_flash` mỗi layer: đúng op vLLM tự dùng (`kv_offload/cpu/gpu_worker.py:33-65`, `flash_attn.py:1523-1541`) | **Hơn**: theo đếm trong code, 6 chunk 1 extent: ~31 → 5 lệnh/layer (~1500 → 240/request); test bằng nhau ở cỡ Qwen3 (4 × 128, bf16) |
-| D9 | Ngữ nghĩa phục vụ (A5, A16–A20, A22, A23) | `fix2a.py` | `cbe/connector.py`, `cbe/store.py` | **Bằng** (test CPU) |
+| D9 | Ngữ nghĩa phục vụ (A5, A16–A20, A22, A23) | `fix2a.py` | `src/cbe/connector.py`, `src/cbe/store.py` | **Bằng** (test CPU) |
 | P1 | Bỏ qua blend khi nạp được ít | LMCache có tham số `blend_min_tokens` nhưng không dùng (LMC `v1/config.py:157`, TODO ở `blender.py:46`) | `min_load_tokens = 1500`: nạp ít hơn thì để vLLM tính lại cả prompt (chunk mới vẫn được lưu) | **Hơn** (§3, ước tính offline) |
 
 **Hai giới hạn tìm thấy khi test trên laptop:**
@@ -49,7 +49,7 @@ theo module.
   CUDA 13 runtime. Cả 3 op đều chạy trên sm_75. Engine vLLM đầy đủ thì không chạy được trên laptop: cần torch 2.13
   cùng ~60 gói, mạng chỉ ~200 kB/s, và flash-attn cần sm_80 trở lên.
 
-## 2. Tỉ lệ trúng kho (offline, `bench/sim_cbe_store.py` → `results/sim_cbe_store_2026-10-22.txt`)
+## 2. Tỉ lệ trúng kho (offline, `bench/analysis/sim_cbe_store.py` → `results/sim_cbe_store_2026-10-22.txt`)
 
 **Cách mô phỏng:**
 - LRU theo byte, độ dài token thật của từng chunk, dung lượng theo **GiB**. Cả hai kho đều tính theo GiB: LMC
@@ -70,7 +70,7 @@ theo module.
 - Ở kho đĩa, phần trúng nằm sẵn trong RAM (không phải đọc đĩa): cbe MuSiQue 16.7–20.0%, 2Wiki 54.6–59.9%, gần như
   bằng mô hình LMCache (16.8–20.0%, 54.8–60.0%); bản ô 512 thấp hơn 2–8 điểm %.
 
-## 3. Bỏ qua blend khi nạp ít (offline, `bench/skip_threshold.py` → `results/skip_threshold_2026-10-22.txt`)
+## 3. Bỏ qua blend khi nạp ít (offline, `bench/analysis/skip_threshold.py` → `results/skip_threshold_2026-10-22.txt`)
 
 **Dữ liệu:** các request được phục vụ một mình ở cả hai lần chạy (request trước đã có token đầu khi request này đến),
 so blend 2a với full trên **cùng request**.
@@ -120,7 +120,7 @@ Chính sách "chỉ blend khi nạp ≥ T", tính offline trên dữ liệu củ
 
 ## 5. Những gì **thật sự phải đo** (đã tối ưu hết mức làm được trên laptop)
 
-Script: `bench/run_cbe_cal.sh`. Dừng ở lỗi đầu tiên; mã thoát 3 là invariant vỡ; chạy lại được từ chỗ dừng.
+Script: `scripts/jobs/run_cbe_cal.sh`. Dừng ở lỗi đầu tiên; mã thoát 3 là invariant vỡ; chạy lại được từ chỗ dừng.
 
 | Bước | Vì sao không tránh được | Nội dung | Thời gian (ước tính) |
 |---|---|---|---|
@@ -176,7 +176,7 @@ Kế hoạch đo thêm: xem câu trả lời cho người dùng ngày 2026-10-23
 **Lỗi:**
 - `LLM.generate` đặt `output_kind = FINAL_ONLY` thẳng trên đối tượng `SamplingParams` được truyền vào
   (`vllm/entrypoints/offline_utils.py:569`).
-- `bench/serve2a.py` dùng chung `sp` cho bước làm nóng (`llm.generate`) và bước đo (`add_request`).
+- `bench/serving/serve2a.py` dùng chung `sp` cho bước làm nóng (`llm.generate`) và bước đo (`add_request`).
 
 **Hệ quả:**
 - Mọi lần chạy có làm nóng (blend nguyên mẫu, cbe, prefix) chỉ nhận output khi request xong, nên "TTFT" ghi lại là
@@ -186,6 +186,6 @@ Kế hoạch đo thêm: xem câu trả lời cho người dùng ngày 2026-10-23
 - Các kết luận kiểu "blend chậm hơn full dưới tải" cần coi là cận dưới cho blend.
 - Không ảnh hưởng: TTFT một request (C1, `quality.py` dùng `metrics.first_token_ts`), chất lượng, tỉ lệ trúng.
 
-**Sửa:** `sp_warm` riêng, kèm assert `CUMULATIVE` (`bench/serve2a.py`).
+**Sửa:** `sp_warm` riêng, kèm assert `CUMULATIVE` (`bench/serving/serve2a.py`).
 
 **Số thay thế:** thông lượng dưới SLO (job `slo`, tìm nhị phân) đo lại toàn bộ, nên số Fig. 14 cũ không chuyển sang được.

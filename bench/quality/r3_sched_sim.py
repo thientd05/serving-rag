@@ -1,6 +1,6 @@
 """Predict which answers of a quality run hit the TurboQuant prefill fast-path bug (reports/round3.md §8e).
 
-  .venv/bin/python bench/r3_sched_sim.py LEDGER.jsonl [--budget 8192] [--batch 4]
+  .venv/bin/python bench/quality/r3_sched_sim.py LEDGER.jsonl [--budget 8192] [--batch 4]
 
 Suspect (vllm/v1/attention/backends/turboquant_attn.py:740, v0.31.0): `_prefill_attention` runs flash-attn over the
 current step's K/V only ("first-chunk prefill") when `max_query_len == max_seq_len` -- a test on the maxima over the
@@ -9,7 +9,7 @@ next to a fresh prompt D scheduled whole or as a first chunk (q_len = seq_len >=
 chunk attends only to itself and never to its cached prefix. The mixed decode/prefill branch (:644-645) builds the same
 maxima (max_query_len of the whole batch, max_seq_len over the prefills).
 
-This replays the scheduler of bench/quality.py runs offline: groups of --batch consecutive questions (ledger order,
+This replays the scheduler of bench/quality/quality.py runs offline: groups of --batch consecutive questions (ledger order,
 one dataset at a time, all submitted together, no prefix caching for full_sep), FCFS token budget per step, running
 requests first (decodes 1 token, partial prefills the rest of their prompt), then waiting requests, chunked when the
 budget runs out (vllm/v1/core/sched/scheduler.py, v0.31.0). Requests are assumed not to finish while others of their

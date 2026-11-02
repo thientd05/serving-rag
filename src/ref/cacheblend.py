@@ -1,7 +1,7 @@
 """Reference CacheBlend on Qwen3-MoE, plain PyTorch, one request at a time.
 
 Runs the layers of a HF `Qwen3MoeForCausalLM` by hand so that every blend step is explicit. Tests compare
-it to the HF forward and to full prefill (ref/test_cacheblend.py). It is the correctness oracle for the
+it to the HF forward and to full prefill (tests/ref/test_cacheblend.py). It is the correctness oracle for the
 vLLM/LMCache integration (P2.1); it is not meant to be fast.
 
 Knobs exist to reproduce the two existing implementations (sources in PLAN.md):

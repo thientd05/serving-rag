@@ -1,18 +1,18 @@
 """Prompts of the Fig. 14 workloads (CacheBlend §7.1: Musique / 2WikiMQA extended): instruction head, the retrieved
-chunks in their random order, the question; every segment separated by SEP_STR (cbe/segments.py splits on it).
+chunks in their random order, the question; every segment separated by SEP_STR (src/cbe/segments.py splits on it).
 
-  workload  extended         top-6 chunks per request (bench/workload.py, the paper's setting)
+  workload  extended         top-6 chunks per request (bench/serving/workload.py, the paper's setting)
             extended_top12   top-12 (Fig. 15a's largest chunk count; the paper's 6 is the input limit of Llama-70B,
                              its footnote 8), same queries, same retrieval
 """
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 
-from bench.data import ASSISTANT, QA_PROMPTS, USER, normalize_question  # noqa: E402
+from bench.quality.data import ASSISTANT, QA_PROMPTS, USER, normalize_question  # noqa: E402
 
-SEP_STR = "# #"   # segment separator, the same string in every measured run (bench/quality.py SEP_STR)
+SEP_STR = "# #"   # segment separator, the same string in every measured run (bench/quality/quality.py SEP_STR)
 
 
 def requests(ds, workload="extended"):

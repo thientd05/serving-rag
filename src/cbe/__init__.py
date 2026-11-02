@@ -17,7 +17,7 @@ Use (in-process vLLM, VLLM_ENABLE_V1_MULTIPROCESSING=0):
     import cbe; cbe.install()
     llm = LLM(model, kv_transfer_config=cbe.kv_config(sep=tok.encode("# #", add_special_tokens=False),
                                                       r=0.16, cpu_gb=16, disk_gb=200, disk_dir="/root/cbe_kv"))
-    ... cbe.pop_stats(cbe.STATS, request_id)   # per-request numbers (bench/serve2a.py fields)
+    ... cbe.pop_stats(cbe.STATS, request_id)   # per-request numbers (bench/serving/serve2a.py fields)
 """
 
 

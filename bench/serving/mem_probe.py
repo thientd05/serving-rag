@@ -4,7 +4,7 @@ As step 1 of vLLM's benchmarks/auto_tune (README "How It Works" 1, v0.31.0): sta
 starts and serves; here it must also serve one batch of 16 MuSiQue top-12 prompts (~5.5K tokens, the longest
 workload) with the serving flags, so that the activation peak of a full step is exercised. Each level runs in its own
 process (an OOM must not poison the next try). Rows: results/diag_a, key mem-gmu<G>-<flags>.
-  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/mem_probe.py --levels 0.98,0.96,0.94,0.92
+  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/serving/mem_probe.py --levels 0.98,0.96,0.94,0.92
 """
 import argparse
 import json
@@ -14,17 +14,15 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "bench"))
-from common import Ledger, env_meta, make_llm  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
+from bench.common import Ledger, env_meta, make_llm  # noqa: E402
 
 EXP = "diag_a"
 
 
 def one(gmu, engine):
     from vllm import SamplingParams
-    from prompts import build_prompts
+    from bench.serving.prompts import build_prompts
     t0 = time.time()
     llm = make_llm(gpu_memory_utilization=gmu, enable_prefix_caching=True, **engine)
     cc = llm.llm_engine.vllm_config.cache_config

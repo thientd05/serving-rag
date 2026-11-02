@@ -1,17 +1,15 @@
 """Quality drop of a config vs full batch 1 on the 5 000-question set (reports/greedy.md), LLM-judge verdicts as in
-bench/r15_table.py (same paired bootstrap: 5 000 resamples, seeds 0-4, median; one-sided 95 % bounds) + lost/gained
+bench/quality/r15_table.py (same paired bootstrap: 5 000 resamples, seeds 0-4, median; one-sided 95 % bounds) + lost/gained
 + F1 alongside (memory eval-correctness-flips).
 
-  .venv/bin/python bench/greedy_drop.py <tag> [<tag> ...]
+  .venv/bin/python bench/quality/greedy_drop.py <tag> [<tag> ...]
 """
 import sys
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from analyze import judge_verdicts  # noqa: E402
-from r15_table import REF, correct_matrix, drop_bounds, load  # noqa: E402
+from bench.analysis.analyze import judge_verdicts  # noqa: E402
+from bench.quality.r15_table import REF, correct_matrix, drop_bounds, load  # noqa: E402
 
 by, V = load(), judge_verdicts()
 for tag in sys.argv[1:]:

@@ -8,15 +8,13 @@
             N2 = full without separator vs full_sep-sA (results/quality): a harmless prompt change
 Each method is compared with the full run of its own experiment (CacheBlend: results/quality; KV quant: quality_kvq;
 round-1 batch A, W4A8 / top-k / TurboQuant 3-bit: quality_r1a; batch B, W4A8-FP8 x TurboQuant: quality_r1b). Methods without rows yet are skipped.
-  python3 bench/accept_table.py                                                              (2026-10-23)
+  python3 bench/quality/accept_table.py                                                              (2026-10-23)
 """
 import random
 import statistics
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from analyze import rows, judge_verdicts, _judge_key  # noqa: E402
+from bench.analysis.analyze import rows, judge_verdicts, _judge_key  # noqa: E402
 
 DS = ("musique_paper6", "wikimqa_paper6")
 REF = "full_sep-sA"
@@ -55,7 +53,7 @@ def load(exp, partial_filter=False):
     for r in rows(exp):
         if r["ds"] in DS:
             if partial_filter and r.get("lmc_hit_tokens") is not None and r["prompt_tokens"] - r["lmc_hit_tokens"] > 200:
-                continue  # partial-hit rows excluded, as bench/sig_table.py
+                continue  # partial-hit rows excluded, as bench/quality/sig_table.py
             by.setdefault(r["_key"].rsplit("-" + r["ds"], 1)[0], {}).setdefault(r["ds"], {})[r["id"]] = r
     return by
 
@@ -125,7 +123,7 @@ def main():
         print(f"m_full: only {len(runs)} same-machine full run(s) in quality_noise yet; column T1+mfull not shown")
     n1 = stats(pairs(kvq[REF], old[REF]))
     n2 = stats(pairs(old[REF], old["full"]))
-    print("# python3 bench/accept_table.py  (judge = results/judge/out, rubric v2)")
+    print("# python3 bench/quality/accept_table.py  (judge = results/judge/out, rubric v2)")
     for name, s in (("N1 full rerun (same config, 94602 vs 2026-10-16)", n1), ("N2 full without separator", n2)):
         print(f"noise {name:52s} n={s['n']} drop {100*s['d']:+.1f}% lost/gained {s['lost']}/{s['gained']} "
               f"upper95 {100*s['up']:+.1f}% (seeds {100*s['up_lo']:+.1f}..{100*s['up_hi']:+.1f})")

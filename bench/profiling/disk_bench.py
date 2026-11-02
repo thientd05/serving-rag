@@ -4,7 +4,7 @@ each (a ~512-token segment x 2048 B per token per layer = 4 KV heads x 128 x 2 (
 after fsync, so reads hit the device (drop_caches needs root on the host). The vast listing is not trusted
 (CLAUDE.md): this number decides whether the CPU + disk Fig. 14 run goes on.
 
-  python bench/disk_bench.py --dir /root/kv_disk_bench --gib 16 --min-gbs 1.5     # exit 3 below --min-gbs
+  python bench/profiling/disk_bench.py --dir /root/kv_disk_bench --gib 16 --min-gbs 1.5     # exit 3 below --min-gbs
 """
 import argparse
 import os
@@ -14,8 +14,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import Ledger, env_meta  # noqa: E402
+from bench.common import Ledger, env_meta  # noqa: E402
 
 FILE = 1 << 20
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Test of the async-scheduling hypothesis (reports/status.md 2026-10-23 05:0x): cbe r = 0.16 on Musique top-12 with
-# vLLM's async scheduling off, same store and SLO as bench/run_slo.sh s_cbe12 (which failed at 0.5 and 0.25 req/s),
-# at most 2 probes (0.5, then 0.25 if 0.5 fails). Same step machinery as bench/run_cbe_cal.sh.
-#   python3 infra/remote.py --tries 1 run async -- bash bench/run_async.sh
+# vLLM's async scheduling off, same store and SLO as scripts/jobs/run_slo.sh s_cbe12 (which failed at 0.5 and 0.25 req/s),
+# at most 2 probes (0.5, then 0.25 if 0.5 fails). Same step machinery as scripts/jobs/run_cbe_cal.sh.
+#   python3 infra/remote.py --tries 1 run async -- bash scripts/jobs/run_async.sh
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 bash infra/setup_remote.sh || exit 1
 PY=/root/venv/bin/python
 export VLLM_ENABLE_V1_MULTIPROCESSING=0 PATH=/root/venv/bin:$PATH
@@ -25,7 +25,7 @@ step() {  # name, command...
   touch jobs/async_$name.ok
   log "STEP OK $name"
 }
-S="$PY bench/serve2a.py"
+S="$PY bench/serving/serve2a.py"
 CBE="env CBE_CPU_GB=44 CBE_DISK_GB=157 CBE_DISK_DIR=/root/cbe_kv"
 fresh() { rm -rf /root/cbe_kv; "$@"; }
 step a_cbe12 fresh $CBE CBE_MIN_LOAD=0 SERVE_ASYNC=0 $S --system cbe --ds musique --workload extended_top12 \

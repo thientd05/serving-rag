@@ -1,6 +1,6 @@
 """Offline LRU simulation of the KV store on the Fig. 14 extended workload (no GPU, no model).
 
-  python3 bench/sim_store.py > results/sim_store_2026-10-18.txt
+  python3 bench/analysis/sim_store.py > results/sim_store_2026-10-18.txt
 
 Question: what chunk hit rate can the blend path reach once lookup is per segment (A14 fixed), as a function of
 store capacity, and what does today's prefix-matching lookup reach? Each request touches its 6 chunk ids in
@@ -16,7 +16,7 @@ import collections
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 MIB_PER_CHUNK = 512 * 96 / 1024
 
 

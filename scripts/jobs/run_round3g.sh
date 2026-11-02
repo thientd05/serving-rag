@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Round 3, push to the limit on vast without ncu (user 2026-11-02 ~09:15, docs/decisions.md). Incumbent: 1.1 + TQGQA
 # + max_num_seqs 32 (lo 18 / hi 19, reports/round3.md §9-10). Same job = same-machine A/B for everything below.
-#   1. test     tqgqa/test_decode.py on the L4 (the MSE_BITS == 4 one-load path of tqgqa/decode.py)
-#   2. sweep    tqgqa/bench_decode.py --sweep: BLOCK_KV x warps x stages x splits at B 8/16/24/32
+#   1. test     tests/tqgqa/test_decode.py on the L4 (the MSE_BITS == 4 one-load path of src/tqgqa/decode.py)
+#   2. sweep    src/tqgqa/bench_decode.py --sweep: BLOCK_KV x warps x stages x splits at B 8/16/24/32
 #   3. base     the incumbent re-challenged at j 18/19 (exp r3_g_base, combo {})
 #   4. best     the sweep's best launch (sum of ms over B 16/24/32, max abs err <= 2e-3) challenged as env
 #               TQGQA_KV/WARPS/STAGES/SPLITS, only if >= 10 % faster than the default kv16_w4_st1_s32 (timing noise
@@ -10,9 +10,9 @@
 #   5. noa8     the incumbent WITHOUT W4A8 FP8 (TQ 4-bit only) at j 18/19: user rule, a lossy technique that costs
 #               quality and buys no throughput is dropped (docs/decisions.md 2026-11-02 ~09:15)
 #   6. pmode    performance_mode interactivity (CUDA graphs for every batch 1..32) on the incumbent
-#   python3 infra/remote.py --id <id> --tries 2 run r3g -- bash bench/run_round3g.sh
+#   python3 infra/remote.py --id <id> --tries 2 run r3g -- bash scripts/jobs/run_round3g.sh
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 bash infra/setup_remote.sh || exit 1
 PY=/root/venv/bin/python
 export VLLM_ENABLE_V1_MULTIPROCESSING=0 PATH=/root/venv/bin:$PATH
@@ -39,11 +39,11 @@ json.dump({'cfg': c['cfg'], 'lo': c['lo'], 'hi': c['hi'], 'from': 'results/r3_tu
 SYS='["--kv-dtype", "turboquant_4bit_nc", "--marlin-input", "fp8"]'
 SYS_NOA8='["--kv-dtype", "turboquant_4bit_nc"]'
 
-step test  $PY -m pytest -q tqgqa/test_decode.py
-step sweep $PY tqgqa/bench_decode.py --sweep --batches 8,16,24,32
+step test  $PY -m pytest -q tests/tqgqa/test_decode.py
+step sweep $PY src/tqgqa/bench_decode.py --sweep --batches 8,16,24,32
 
 mkexp r3_g_base
-step base bash -c "$PY bench/tune.py --exp r3_g_base --sys '$SYS' --combo '{}'"
+step base bash -c "$PY bench/serving/tune.py --exp r3_g_base --sys '$SYS' --combo '{}'"
 
 BEST=$($PY - <<'EOF'
 import json
@@ -63,14 +63,14 @@ export BEST
 if $PY -c 'import json, os, sys; sys.exit(0 if json.loads(os.environ["BEST"])["gain"] >= 0.10 else 1)' 2>/dev/null; then
   ENV=$($PY -c 'import json, os; print(json.dumps({k: str(v) for k, v in json.loads(os.environ["BEST"])["env"].items()}))')
   mkexp r3_g_best
-  step best bash -c "$PY bench/tune.py --exp r3_g_best --sys '$SYS' --combo '{\"_env\": $ENV}'"
+  step best bash -c "$PY bench/serving/tune.py --exp r3_g_best --sys '$SYS' --combo '{\"_env\": $ENV}'"
 else
   log "best launch < 10 % faster than the default: no challenge"
 fi
 
 mkexp r3_g_noa8
-step noa8 bash -c "$PY bench/tune.py --exp r3_g_noa8 --sys '$SYS_NOA8' --combo '{}'"
+step noa8 bash -c "$PY bench/serving/tune.py --exp r3_g_noa8 --sys '$SYS_NOA8' --combo '{}'"
 
 mkexp r3_g_pmode
-step pmode bash -c "$PY bench/tune.py --exp r3_g_pmode --sys '$SYS' --combo '{\"performance_mode\": \"interactivity\"}'"
+step pmode bash -c "$PY bench/serving/tune.py --exp r3_g_pmode --sys '$SYS' --combo '{\"performance_mode\": \"interactivity\"}'"
 log "ALL DONE"

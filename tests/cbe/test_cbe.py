@@ -26,7 +26,7 @@ def test_split_context_and_query():
     assert ctx == 10                                    # the query [7, 8] after the last separator is left out
     again, _ = SG.split([3, 4, 5] + sep + [1] + sep + [0], sep)
     assert again[0].key == segs[1].key                  # a chunk keeps its key wherever it is
-    one, ctx1 = SG.split([3, 4, 5], sep)               # a chunk sent alone (bench/quality.py): all context
+    one, ctx1 = SG.split([3, 4, 5], sep)               # a chunk sent alone (bench/quality/quality.py): all context
     assert [(s.start, s.end) for s in one] == [(0, 3)] and ctx1 == 3 and one[0].key == segs[1].key
     assert SG.find_seps([9, 9, 9], sep) == [0]          # no overlapping matches
 

@@ -1,7 +1,7 @@
 # Vòng 2: tune full BF16 trên RAGPulse (nhật ký kết quả, cập nhật ngay khi có số)
 
 Quy trình và quyết định: `docs/decisions.md` (SLO mức TTFT 10 s, workload RAGPulse chữ tiếng Anh ghép, mẫu phân tầng
-≥ 600 s/probe, luật thách đấu + dò tăng dần, nhiễu là tính chất bài toán). Code: `bench/tune.py`, `bench/serve2a.py`.
+≥ 600 s/probe, luật thách đấu + dò tăng dần, nhiễu là tính chất bài toán). Code: `bench/serving/tune.py`, `bench/serving/serve2a.py`.
 
 - **Máy:** vast instance 58495942, máy 139089 (Hong Kong), L4, on-demand $0.177/h kể cả đĩa
   (`results/env/58495942.json`: H2D 25.0 GB/s, xung tối đa 2040 MHz). Mọi số dưới đây cùng máy này.
@@ -76,7 +76,7 @@ trượt 0.386 req/s.
   lúc ngắt 17.2 / 17.5 / 15.5 s): thêm KV có giúp, nhưng không đủ để vượt đợt dồn đầu probe j = 13 (mục "Kiểm" ở trên).
 - Thứ tự thử gmu đổi thành 0.98 trước (người dùng) sau khi lượt này đã chạy; không ảnh hưởng vì cả hai đều thua.
 
-## 3. Tinh chỉnh cờ liên tục (`bench/tune.py --refine`, bắt đầu ~18:45)
+## 3. Tinh chỉnh cờ liên tục (`bench/serving/tune.py --refine`, bắt đầu ~18:45)
 
 Quanh cấu hình khởi điểm: max_num_batched_tokens thử 1792, 3072; max_num_seqs thử 12, 24 (hai cờ còn lại đang tắt nên
 bỏ qua). Mỗi giá trị thách đấu ở j = 13.
@@ -163,7 +163,7 @@ bỏ qua). Mỗi giá trị thách đấu ở j = 13.
 
 ## 6. Nút thắt của full đã tune, và hệ quả cho việc chọn kỹ thuật lossy (2026-10-31)
 
-Nguồn: log bộ lập lịch của các probe (`bench/sched_breakdown.py` → `results/sched_breakdown_2026-10-31.txt`). Thời gian
+Nguồn: log bộ lập lịch của các probe (`bench/profiling/sched_breakdown.py` → `results/sched_breakdown_2026-10-31.txt`). Thời gian
 mỗi bước = khoảng cách giữa hai lần gọi schedule(), là *ước tính* (async scheduling chạy trước GPU một bước).
 
 | | Khởi điểm, 0.354 req/s (đạt) | Khởi điểm, 0.386 (trượt) | Cấu hình cuối, 0.386 (trượt) |

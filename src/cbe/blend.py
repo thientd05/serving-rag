@@ -1,6 +1,6 @@
 """Selective recompute of loaded chunk KV (HKVD, CacheBlend §4) for a batch of requests, and the layer loader.
 
-blend_rows (tested against ref/cacheblend.py in cbe/test_ref.py): check layer cl, K deviation after RoPE, top r of
+blend_rows (tested against src/ref/cacheblend.py in tests/cbe/test_ref.py): check layer cl, K deviation after RoPE, top r of
 the non-missed tokens + every token of a missed segment (recomputed at every layer), bottom-right causal attention of
 the selected rows as the original code (LowerTriangularFromBottomRightMask, CB xformers.py), the last layer's attention
 and MLP skipped (only its KV is used afterwards), all indices built on the host and copied once (no host sync inside
@@ -8,9 +8,9 @@ the layer loop).
 
 Loader feeds it layer by layer from the store's CPU pool: host -> device copies on a side stream one layer ahead of
 the compute (CacheBlend §5 loading controller, b1), each layer waiting only for its own disk read when the chunk came
-from disk; then RoPE at the new positions (the store keeps keys before RoPE, cbe/rope.py) and zero KV for tokens
+from disk; then RoPE at the new positions (the store keeps keys before RoPE, src/cbe/rope.py) and zero KV for tokens
 without stored KV (separators, missed segments); done(l) writes the final rows into
-vLLM's paged layer. With vLLM's ops (cbe/vops.py) a layer is one batched copy call for every extent of every chunk,
+vLLM's paged layer. With vLLM's ops (src/cbe/vops.py) a layer is one batched copy call for every extent of every chunk,
 one rotary kernel and one paged-write kernel, instead of 2 copies per extent, ~12 PyTorch ops and 2 index writes.
 """
 import time
@@ -95,7 +95,7 @@ def st_cat(sts):
 def blend_rows(ops, src, plans, r, cl, attn, n_layers, rows_cap=8192, device=None):
     """Selective recompute of a batch of requests on their loaded KV (HKVD, see module doc).
 
-    ops     embed / qkv / post (cbe/model.py Qwen3Ops, or the test reference ops)
+    ops     embed / qkv / post (src/cbe/model.py Qwen3Ops, or the test reference ops)
     src     src.layer(l) -> (K, V) [T, Hkv, D], the loaded, RoPE-fixed, gap-zeroed KV of layer l for all requests
             (rows of request b at off[b]); src.done(l) after the rows of layer l are final (written to paged memory)
     attn    attn(q, k, v, cu_q, cu_k, max_q, max_k, l): causal varlen attention, bottom-right aligned per sequence
@@ -292,7 +292,7 @@ class Loader:
         s = l % 2
         kv = self.paged[l]
         hd = self.hd
-        if isinstance(kv, TQLayer):   # TurboQuant layer: vLLM's own quantizing store (cbe/tq.py)
+        if isinstance(kv, TQLayer):   # TurboQuant layer: vLLM's own quantizing store (src/cbe/tq.py)
             kv.write(self.K[s].view(-1, self.nkv, hd), self.V[s].view(-1, self.nkv, hd), self.slots)
         elif self.fast_write and kv.dtype == self.K[s].dtype:
             vops.paged_write(self.K[s].view(-1, self.nkv, hd), self.V[s].view(-1, self.nkv, hd), kv[..., :hd],

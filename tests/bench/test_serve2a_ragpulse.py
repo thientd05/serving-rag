@@ -1,6 +1,6 @@
-"""End-to-end test of bench/serve2a.py main() with --ds ragpulse --grid on a fake engine (no GPU, no vLLM): lazy trace
+"""End-to-end test of bench/serving/serve2a.py main() with --ds ragpulse --grid on a fake engine (no GPU, no vLLM): lazy trace
 prompts, forced output lengths with DELTA outputs, grid search, result file, resume.
-  python3 -m pytest bench/test_serve2a_ragpulse.py -q
+  python3 -m pytest tests/bench/test_serve2a_ragpulse.py -q
 """
 import contextlib
 import enum
@@ -8,11 +8,9 @@ import json
 import sys
 import time
 import types
-from pathlib import Path
 from types import SimpleNamespace as NS
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import serve2a as s  # noqa: E402
+from bench.serving import serve2a as s  # noqa: E402
 
 SEEN = []   # (prompt length, SamplingParams) of every request added
 RESETS = []  # len(SEEN) at each prefix-cache reset
@@ -79,7 +77,7 @@ def test_ragpulse_grid_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setattr(s, "sanity", lambda llm, tok: {"sanity_f1": 1.0})
     monkeypatch.setattr(s, "gpu_log", lambda name: contextlib.nullcontext("gpu.csv"))
     monkeypatch.setattr(s, "Ledger", lambda exp, meta=None: s.__dict__["_Ledger"](exp, meta, tmp_path))
-    monkeypatch.setattr(s, "_Ledger", __import__("common").Ledger, raising=False)
+    monkeypatch.setattr(s, "_Ledger", __import__("bench.common", fromlist=["Ledger"]).Ledger, raising=False)
     res = tmp_path / "res.json"
     argv = ["serve2a.py", "--system", "full", "--ds", "ragpulse", "--exp", "t", "--slo", "10,0.15,0.9", "--per", "4",
             "--grid", "32", "--min-duration", "0", "--result-file", str(res), "--engine", '{"max_num_seqs": 8}',
@@ -91,7 +89,7 @@ def test_ragpulse_grid_end_to_end(tmp_path, monkeypatch):
     assert "-eVLLM_MARLIN_USE_ATOMIC_ADD1" in out["tag"] and "-max_num_seqs8" in out["tag"]
     assert (out["lo"], out["hi"]) == (48, None) and out["probes"] == 3        # 32, 40, 48 all pass on the fake
     # every probe serves the same first `per` rows of the stratified order (nested prefixes), cache reset before each
-    import ragpulse
+    from bench.serving import ragpulse
     rows = ragpulse.ordered()[:4]
     want = [(r["input_length"], r["output_length"]) for _ in (32, 40, 48) for r in rows]
     assert [(n, sp.max_tokens) for n, sp in SEEN] == want and RESETS == [0, 4, 8]

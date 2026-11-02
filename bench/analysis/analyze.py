@@ -1,10 +1,10 @@
 """Summaries straight from results/ (no numbers typed by hand).
 
-  python3 bench/analyze.py p1        # memory budget, MoE latency vs tokens (H1), prefill MFU (H2)
-  python3 bench/analyze.py quality   # mean score / TTFT per (system, dataset), bootstrap 95% CI of score delta
-  python3 bench/analyze.py kvdebug results/kvdebug_layers.jsonl   # per-layer KV deviation profile (A11)
-  python3 bench/analyze.py diag diag_Qwen3-0_6B   # ref/diag.py: blend vs full on small models (teacher forcing)
-  python3 bench/analyze.py serve     # Fig. 14: TTFT (arrival -> first token) per (system, dataset, rate)
+  python3 bench/analysis/analyze.py p1        # memory budget, MoE latency vs tokens (H1), prefill MFU (H2)
+  python3 bench/analysis/analyze.py quality   # mean score / TTFT per (system, dataset), bootstrap 95% CI of score delta
+  python3 bench/analysis/analyze.py kvdebug results/kvdebug_layers.jsonl   # per-layer KV deviation profile (A11)
+  python3 bench/analysis/analyze.py diag diag_Qwen3-0_6B   # src/ref/diag.py: blend vs full on small models (teacher forcing)
+  python3 bench/analysis/analyze.py serve     # Fig. 14: TTFT (arrival -> first token) per (system, dataset, rate)
 """
 import json
 import random
@@ -13,7 +13,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def rows(exp):
@@ -171,7 +171,7 @@ def kvdebug(path, top=0.15):
 
 
 def diag(*exps):
-    """ref/diag.py rows: per variant mean d_nll (answer NLL/token, blend - full) with bootstrap CI, first-token
+    """src/ref/diag.py rows: per variant mean d_nll (answer NLL/token, blend - full) with bootstrap CI, first-token
     agreement, KL at the last prompt token, query hidden-state deviation at 25/50/75/100% depth; KV profile."""
     for exp in exps:
         rs = [r for r in rows(exp) if "nll_full" in r]
@@ -197,7 +197,7 @@ def diag(*exps):
 
 
 def diagattn(*exps):
-    """ref/diag_attn.py rows: full-prefill attention sparsity at the query rows, then per variant KL / first-token
+    """src/ref/diag_attn.py rows: full-prefill attention sparsity at the query rows, then per variant KL / first-token
     agreement and attention deviation (paper §4.1, mean over layers as Fig. 6, and at 25/50/75/100% depth)."""
     for exp in exps:
         rs = [r for r in rows(exp) if "full" in r]
@@ -220,7 +220,7 @@ def diagattn(*exps):
 
 
 def diagsink(*exps):
-    """ref/diag_sink.py rows: per variant (old KV of passages computed std / behind <|im_start|> / behind the
+    """src/ref/diag_sink.py rows: per variant (old KV of passages computed std / behind <|im_start|> / behind the
     instruction prefix) KL, first-token agreement, attention deviation and the query's attention mass on chunk starts."""
     for exp in exps:
         rs = [r for r in rows(exp) if "cs_full" in r]
@@ -243,7 +243,7 @@ def diagsink(*exps):
 
 
 def diagmask(*exps):
-    """ref/diag_mask.py rows: KL / first-token agreement per variant (old KV std|instr, r, mask br|exact)."""
+    """src/ref/diag_mask.py rows: KL / first-token agreement per variant (old KV std|instr, r, mask br|exact)."""
     for exp in exps:
         rs = [r for r in rows(exp) if "q0" in r]
         if not rs:
@@ -297,8 +297,7 @@ def methods(exp="quality", ref="blend-r0.16-cl1-sA-rg-Ehkvd0.16cl1k"):
 
 def _judge_key(rid, output):
     import hashlib
-    sys.path.insert(0, str(ROOT / "bench"))
-    from metrics import parse_generation
+    from bench.metrics import parse_generation
     return hashlib.sha1(f"{rid}\x00{parse_generation(output).strip()}".encode()).hexdigest()[:12]
 
 
@@ -315,7 +314,7 @@ def judge_verdicts():
     return out
 
 
-# judged sets: the 350 round-1 questions and the round-1.5 sets (bench/data_r15.py, 2026-10-30)
+# judged sets: the 350 round-1 questions and the round-1.5 sets (bench/quality/data_r15.py, 2026-10-30)
 JUDGE_DS = ("musique_paper6", "wikimqa_paper6", "musique_r15", "wikimqa_r15")
 
 
@@ -323,8 +322,7 @@ def judge_todo(*exps):
     """Write results/judge/batches/new_<n>.jsonl with the (question, answer) pairs of `exps` not judged yet."""
     import re
     V = judge_verdicts()
-    sys.path.insert(0, str(ROOT / "bench"))
-    from metrics import parse_generation
+    from bench.metrics import parse_generation
     Q = {}
     for ds in JUDGE_DS:
         if not (ROOT / "data/quality" / f"{ds}.jsonl").exists():
@@ -357,8 +355,7 @@ def flips(exp="quality", defn="cover", *tags):
     (results/judge, Claude subagents, blinded, rubric results/judge/RUBRIC.md). Partial-hit rows
     are excluded as in methods()."""
     import math
-    sys.path.insert(0, str(ROOT / "bench"))
-    from metrics import normalize_answer, parse_generation
+    from bench.metrics import normalize_answer, parse_generation
     gold = {}
     for ds in ("musique_paper6", "wikimqa_paper6"):
         for l in open(ROOT / "data/quality" / f"{ds}.jsonl"):

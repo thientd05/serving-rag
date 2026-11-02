@@ -1,5 +1,5 @@
-"""Total time per NVTX range name in an nsys sqlite export (bench/nsys_sync.py writes build/<tag>.sqlite):
-  python bench/nsys_ranges.py build/g6loadsync.sqlite
+"""Total time per NVTX range name in an nsys sqlite export (bench/profiling/nsys_sync.py writes build/<tag>.sqlite):
+  python bench/profiling/nsys_ranges.py build/g6loadsync.sqlite
 Used to split TTFT of the blend system into load (start_load_kv), store (save_kv_layer / wait_for_save) and the rest."""
 import collections
 import sqlite3

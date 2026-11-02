@@ -1,7 +1,7 @@
-"""Prefill fast-path guard of tqgqa/backend.py (vLLM PR #46461; reports/round3.md §8e): which metadata reaches vLLM's
+"""Prefill fast-path guard of src/tqgqa/backend.py (vLLM PR #46461; reports/round3.md §8e): which metadata reaches vLLM's
 TurboQuantAttentionImpl._prefill_attention. CPU only, but imports the real vLLM (v0.31.0) => run on the GPU host.
 
-  python -m pytest -q tqgqa/test_guard.py
+  python -m pytest -q tests/tqgqa/test_guard.py
 """
 import pytest
 import torch

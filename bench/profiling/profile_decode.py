@@ -5,8 +5,8 @@ since random token ids decode ~24 % faster, reports/tune_full.md), generated twi
 trace; ncu is blocked on vast, docs/environment.md): once with 1 output token (prefill only) and once with 1 + --gen
 tokens. Decode time per kernel group = second run - first run, divided by --gen steps. Engine flags = the round-0/2
 start configuration except prefix caching OFF (the two runs must both prefill).
-  python bench/profile_decode.py --tag full
-  python bench/profile_decode.py --tag c11 --kv-dtype turboquant_4bit_nc --marlin-input fp8
+  python bench/profiling/profile_decode.py --tag full
+  python bench/profiling/profile_decode.py --tag c11 --kv-dtype turboquant_4bit_nc --marlin-input fp8
 Writes results/round3/profile_<tag>.json (+ per-kernel table on stdout).
 """
 import argparse
@@ -17,8 +17,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "bench"))
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra"))
 
 GROUPS = [   # (group, regex on the kernel name), first match wins
@@ -72,7 +71,7 @@ def main():
     import torch
     from torch.profiler import ProfilerActivity, profile
     from vllm import SamplingParams
-    from common import make_llm
+    from bench.common import make_llm
     from ckpt import atomic_write
 
     kw = {**json.loads(a.engine), "enable_prefix_caching": False, "enforce_eager": a.eager}

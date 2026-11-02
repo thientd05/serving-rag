@@ -3,7 +3,7 @@
 Viết lại 2026-11-01 theo yêu cầu người dùng: bốn vòng 0–3, chất lượng đo trên bộ 5 000 câu. Bản cũ (ba vòng lọc trên
 350 câu, các giai đoạn P0–2b của nhánh CacheBlend) lưu nguyên ở `archive/2026-11-01_r350/PLAN.md`; tóm tắt các mốc ở
 `docs/history.md`. Quyết định và nguồn: `docs/decisions.md`. Báo cáo cho người ngoài: `report.html` (hình:
-`bench/make_figures.py`, tự cập nhật khi có cấu hình mới đo + chấm xong).
+`bench/analysis/make_figures.py`, tự cập nhật khi có cấu hình mới đo + chấm xong).
 
 **Mục tiêu:** số request/s tối đa dưới SLO (`reports/slo_sources.md`, memory throughput-slo-goal) trên trace RAGPulse,
 kèm sai số. Không thuật toán mới; chỉ cấu hình vLLM, kỹ thuật đã công bố có sẵn trong vLLM, và kernel riêng cắm qua
@@ -14,12 +14,12 @@ kèm sai số. Không thuật toán mới; chỉ cấu hình vLLM, kỹ thuật 
 | 0 | Tune full tối đa: chỉ cờ không tổn hao của vLLM | **xong** 2026-10-31 (`reports/tune_full.md`) |
 | 1 | Chọn kỹ thuật có tổn hao: dãy cấu hình, chất lượng trên 5 000 câu; người dùng 2026-11-01 ~15:10: đo **mọi** cấu hình 1–6 | **đang làm** (#1–#6, #1.1, #1.2 đã đo; #7–#10 đang đo, job gcb) |
 | 2 | Tune tối đa **một** cấu hình: người dùng chọn #1.1 (TQ 4-bit + W4A8 FP8) 2026-11-01 ~22:15 | **xong** 2026-11-02 03:28 (`reports/tune_c11.md`): không cờ nào cải thiện; đạt 0.229, trượt 0.25 req/s, thấp hơn full 5 bậc (≈ −35 %) |
-| 3 | Gỡ phần còn nghẽn của #1.1: cờ → op vLLM → CUDA graph → kernel riêng (mở rộng vLLM) | **đang làm** (`reports/round3.md`): kernel decode TQ vLLM ~22 GB/s; bản gom nhóm GQA (`tqgqa/`, `register_backend`) ⇒ bước decode 103 → 52 ms, + `max_num_seqs` 32 ⇒ **đạt 0.545 (0.595 sát biên) / trượt 0.648 req/s, +54 % so với full** (`reports/round3.md` §10); F1 5 000 câu = full, giám khảo chưa chấm; tiếp theo cần ncu (host) |
+| 3 | Gỡ phần còn nghẽn của #1.1: cờ → op vLLM → CUDA graph → kernel riêng (mở rộng vLLM) | **đang làm** (`reports/round3.md`): kernel decode TQ vLLM ~22 GB/s; bản gom nhóm GQA (`src/tqgqa/`, `register_backend`) ⇒ bước decode 103 → 52 ms, + `max_num_seqs` 32 ⇒ **đạt 0.545 (0.595 sát biên) / trượt 0.648 req/s, +54 % so với full** (`reports/round3.md` §10); F1 5 000 câu = full, giám khảo chưa chấm; tiếp theo cần ncu (host) |
 
 ## Vòng 0: tune full (xong)
 
 - Quy trình: trace RAGPulse, lưới tốc độ 0.125 × 2^(j/8) req/s, mỗi lần thử ≥ 600 s; thách đấu ở bậc vừa trượt, dò tăng
-  dần; luật hòa (không ai vượt bậc ⇒ giữ cấu hình trụ được nhiều request hơn). **[2026-11-02 13:45: luật hòa theo số request trụ được hết hiệu lực — r3n lặp cùng cấu hình 38 / 38 / 126; luật mới: `docs/decisions.md` mục "Luật so sánh thông lượng mới"]** Code: `bench/tune.py`, `bench/serve2a.py`.
+  dần; luật hòa (không ai vượt bậc ⇒ giữ cấu hình trụ được nhiều request hơn). **[2026-11-02 13:45: luật hòa theo số request trụ được hết hiệu lực — r3n lặp cùng cấu hình 38 / 38 / 126; luật mới: `docs/decisions.md` mục "Luật so sánh thông lượng mới"]** Code: `bench/serving/tune.py`, `bench/serving/serve2a.py`.
 - Kết quả (máy 139089): `max_num_batched_tokens` 2048, `max_num_seqs` 16, prefix cache bật, `gpu_memory_utilization`
   0.98, `long_prefill_token_threshold` 1536 (`results/tune_full3/refine_final.json`). Điểm gãy: đạt 0.354, trượt 0.386
   req/s (không đổi so với khởi điểm); trụ 45 → 58 request ở 0.386.
@@ -32,11 +32,11 @@ Luật (người dùng 2026-11-01): xếp cấu hình thành dãy mạnh dần, 
 hơn; loại nào không đạt thì bỏ cả loại. CacheBlend đã bỏ (2026-11-01). Đo từng lần một, người dùng quyết bước sau.
 Ngưỡng chấp nhận: **chưa chốt** (người dùng xem số rồi quyết).
 
-- Bộ đo: 5 000 câu (`data/quality/{musique,wikimqa}_r15.jsonl`, `bench/data_r15.py`), batch 1, so ghép cặp với full b1
-  **cùng máy 139089**. Lệnh: `bench/run_greedy.sh` (`G_PARTS`), ledger `results/quality_r15/`.
-- Chấm: giám khảo LLM, prompt chuẩn `results/judge/PROMPT.md` (First pass), lô dựng bằng `bench/judge_batch_build.py`
+- Bộ đo: 5 000 câu (`data/quality/{musique,wikimqa}_r15.jsonl`, `bench/quality/data_r15.py`), batch 1, so ghép cặp với full b1
+  **cùng máy 139089**. Lệnh: `scripts/jobs/run_greedy.sh` (`G_PARTS`), ledger `results/quality_r15/`.
+- Chấm: giám khảo LLM, prompt chuẩn `results/judge/PROMPT.md` (First pass), lô dựng bằng `bench/quality/judge_batch_build.py`
   (chỉ câu trả lời chưa có điểm); ≤ 30 lô mỗi cửa sổ 5 h (memory judge-batch-cost). F1 ghi kèm.
-- Số: `bench/noise_calib.py` (mức tụt, cận 95 % bootstrap ghép cặp, thiệt hại xấu nhất = cận trên − m_full, câu lật so
+- Số: `bench/quality/noise_calib.py` (mức tụt, cận 95 % bootstrap ghép cặp, thiệt hại xấu nhất = cận trên − m_full, câu lật so
   với nhiễu). Nhiễu 3 lần full (b1, b4 xáo 1, b8 xáo 2): **m_full 0.48 %, lật 125.3 (2.51 %)**.
 
 ### Dãy tìm nhị phân hiện hành (người dùng 2026-11-01 ~02:10)
@@ -57,7 +57,7 @@ Ngưỡng chấp nhận: **chưa chốt** (người dùng xem số rồi quyết
 | 9 | #6 + CacheBlend r = 0.16 (cbe) | duyệt đo (job gcb); đã có 2 177/5 000 câu từ job g1 (cùng máy 139089, tag `cbe-r0.16-cl1-sA-cpu8-kvturboquant_3bit_nc-a8fp8-topk6`), dùng lại được |
 | 10 | #6 + CacheBlend r = 0 (cbe) | duyệt đo (job gcb) |
 
-**Ước tính chi phí #7–#10** (2026-11-01, chưa đo; *ước tính*): cbe đo được 1.69 s/câu ở r = 0.16 (g1, 2 177 câu); các r khác ước bằng 1.69 + (r − 0.16) × 3 000 token / ~5 000 token/s prefill (log vLLM) ⇒ r 0.8 ~2.1, r 0.5 ~1.9, r 0 ~1.6 s/câu. GPU ≈ 2.9 + 2.6 + 1.3 (#9 dùng lại 2 177 câu) + 2.2 + 0.3 (nạp engine, smoke 20 câu) ≈ 9.3 h ≈ $1.65 ở $0.177/h. Chấm: 81 % câu trả lời của g1 là mới ⇒ ~12 000–16 000 câu ≈ 50–65 lô ≈ 2 cửa sổ 5 h (≤ 30 lô/cửa sổ). Chạy: cần case mới trong `bench/run_greedy.sh` (`--system cbe --cpu-gb 8 --r <r>` + cờ của #6) và chép ledger g1 lên máy cho #9.
+**Ước tính chi phí #7–#10** (2026-11-01, chưa đo; *ước tính*): cbe đo được 1.69 s/câu ở r = 0.16 (g1, 2 177 câu); các r khác ước bằng 1.69 + (r − 0.16) × 3 000 token / ~5 000 token/s prefill (log vLLM) ⇒ r 0.8 ~2.1, r 0.5 ~1.9, r 0 ~1.6 s/câu. GPU ≈ 2.9 + 2.6 + 1.3 (#9 dùng lại 2 177 câu) + 2.2 + 0.3 (nạp engine, smoke 20 câu) ≈ 9.3 h ≈ $1.65 ở $0.177/h. Chấm: 81 % câu trả lời của g1 là mới ⇒ ~12 000–16 000 câu ≈ 50–65 lô ≈ 2 cửa sổ 5 h (≤ 30 lô/cửa sổ). Chạy: cần case mới trong `scripts/jobs/run_greedy.sh` (`--system cbe --cpu-gb 8 --r <r>` + cờ của #6) và chép ledger g1 lên máy cho #9.
 
 "TQ" = quant KV TurboQuant (`kv_cache_dtype turboquant_*`); nén KV cả model 4-bit 3.09×, K3V4 3.39×, 3-bit 3.76×
 (`docs/facts.md`). Khi đo #4: so ghép cặp thêm #4 với #3 để kiểm giả định đơn điệu của dãy.

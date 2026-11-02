@@ -3,7 +3,7 @@ t, tokens, decode_reqs, sched_reqs, running, waiting, kv_usage, preempt) prints:
 prefill chunk vs decode-only steps, decode-only step duration by batch size, KV usage and waiting queue over time.
 Step duration = gap to the next schedule() call: with async scheduling the scheduler runs one step ahead of the GPU,
 so this is an ESTIMATE of GPU step time (reports/diag_a.md §2.3); gaps > 1 s (idle) are dropped.
-  python3 bench/sched_breakdown.py results/tune_full3/sched/<file>.json
+  python3 bench/profiling/sched_breakdown.py results/tune_full3/sched/<file>.json
 """
 import json
 import statistics as st

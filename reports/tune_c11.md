@@ -2,9 +2,9 @@
 
 Quyết định: người dùng 2026-11-01 ~22:15 chọn 1.1 vào vòng 2, tune tối đa; ~22:30 giữ điểm xuất phát = cấu hình cuối
 của full vòng 0 (`docs/decisions.md`). Quy trình như vòng 0 (`reports/tune_full.md`): trace RAGPulse, SLO mức TTFT 10 s,
-lưới 0.125 × 2^(j/8) req/s, thách đấu + luật hòa, rồi combo + refine. Code: `bench/run_tune_c11.sh`, `bench/tune.py`
+lưới 0.125 × 2^(j/8) req/s, thách đấu + luật hòa, rồi combo + refine. Code: `scripts/jobs/run_tune_c11.sh`, `bench/serving/tune.py`
 (`--sys '["--kv-dtype", "turboquant_4bit_nc", "--marlin-input", "fp8"]'`, `--skip attention_backend`,
-`--block-sizes 64,128`), `bench/serve2a.py`.
+`--block-sizes 64,128`), `bench/serving/serve2a.py`.
 
 - **Máy:** vast instance 58622084, máy 139089 (Hong Kong), L4, on-demand $0.177/h; cùng máy vật lý với vòng 0
   (instance 58495942, 58530306). Job `t11`, bắt đầu 2026-11-01 ~22:21.
@@ -45,10 +45,10 @@ Cấu hình xuất phát = full cuối vòng 0 + TQ 4-bit + W4A8 FP8. Kiểm 16 
   lượng KV (≤ 48 %, 0 preempt) mà là tốc độ bước decode (trượt hạn 150 ms/token khi ~16 request cùng decode).
 - *Giả thuyết* (chưa kiểm): kernel decode TurboQuant (giải nén KV 4-bit mỗi bước, `triton_turboquant_decode`) và/hoặc
   Marlin W4A8 FP8 ở decode chậm hơn đường BF16. Cách kiểm: thời gian bước decode theo số request từ log scheduler
-  (`bench/sched_breakdown.py`) so với full (`results/sched_breakdown_2026-10-31.txt`: ≈ 13 ms + 3.2–3.4 ms/request).
+  (`bench/profiling/sched_breakdown.py`) so với full (`results/sched_breakdown_2026-10-31.txt`: ≈ 13 ms + 3.2–3.4 ms/request).
 - Lượt tìm tiếp tục xuống dưới (j < 8), rồi lượt quét thách đấu như quy trình.
 
-**Kiểm giả thuyết (2026-11-01 ~22:45):** thời gian bước chỉ-decode theo số request decode (`bench/sched_breakdown.py`,
+**Kiểm giả thuyết (2026-11-01 ~22:45):** thời gian bước chỉ-decode theo số request decode (`bench/profiling/sched_breakdown.py`,
 *ước tính* = khoảng cách giữa hai lần schedule(); cùng máy, cùng lần thuê). Số thô:
 `results/sched_breakdown_c11_start_p8_2026-11-01.txt`, `..._p16_...`, `results/sched_breakdown_full_recheck2_p13_2026-11-01.txt`.
 

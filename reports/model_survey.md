@@ -63,7 +63,7 @@ softcap logit 30; layout KV hai nhóm head_dim (nối A7).
   khi ghép/sửa KV, cần giữ đủ KV từng token để mask áp window [2606.17107].
 
 **Phép thử tối thiểu khi quay lại hướng này** (~1 h L4, không cần code CacheBlend): full recompute Gemma 4 trên harness
-MuSiQue/2Wiki của ta, so ghép cặp với Qwen3 (F1 0.345 / 0.381), đo cả TTFT đơn lẻ và theo lô (`bench/quality.py --batch`).
+MuSiQue/2Wiki của ta, so ghép cặp với Qwen3 (F1 0.345 / 0.381), đo cả TTFT đơn lẻ và theo lô (`bench/quality/quality.py --batch`).
 Quy tắc quyết định:
 - Gemma full < Qwen blend r = 0.16 (0.278 / 0.341) ⇒ bỏ (kể cả blend không mất gì cũng không thắng).
 - Ngang Qwen full (CI ghép cặp chứa 0) ⇒ ưu tiên thấp.
@@ -71,7 +71,7 @@ Quy tắc quyết định:
 - Thông lượng full kém Qwen > ~20% ⇒ bỏ bất kể chất lượng.
 
 **Kết quả phép thử (2026-10-17, vast 56405647, L4 Brazil, PCIe 26.7 GB/s; `results/quality_gemma4/`, job
-`bench/run_gemma.sh`, ~$0.20 credit):** checkpoint `amd/gemma-4-26B-A4B-it-w4a16-llmcompressor`, vLLM 0.31.0 tự chọn
+`scripts/jobs/run_gemma.sh`, ~$0.20 credit):** checkpoint `amd/gemma-4-26B-A4B-it-w4a16-llmcompressor`, vLLM 0.31.0 tự chọn
 `TRITON_ATTN` (không có FA4 trên sm_89, `vllm/model_executor/models/config.py:263-268`); Qwen dùng FlashAttention. Prompt
 Gemma khớp chat template chính thức ở cả 350 câu (kiểm trên laptop). Qwen = full_sep trên vast 56083610 (không chạy lại:
 TTFT full của Qwen lệch ~2% giữa hai host 56083610/56133769 trên cùng 60 request).

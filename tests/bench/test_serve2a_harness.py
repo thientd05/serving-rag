@@ -1,15 +1,12 @@
-"""Tests of the two serving loops of bench/serve2a.py (serve_step for LLMEngine, serve_async for AsyncLLM) against fake
+"""Tests of the two serving loops of bench/serving/serve2a.py (serve_step for LLMEngine, serve_async for AsyncLLM) against fake
 engines that emit one token per 10 ms step: arrival times, token times, finished rows, and the early stop.
-  python3 -m pytest bench/test_serve2a_harness.py -q
+  python3 -m pytest tests/bench/test_serve2a_harness.py -q
 """
 import asyncio
-import sys
 import time
-from pathlib import Path
 from types import SimpleNamespace as NS
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import serve2a as s  # noqa: E402
+from bench.serving import serve2a as s  # noqa: E402
 
 STEP = 0.01   # s per engine step
 N_OUT = 3     # tokens per request

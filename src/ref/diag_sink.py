@@ -8,12 +8,12 @@ sink-like KV, which the full prefill does not have there; a blend then shows 6 e
 The original CacheBlend computes each chunk behind BOS and drops the BOS row [CB example/blend_musique.py:70-82,
 s_start_1_len = 1 at :51], so with Mistral the sink is BOS, not the chunk's first token. Qwen has no BOS.
 
-Same setup as ref/diag_attn.py (musique_paper6, query + gold answer forced, HKVD check layer 1 on V, bottom-right mask).
+Same setup as src/ref/diag_attn.py (musique_paper6, query + gold answer forced, HKVD check layer 1 on V, bottom-right mask).
 How the old KV of passage chunks 1..k is computed (chunk 0, the instruction prefix, starts the prompt in every case):
   std    on its own (as LMCache and our runs so far)
   bos    behind one token, the prompt's first token <|im_start|>, as the analog of CB's BOS (our choice: Qwen has none)
   instr  behind the whole instruction prefix (chunk 0, ~43 tokens), as tried on Qwen3-30B in p2_diagnosis §2
-Per variant <how>_r<r>, r in {0, 0.16}: kl, top1, dattn (as ref/diag_attn.py) and cs (query attention mass on the
+Per variant <how>_r<r>, r in {0, 0.16}: kl, top1, dattn (as src/ref/diag_attn.py) and cs (query attention mass on the
 first tokens of passage chunks 1..k, per layer); also cs of full prefill.
 Rows go through infra/ckpt.py (results/diagsink_<model>/), resumable.
 """
@@ -24,9 +24,8 @@ from pathlib import Path
 
 import torch
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra"))
-sys.path.insert(0, str(ROOT))
 from ckpt import Ledger  # noqa: E402
 from ref.cacheblend import RefQwen3Moe, blend, chunk_kv  # noqa: E402
 from ref.diag import QWEN3_NO_THINK, load  # noqa: E402
@@ -115,7 +114,7 @@ def main():
     a = ap.parse_args()
     tok, m = load(a.model, getattr(torch, a.dtype), a.device)
     ref = RefQwen3Moe(m)
-    think = "Qwen3" in a.model and "2507" not in a.model  # as ref/diag.py
+    think = "Qwen3" in a.model and "2507" not in a.model  # as src/ref/diag.py
     name = a.model.split("/")[-1].replace(".", "_")
     led = Ledger(f"diagsink_{name}", meta={"model": a.model, "ds": a.ds, "dtype": a.dtype, "r": list(RS),
                                              "hows": list(HOWS), "think": think, "check_layer": 1, "deviation": "v",

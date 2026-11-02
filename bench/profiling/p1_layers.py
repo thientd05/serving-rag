@@ -1,6 +1,6 @@
 """P1.1 smoke test + memory budget, P1.2 microbenchmarks (H1, H2). One process per (dtype, rep).
 
-  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/p1_layers.py --act w4a16 --rep 0
+  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/profiling/p1_layers.py --act w4a16 --rep 0
   VLLM_MARLIN_INPUT_DTYPE=fp8 ... --act fp8 --rep 0         (W4A8-FP8 Marlin, vLLM PR #24722)
 
 Records (results/p1_layers/*.jsonl, resumable by key):
@@ -21,8 +21,8 @@ import time
 
 import torch
 
-from common import Ledger, cuda_time, env_meta, gpu_log, load_quality, make_llm, tokenize_chunks
-from metrics import f1_max
+from bench.common import Ledger, cuda_time, env_meta, gpu_log, load_quality, make_llm, tokenize_chunks
+from bench.metrics import f1_max
 
 TOKENS = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 1536, 2048, 3072, 4096, 6144, 8192]
 PREFILL = [512, 1024, 2048, 3072, 4096, 6144, 8192]

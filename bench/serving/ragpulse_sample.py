@@ -1,15 +1,12 @@
-"""How representative are the nested probe samples (first n rows of the shuffled RAGPulse trace, bench/ragpulse.py)
+"""How representative are the nested probe samples (first n rows of the shuffled RAGPulse trace, bench/serving/ragpulse.py)
 of the whole trace (plain shuffle vs the stratified order that is used)? Prints mean / p50 / p90 / p99 of input and output lengths and the share of requests with retrieved
 passages, for the whole trace and for the n of each grid rate (serve2a.grid_n, --per 300, 600 s).
-  python3 bench/ragpulse_sample.py > results/ragpulse_sample_<date>.txt
+  python3 bench/serving/ragpulse_sample.py > results/ragpulse_sample_<date>.txt
 """
 import statistics as st
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import ragpulse  # noqa: E402
-from serve2a import grid_n, grid_rate  # noqa: E402
+from bench.serving import ragpulse  # noqa: E402
+from bench.serving.serve2a import grid_n, grid_rate  # noqa: E402
 
 
 def q(xs, p):

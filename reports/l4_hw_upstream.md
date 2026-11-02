@@ -4,7 +4,7 @@ Sổ nội bộ. Số của ta và số/khẳng định của người khác (is
 
 ## 1. Số đo của ta
 
-Nguồn: `results/gpu_clock_summary_2026-10-30.txt` (sinh bằng `bench/gpu_clock_summary.py` từ 230 file `logs/gpu/*.csv`,
+Nguồn: `results/gpu_clock_summary_2026-10-30.txt` (sinh bằng `bench/profiling/gpu_clock_summary.py` từ 230 file `logs/gpu/*.csv`,
 chỉ lấy mẫu có util ≥ 50 %). Log GPU ghi giờ UTC.
 
 | Chế độ | Số file (≥ 200 mẫu) | SM trung vị (min / trung vị / max theo file) | Công suất trung vị | Nhiệt độ max |

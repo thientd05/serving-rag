@@ -7,9 +7,9 @@ Prompt of trace row i, as the authors' replay (example/single_online_instance/pr
     all 34 987 rows), each hash id -> a fixed random token sequence of its token_length; ids are unique across the five
     files, so one id is the same tokens in every request (prefix sharing and passage reuse are kept);
   - TEXT "english" (default since 2026-10-31, user): the hash id's tokens are a slice of a real English token stream
-    (Wikipedia paragraphs of the MuSiQue / 2WikiMQA stores, bench/build_english_stream.py) at an offset fixed by the
+    (Wikipedia paragraphs of the MuSiQue / 2WikiMQA stores, bench/serving/build_english_stream.py) at an offset fixed by the
     hash id; joined, the prompt is real English without meaning. Reason: on random token ids decode ran ~24 % faster
-    than on real text (bench/text_ab.py, reports/workload_mix.md).
+    than on real text (bench/serving/text_ab.py, reports/workload_mix.md).
     TEXT "random" (the authors' way, used until then): token ids uniform in [0, VOCAB) like their
     random.randint(0, vocab_size - 1) over vocab.json (Qwen2/3 BPE: 151 643 regular tokens), numpy generator seeded by
     the hash id (theirs: unseeded `random`);
@@ -32,7 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 DIR = ROOT / "data/raw/ragpulse"
 FILES = ["1_sys_prompt.jsonl", "2_passages.jsonl", "3_history.jsonl", "4_user_input.jsonl", "5_web_search.jsonl"]
 KEYS = ["sys_prompt", "passages_ids", "history", "web_search", "user_input"]

@@ -1,21 +1,19 @@
 """Quality drop and answer flips of configs vs full b1 on the 5 000-question set, calibrated by full-vs-full noise
 (user 2026-11-01; reports/greedy.md). Noise = the three full runs pre-registered in reports/quality_accept.md §3i
-(bench/r15_table.py FULLS: b1, b4-shuf1, b8-shuf2). Same estimator as bench/r15_table.py:
+(bench/quality/r15_table.py FULLS: b1, b4-shuf1, b8-shuf2). Same estimator as bench/quality/r15_table.py:
   m_full  = mean one-sided 95 % upper bound of the drop over the 3 full pairs;  worst = upper95 - m_full
   flips   = questions whose judge verdict differs from full b1 (lost + gained), as "flips" in Dutta et al.,
             "Accuracy is Not All You Need", NeurIPS 2024 (arXiv 2407.09141); flip noise = mean over the 3 full pairs
-Only the given tags + FULLS are intersected (bench/r15_table.py main() would also take partial runs such as g1).
+Only the given tags + FULLS are intersected (bench/quality/r15_table.py main() would also take partial runs such as g1).
 
-  .venv/bin/python bench/noise_calib.py <tag> [<tag> ...]
+  .venv/bin/python bench/quality/noise_calib.py <tag> [<tag> ...]
 """
 import sys
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from analyze import judge_verdicts  # noqa: E402
-from r15_table import FULLS, correct_matrix, drop_bounds, load  # noqa: E402
+from bench.analysis.analyze import judge_verdicts  # noqa: E402
+from bench.quality.r15_table import FULLS, correct_matrix, drop_bounds, load  # noqa: E402
 
 
 def flips(a, b):

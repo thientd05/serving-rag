@@ -1,4 +1,4 @@
-"""TurboQuant backend whose CUDA Triton decode uses tqgqa's GQA-grouped stage 1 (registered by tqgqa/plugin.py
+"""TurboQuant backend whose CUDA Triton decode uses tqgqa's GQA-grouped stage 1 (registered by src/tqgqa/plugin.py
 register(); see its docstring). Module-level classes: vLLM resolves backends by module + __qualname__.
 
 Also carries the prefill fast-path guard of vLLM PR #46461 (open, not merged as of 2026-11-02), whatever TQGQA is:
@@ -22,7 +22,7 @@ PREC = os.environ.get("TQGQA", "fp16")
 assert PREC in ("fp16", "tf32", "ieee", "vllm"), PREC
 GUARD_ON = os.environ.get("TQGQA_GUARD", "1") != "0"
 GUARD = [0]   # prefill steps (x layers) the guard sent (or, with TQGQA_GUARD=0, would have sent) to the per-request path
-# bench/quality.py and bench/serve2a.py end with os._exit (no atexit): also log when the count reaches a power of two
+# bench/quality/quality.py and bench/serving/serve2a.py end with os._exit (no atexit): also log when the count reaches a power of two
 
 
 def _report():

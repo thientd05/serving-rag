@@ -8,7 +8,7 @@ code 3; infra/job.sh does not retry code 3 and infra/watch_events.sh reports the
       the log. NOT "Failed to batched allocate": LMCache logs it on every allocation attempt in a full store right
       before it evicts (LMC v1/memory_management.py:1540-1550 -> tensor_memory_allocator.py:155-160 returns None ->
       local_cpu_backend.py:795-840 evicts and retries; 149 566 such lines in logs/ of phase 1). It is counted only.
-  I5  after warm-up, measured chunk hit rate >= 0.8 x the LRU simulation (bench/sim_store.py) at the same store size
+  I5  after warm-up, measured chunk hit rate >= 0.8 x the LRU simulation (bench/analysis/sim_store.py) at the same store size
 
   python3 bench/guard.py logscan logs/<job>.log [--from-line N]     # I4 over a log (also run by bench/run_2a.sh)
 """
@@ -83,9 +83,8 @@ def check_f1_window(tag, rows, full_rows, win=100, tol=0.15):
 
 
 def sim_hit(ds, store_gib, lo, hi, workload="extended"):
-    """bench/sim_store.py chunk hit rate (per-segment lookup) for requests [lo, hi)."""
-    sys.path.insert(0, str(ROOT / "bench"))
-    import sim_store
+    """bench/analysis/sim_store.py chunk hit rate (per-segment lookup) for requests [lo, hi)."""
+    from bench.analysis import sim_store
     reqs = [json.loads(l)["chunk_ids"] for l in open(ROOT / "data/workload" / ds / f"{workload}.jsonl")]
     cap = int(store_gib * 1024 / sim_store.MIB_PER_CHUNK)
     return sim_store.simulate(reqs, cap, lo, hi)[0]

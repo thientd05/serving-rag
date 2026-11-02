@@ -1,16 +1,14 @@
 """Per tag and dataset (paper6 sets): judge net loss vs full_sep-sA as % of questions with a bootstrap 95% CI
 (5000 resamples, seed 0), and the share of answers identical to full_sep's after normalization. Partial-hit rows
 are excluded as in analyze.methods(). Noise floor reference: tag "full" (no separator) vs full_sep-sA.
-  python3 bench/sig_table.py <tag> [<tag>...]                      (2026-10-17)
+  python3 bench/quality/sig_table.py <tag> [<tag>...]                      (2026-10-17)
 APE tuning/held-out split (first 50 musique requests tune bench/ape_select.py):
-  python3 bench/sig_table.py --ape"""
+  python3 bench/quality/sig_table.py --ape"""
 import random
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from analyze import rows, judge_verdicts, _judge_key, boot_ci  # noqa: E402
-from metrics import normalize_answer, parse_generation  # noqa: E402
+from bench.analysis.analyze import rows, judge_verdicts, _judge_key, boot_ci  # noqa: E402
+from bench.metrics import normalize_answer, parse_generation  # noqa: E402
 
 V = judge_verdicts()
 by = {}

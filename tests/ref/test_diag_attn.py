@@ -1,4 +1,4 @@
-"""ref/diag_attn.py on a tiny random Qwen3 (QK-norm) and Qwen2 (no QK-norm): sanity of the attention metrics."""
+"""src/ref/diag_attn.py on a tiny random Qwen3 (QK-norm) and Qwen2 (no QK-norm): sanity of the attention metrics."""
 import pytest
 import torch
 
@@ -49,7 +49,7 @@ def test_diag_attn_metrics(arch):
 
 @pytest.mark.parametrize("arch", ["qwen2", "qwen3"])
 def test_diag_sink_variants(arch):
-    """ref/diag_sink.py: old KV behind a prefix keeps chunk 0 exact; r = 1 matches full whatever the prefix."""
+    """src/ref/diag_sink.py: old KV behind a prefix keeps chunk 0 exact; r = 1 matches full whatever the prefix."""
     from transformers import Qwen2Config, Qwen2ForCausalLM, Qwen3Config, Qwen3ForCausalLM
     from ref.cacheblend import build_old_kv
     from ref.diag_sink import old_kv, run_one as sink_run
@@ -78,7 +78,7 @@ def test_diag_sink_variants(arch):
 
 @pytest.mark.parametrize("arch", ["qwen2", "qwen3"])
 def test_diag_mask_variants(arch):
-    """ref/diag_mask.py: r = 1 matches full under both masks; at r < 1 the two masks differ."""
+    """src/ref/diag_mask.py: r = 1 matches full under both masks; at r < 1 the two masks differ."""
     from transformers import Qwen2Config, Qwen2ForCausalLM, Qwen3Config, Qwen3ForCausalLM
     from ref.diag_mask import run_one as mask_run
     torch.manual_seed(0)

@@ -59,7 +59,7 @@ Nguồn: CacheBlend, arXiv 2405.16444, EuroSys'25. Phương pháp đã trượt 
     **2.30×** cả model), 4-bit 134 B (3.82×, **3.09×**), K3V4 118 B (4.34×, **3.39×**), 3-bit 102 B (5.02×, **3.76×**).
     Khớp pool đo được: 4-bit 3.1×, K8V4 2.3× (`reports/tune_full.md` §6). Docstring vLLM ghi K3V4 "~3.5×" (< 4-bit 3.8×)
     là không khớp code của chính nó.
-  - **cbe + TurboQuant** (kiểm 2026-10-31 trên GPU laptop với backend thật, `cbe/test_tq.py` 16 test): layer TQ vLLM
+  - **cbe + TurboQuant** (kiểm 2026-10-31 trên GPU laptop với backend thật, `tests/cbe/test_tq.py` 16 test): layer TQ vLLM
     giao cho connector là uint8 logic [NB, NH, BS, slot] (vật lý LBNHC), backend dùng view transpose(1, 2)
     (`turboquant_attn.py:521-522`); 4 layer biên vẫn BF16 cùng một nhóm KV, block size nâng lên 32
     (`platforms/interface.py:711-819`, log thật `logs/r1a/tq_3bit.log`), trước khi connector được dựng

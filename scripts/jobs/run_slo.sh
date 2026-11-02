@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Maximum throughput under an SLO (user decision 2026-10-23): binary search of the Poisson rate until the TTFT / TPOT
-# tail crosses the SLO (bench/serve2a.py --slo; MLPerf Inference LLM Q&A limits), cbe r = 0.16 vs full on the SAME host,
+# tail crosses the SLO (bench/serving/serve2a.py --slo; MLPerf Inference LLM Q&A limits), cbe r = 0.16 vs full on the SAME host,
 # long requests first (Musique extended top-12, context p50 5469 tokens), then the top-6 sets (CacheBlend §7.1 Fig. 14)
-# and Fig. 15c. Supersedes bench/run_fig14_cbe.sh (its finished steps resume from the Ledger). Priority order under
-# the budget cap of credit_guard. Same step machinery as bench/run_cbe_cal.sh.
-#   python3 infra/remote.py --tries 1 run slo -- bash bench/run_slo.sh
+# and Fig. 15c. Supersedes scripts/jobs/run_fig14_cbe.sh (its finished steps resume from the Ledger). Priority order under
+# the budget cap of credit_guard. Same step machinery as scripts/jobs/run_cbe_cal.sh.
+#   python3 infra/remote.py --tries 1 run slo -- bash scripts/jobs/run_slo.sh
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 bash infra/setup_remote.sh || exit 1
 PY=/root/venv/bin/python
 export VLLM_ENABLE_V1_MULTIPROCESSING=0 PATH=/root/venv/bin:$PATH
@@ -27,20 +27,20 @@ step() {  # name, command...
   touch jobs/slo_$name.ok
   log "STEP OK $name"
 }
-S="$PY bench/serve2a.py"
+S="$PY bench/serving/serve2a.py"
 # SLO: MLPerf Inference datacenter LLM Q&A, Conversational: TTFT 2000 ms / TPOT 200 ms at the 99th percentile
 # (github.com/mlcommons/inference_policies inference_rules.adoc §4.1.1, §3); binary search of the max Poisson rate,
 # probes of 500 requests on disjoint windows after 1000 warm-up (10 probes fit the 6000 requests)
 SLO="--slo 2.0,0.2 --slo-q 0.99 --per 500 --search 0.5,10,0.1 --start 1000"
 T12="--workload extended_top12"
-# store CPU 44 GiB + disk 157 GiB, exclusive (cbe/store.py; 4 GiB of the CPU LRU tail written ahead): 197 GiB of
-# chunks, ~ the 200 GiB of the earlier runs. The CPU tier is pinned at its exact size (cbe/store.py pinned_empty:
+# store CPU 44 GiB + disk 157 GiB, exclusive (src/cbe/store.py; 4 GiB of the CPU LRU tail written ahead): 197 GiB of
+# chunks, ~ the 200 GiB of the earlier runs. The CPU tier is pinned at its exact size (src/cbe/store.py pinned_empty:
 # PyTorch's pinned allocator had rounded 36 and 47 GiB up to 64 GiB, OOM in this host's 67.7 GiB cgroup, 2026-10-23),
 # so 44 GiB leaves ~22 GB of the cgroup for the process and the page cache; this host has ~164 GiB free disk.
-# Disk copy kept on read (cbe/connector.py disk_move False): sim chunk hit top-6 84-90 %, top-12 ~81-82 %
+# Disk copy kept on read (src/cbe/connector.py disk_move False): sim chunk hit top-6 84-90 %, top-12 ~81-82 %
 CBE="env CBE_CPU_GB=44 CBE_DISK_GB=157 CBE_DISK_DIR=/root/cbe_kv"
 fresh() { rm -rf /root/cbe_kv; "$@"; }   # every serving run starts from an empty store (paper: skip the first 1K)
-T="$PY bench/quality.py --exp ttft_cal"
+T="$PY bench/quality/quality.py --exp ttft_cal"
 # 1. long requests: Musique top-12 (context p50 5469 tokens), cbe r = 0.16 (no skip) then full
 # -v2: after the fixes of 2026-10-23 (warm-up SamplingParams no longer shared: real TTFT; disk copy kept on read;
 # 2 reader threads); the 8 rows of the first try (tag without -v2) are not comparable

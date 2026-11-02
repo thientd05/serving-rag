@@ -1,6 +1,6 @@
 """Prompt segmentation for chunk-wise KV reuse (CacheBlend §3, non-prefix reuse).
 
-A RAG prompt is   head SEP chunk_1 SEP chunk_2 ... SEP query   (bench/quality.py builds it so). Every segment between
+A RAG prompt is   head SEP chunk_1 SEP chunk_2 ... SEP query   (bench/quality/quality.py builds it so). Every segment between
 separators is cached on its own, keyed by the hash of its tokens only (not of what precedes it), so a chunk is found
 wherever it appears. The last segment (the query) is never looked up nor stored: CacheBlend always computes it
 (CB xformers.py:212-213); caching it would serve a stale query KV on MultiNews, whose query text repeats.
@@ -47,7 +47,7 @@ def key_of(tokens):
 
 def split(tokens, sep):
     """(context segments, context end). The context ends at the last separator. A prompt without separator is one
-    segment and all context: that is how bench/quality.py stores a chunk (it sends the chunk alone, at positions
+    segment and all context: that is how bench/quality/quality.py stores a chunk (it sends the chunk alone, at positions
     0..n-1); such a prompt is only stored, never loaded (vLLM must compute at least one token itself)."""
     s = find_seps(tokens, sep)
     if not s:

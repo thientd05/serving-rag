@@ -8,15 +8,13 @@ verdict at acceptance thresholds T in {1, 2, 5} % (user, 2026-10-23: rule = one-
                information only
   verdict    = upper95 <= T; upper95 is also shown for bootstrap seeds 0-4 (stability of borderline calls)
 Unjudged answers make the script stop (judge first: python3 -c "import analyze; analyze.judge_todo('<exp>')").
-  python3 bench/kvq_verdict.py [--exp quality_kvq]                                  (2026-10-23)
+  python3 bench/quality/kvq_verdict.py [--exp quality_kvq]                                  (2026-10-23)
 """
 import argparse
 import random
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from analyze import rows, judge_verdicts, _judge_key  # noqa: E402
+from bench.analysis.analyze import rows, judge_verdicts, _judge_key  # noqa: E402
 
 DS = ("musique_paper6", "wikimqa_paper6")
 REF = "full_sep-sA"
@@ -66,7 +64,7 @@ def main():
     new, old = load(a.exp), load("quality")
     ref = new[REF]
     nz = rel(pairs(ref, old[REF]))
-    print(f"# python3 bench/kvq_verdict.py --exp {a.exp}  (judge = results/judge/out, rubric v2)")
+    print(f"# python3 bench/quality/kvq_verdict.py --exp {a.exp}  (judge = results/judge/out, rubric v2)")
     print(f"reference {REF} ({a.exp}): n={nz['n']} acc={100*nz['acc_ref']:.1f}%")
     print(f"noise: old {REF} (results/quality) acc={100*nz['acc']:.1f}%  rel diff={100*nz['d']:+.1f}% "
           f"[{100*nz['lo']:+.1f},{100*nz['hi']:+.1f}] lost/gained {nz['lost']}/{nz['gained']} (information only)")

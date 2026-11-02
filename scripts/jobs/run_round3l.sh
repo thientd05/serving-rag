@@ -6,9 +6,9 @@
 #   gqas    TQ 4-bit + TQGQA, batch 4, shuffle 1, budget 8192          -> the tuned config's kernel
 #   a8ns    1.1 (TQ + W4A8), batch 4, NO shuffle, budget 8192          -> is the shuffle needed?
 #   fulla8s full + W4A8 (no TQ), batch 4, shuffle 1, budget 8192       -> is TQ needed?
-#   python3 infra/remote.py --id <id> --tries 2 run r3l -- bash bench/run_round3l.sh
+#   python3 infra/remote.py --id <id> --tries 2 run r3l -- bash scripts/jobs/run_round3l.sh
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 bash infra/setup_remote.sh || exit 1
 PY=/root/venv/bin/python
 export VLLM_ENABLE_V1_MULTIPROCESSING=0 PATH=/root/venv/bin:$PATH
@@ -23,7 +23,7 @@ step() {
   if [ "$rc" -ne 0 ]; then log "STEP FAILED $name rc=$rc (skipped)"; return 0; fi
   touch jobs/r3l_$name.ok; log "STEP OK $name"
 }
-Q="$PY bench/quality.py --system full_sep --ds musique_r15 wikimqa_r15 --exp quality_r3k --limit 500 --batch 4"
+Q="$PY bench/quality/quality.py --system full_sep --ds musique_r15 wikimqa_r15 --exp quality_r3k --limit 500 --batch 4"
 step tqs     $Q --kv-dtype turboquant_4bit_nc --shuffle 1
 step gqas    env TQGQA=fp16 $Q --kv-dtype turboquant_4bit_nc --shuffle 1
 step a8ns    $Q --kv-dtype turboquant_4bit_nc --marlin-input fp8

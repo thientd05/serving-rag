@@ -66,8 +66,7 @@ LLM_DEFAULTS = dict(model=MODEL_DIR, tokenizer=TOKENIZER, max_model_len=16384, g
 
 def make_llm(**kw):
     from vllm import LLM
-    if os.environ.get("TQGQA"):  # round 3: GQA-grouped TurboQuant decode, vLLM backend registry (tqgqa/plugin.py)
-        sys.path.insert(0, str(ROOT))
+    if os.environ.get("TQGQA"):  # round 3: GQA-grouped TurboQuant decode, vLLM backend registry (src/tqgqa/plugin.py)
         import tqgqa.plugin
         tqgqa.plugin.register()
         print(f"[tqgqa] TURBOQUANT backend overridden (TQGQA={os.environ['TQGQA']})", flush=True)

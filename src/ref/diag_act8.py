@@ -5,7 +5,7 @@ through its exponent. Laptop test on Qwen3-0.6B (fp16): fake-quantize the input 
 per token, as Marlin W4A8 quantizes activations (marlin_utils.py:741 per_token_quant_int8; FP8 per-token QuantFP8),
 weights untouched, and compare greedy answers / first-token KL with the unquantized model. Also records per-token
 outlier stats (max|x| / median|x|) of the Linear inputs.
-  python3 ref/diag_act8.py --n 20 [--model Qwen/Qwen3-8B --exp diag_act8_8b]                                                           (2026-10-23)
+  python3 src/ref/diag_act8.py --n 20 [--model Qwen/Qwen3-8B --exp diag_act8_8b]                                                           (2026-10-23)
 """
 import argparse
 import json
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import torch
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra"))
 from ckpt import Ledger  # noqa: E402
 

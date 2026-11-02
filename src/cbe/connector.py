@@ -7,14 +7,14 @@ In-process only (VLLM_ENABLE_V1_MULTIPROCESSING=0): the scheduler-side and worke
 the model through module globals; that is how every 2a run was made (LMCache needed a ZMQ lookup server instead).
 
 Step flow
-  scheduler  get_num_new_matched_tokens: split the prompt (cbe/segments.py), pin the stored segments, report
+  scheduler  get_num_new_matched_tokens: split the prompt (src/cbe/segments.py), pin the stored segments, report
              L = end of the last stored context segment as loadable, synchronously (load_kv_async False), so vLLM
              sets has_sync_kv_loads and calls start_load_kv before the forward (vllm/v1/worker/gpu/kv_connector.py
              :74, scheduler.py:1293-1295). vLLM computes the tokens after L itself.
              build_connector_meta: per loading request its tokens [0, L) and their slots; per request whose prefill
              ends in this step the context segments to store and their slots.
   worker     start_load_kv: plan (hits / missed segments / gaps), Loader + blend_rows -> blended KV of [0, L) in the
-             paged cache (cbe/blend.py). wait_for_save (after the forward): device -> host copies of the segments to
+             paged cache (src/cbe/blend.py). wait_for_save (after the forward): device -> host copies of the segments to
              store on a side stream, committed to the store when done; request_finished keeps the blocks of a request
              whose copy is still running until get_finished reports it (the base class contract).
 No per-layer hook (wait_for_layer_load / save_kv_layer) is used, so no PIECEWISE CUDA graph requirement (base.py
@@ -42,17 +42,17 @@ from cbe.tq import TQLayer, block_table_of
 # chunks are still stored). LMCache has this knob unused (blend_min_tokens, LMC v1/config.py:157, default 256; TODO at
 # compute/blend/blender.py:46). 1500 = where blend and full cost the same on the phase-2a path, same requests served
 # alone: blend is slower in 96-100% of requests loading < 1000 tokens and faster in 66-76% of those loading >= 2000
-# (bench/skip_threshold.py -> results/skip_threshold_2026-10-22.txt). Re-derive it from cbe's own numbers (its fixed
+# (bench/analysis/skip_threshold.py -> results/skip_threshold_2026-10-22.txt). Re-derive it from cbe's own numbers (its fixed
 # blend cost is not measured yet): T ~ fixed blend cost / ((1 - r) x full prefill cost per token).
 DEFAULTS = dict(r=0.16, check_layer=1, sep=None, min_load_tokens=1500, cpu_gb=16.0, disk_gb=0.0, disk_dir="/root/cbe_kv",
                 read_threads=2, disk_move=False, rows_cap=8192, batch_tokens=32768, overlap=True)
-# read_threads 2: with the per-thread entry groups of cbe/store.py flush_reads, 2 threads x 8 layers per read were the
-# best on the laptop (cbe/bench_disk.py, 2026-10-23; 8 threads were slower than 1: GIL). The old 16 was harmless only
-# while one job read a whole step. disk_move False: a chunk read back from disk keeps its file (cbe/store.py
+# read_threads 2: with the per-thread entry groups of src/cbe/store.py flush_reads, 2 threads x 8 layers per read were the
+# best on the laptop (src/cbe/bench_disk.py, 2026-10-23; 8 threads were slower than 1: GIL). The old 16 was harmless only
+# while one job read a whole step. disk_move False: a chunk read back from disk keeps its file (src/cbe/store.py
 # move_on_read): ~118 vs ~350 MB written per top-12 request (sim), since reads at ~0.2-0.5 GB/s under the move
 # policy's writes were 90 % of the blend window on vast 57270164 (2026-10-23, 8 requests: a hypothesis, not measured
 # without the writes)
-STATS, LOOKUP, STORED = {}, {}, {}   # per request numbers for the drivers (bench/serve2a.py fields of phase 2a)
+STATS, LOOKUP, STORED = {}, {}, {}   # per request numbers for the drivers (bench/serving/serve2a.py fields of phase 2a)
 SHARED = {"store": None, "store_busy": {}, "delayed": set()}
 
 
@@ -122,7 +122,7 @@ class CBEConnector(KVConnectorBase_V1):
         super().__init__(vllm_config=vllm_config, role=role, kv_cache_config=kv_cache_config)
         cfg = dict(DEFAULTS)
         cfg.update(self._kv_transfer_config.kv_connector_extra_config or {})
-        assert cfg["sep"], "kv_connector_extra_config['sep']: separator token ids (bench/quality.py SEP_STR)"
+        assert cfg["sep"], "kv_connector_extra_config['sep']: separator token ids (bench/quality/quality.py SEP_STR)"
         self.cfg, self.sep = cfg, list(cfg["sep"])
         # slots are block * block_size + offset of the request's single block table: one KV cache group expected. With
         # TurboQuant the boundary layers stay in the model dtype but share the block pool (one group, block size raised

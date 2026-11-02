@@ -2,13 +2,11 @@
 TPOT deadline (reports/slo_sources.md §2). Words = whitespace split; tokens = tokenizer without special tokens.
 All gold answers of each dataset are counted (not only the first). Laptop, CPU only.
 
-  python bench/tok_per_word.py
+  python bench/serving/tok_per_word.py
 """
 import json
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from infra.ckpt import Ledger  # noqa: E402
 
 MODEL = "Qwen/Qwen3-30B-A3B-Instruct-2507"
