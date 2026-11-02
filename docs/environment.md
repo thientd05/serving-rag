@@ -6,6 +6,13 @@ Chuyển từ CLAUDE.md ngày 2026-10-23.
 
 - GTX 1650 Mobile 4 GB (sm_75).
 - Dùng để viết code, chạy test reference trên model thu nhỏ, biên dịch `-arch=sm_89`. Không dùng để đo hiệu năng.
+- Thông số đo 2026-11-02 (`cudaGetDeviceProperties`): 14 SM, L2 1 MB, smem 64 KB/SM, bus 128 bit, băng thông đỉnh lý
+  thuyết 192 GB/s. Driver 580.178.04, nvcc 12.0, ncu 2022.4.1.
+- **ncu trên laptop (2026-11-02):** chạy không root thì `ERR_NVGPUCTRPERM` (`RmProfilingAdminOnly: 1` trong
+  `/proc/driver/nvidia/params`). Máy của ta nên mở được bằng `sudo ncu ...`, hoặc lâu dài bằng
+  `options nvidia NVreg_RestrictProfilingToAdminUsers=0` trong `/etc/modprobe.d/` rồi khởi động lại (NVIDIA:
+  https://developer.nvidia.com/nvidia-development-tools-solutions-err-nvgpuctrperm-nsightcompute). Chưa thử, vì cần mật
+  khẩu sudo. Số đo sm_75 không thay được số đo L4 sm_89.
 - Môi trường Python:
   - `.venv`: phân tích và vẽ hình (matplotlib, pillow, cài 2026-10-23).
   - `.venv-vllm`: vLLM 0.31.0 để đọc source. Không chạy được trên laptop vì thiếu `libcudart.so.13`.
