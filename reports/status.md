@@ -602,3 +602,4 @@
 - 2026-11-02 09:54 — Người dùng: dồn mọi thay đổi cấu trúc kernel (gộp kernel nhỏ, split, vòng lặp chính) sang giai đoạn ncu; sau r3h hết việc trên vast. Ghi decisions.md, round3.md §12.
 - 2026-11-02 09:58 — Người dùng: hủy máy sau r3h không cần hỏi. Dừng pull_only r3h, bật infra/finish_and_destroy.sh 58622084 r3h (pid 2318153, log logs/finish_r3h.log). Tìm máy L4 có quyền host (ncu).
 - 2026-11-02 10:00 — Khảo sát máy L4 có quyền host (ncu): vast không có L4 VM; ứng viên TensorDock (KVM, ~/bin/bash.23–0.34, chưa đối chiếu), GCP spot ~/bin/bash.28 / on-demand /bin/bash.707 (cần quota), AWS /bin/bash.805. Ghi docs/environment.md.
+- 2026-11-02 10:03 — r3h chunk: TQ 4-bit b1 mnbt 2048 F1 0.4617 vs 0.4564 (không tụt) ⇒ bác bỏ giả thuyết chia khúc prefill. Chờ bdec (decode B>1). Ghi round3.md §8c.

@@ -375,3 +375,15 @@ trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính 
   occupancy / stall) trước khi viết lại.
 - Số split theo batch (§11a đính chính) và refine cờ liên tục: sau khi chốt kernel (`docs/decisions.md` "Thứ tự cuối vòng 3").
 
+
+### 8c. Kiểm nguyên nhân (job r3h, từ 09:47; 500 MuSiQue + 500 2Wiki đầu, batch 1 trừ khi ghi khác)
+
+| Biến thể | F1 (1 000 câu) | So với TQ 4-bit b1 không chia khúc (vòng 1, 0.4564) | Trùng từng chữ |
+|---|---|---|---|
+| full b1 (vòng 1, mốc) | 0.4615 | — | — |
+| **chunk**: TQ 4-bit, max_num_batched_tokens 2048 (mọi prompt bị chia khúc), decode B = 1 | **0.4617** | **−1.17 % [−3.99, 1.47]: không tụt** | 76.8 % |
+
+- **Giả thuyết (a) "chia khúc prefill làm TQ mất chất lượng" BỊ BÁC BỎ** (F1). Giả thuyết ở `reports/greedy.md` §2d (khúc sau
+  đọc KV đã lượng tử) hoặc sai, hoặc không gây hại đo được. Nguồn: ledger `results/quality_r15/` tag
+  `full_sep-sA-kvturboquant_4bit_nc-mnbt2048`.
+- Còn lại: (b) decode nhiều request cùng lúc (B > 1) — bước `bdec` (batch 4, token budget 16384, không chia khúc).
