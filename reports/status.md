@@ -600,3 +600,4 @@
 - 2026-11-02 09:49 — r3g ALL DONE 09:45; pmode interactivity n=125 vs 127 (hòa, không giữ). r3h chạy từ 09:47 (pull_only_job 2311199, Monitor).
 - 2026-11-02 09:51 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3h bước chunk: 138/1 000. Lớp canh + Monitor sống. Credit $3.18.
 - 2026-11-02 09:54 — Người dùng: dồn mọi thay đổi cấu trúc kernel (gộp kernel nhỏ, split, vòng lặp chính) sang giai đoạn ncu; sau r3h hết việc trên vast. Ghi decisions.md, round3.md §12.
+- 2026-11-02 09:58 — Người dùng: hủy máy sau r3h không cần hỏi. Dừng pull_only r3h, bật infra/finish_and_destroy.sh 58622084 r3h (pid 2318153, log logs/finish_r3h.log). Tìm máy L4 có quyền host (ncu).
