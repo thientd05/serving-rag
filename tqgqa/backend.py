@@ -5,7 +5,8 @@ Also carries the prefill fast-path guard of vLLM PR #46461 (open, not merged as 
 TurboQuantAttentionImpl._prefill_attention runs flash-attn over the current step's K/V only when max_query_len ==
 max_seq_len (turboquant_attn.py:740, v0.31.0, same on main), a test on the maxima; a continuation chunk sharing the
 step with a fresh prompt at least as long then drops its cached prefix (reports/round3.md §8e).
-  TQGQA=vllm   keep vLLM's decode kernel, only the guard (to test the guard alone)
+  TQGQA=vllm        keep vLLM's decode kernel, only the guard (to test the guard alone)
+  TQGQA_GUARD=0     no guard = vLLM's behaviour (same-job A/B of the guard's throughput cost)
 """
 import atexit
 import dataclasses
@@ -19,8 +20,10 @@ from tqgqa import plugin
 
 PREC = os.environ.get("TQGQA", "fp16")
 assert PREC in ("fp16", "tf32", "ieee", "vllm"), PREC
-GUARD = [0]   # prefill steps (x layers) the guard sent to the per-request path
-atexit.register(lambda: print(f"[tqgqa] prefill fast-path guard fired {GUARD[0]} times (steps x layers)", flush=True))
+GUARD_ON = os.environ.get("TQGQA_GUARD", "1") != "0"
+GUARD = [0]   # prefill steps (x layers) the guard sent (or, with TQGQA_GUARD=0, would have sent) to the per-request path
+atexit.register(lambda: print(f"[tqgqa] prefill fast-path guard {'on' if GUARD_ON else 'OFF'}: continuation under the "
+                              f"fast-path test {GUARD[0]} times (steps x layers)", flush=True))
 
 
 def has_continuation(m):
@@ -38,7 +41,8 @@ class TQGQAAttentionImpl(TurboQuantAttentionImpl):
         m = attn_metadata
         if m.max_query_len == m.max_seq_len and has_continuation(m):
             GUARD[0] += 1
-            m = dataclasses.replace(m, max_query_len=0)   # fails :740, so the per-request loop (:793-904) runs
+            if GUARD_ON:
+                m = dataclasses.replace(m, max_query_len=0)   # fails :740, so the per-request loop (:793-904) runs
         return super()._prefill_attention(query, key, value, kv_cache, m, Pi, centroids, PiT, layer)
 
     def _decode_attention(self, query, kv_cache, attn_metadata, Pi, centroids, PiT=None, layer=None):

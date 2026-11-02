@@ -60,3 +60,10 @@ def test_no_cpu_copies_falls_back_to_device_tensors(seen):
     m.query_start_loc_cpu = m.seq_lens_cpu = None
     run(m)
     assert seen[-1].max_query_len == 0
+
+
+def test_guard_off_counts_but_keeps_vllm_behaviour(seen, monkeypatch):
+    monkeypatch.setattr(backend, "GUARD_ON", False)
+    before = backend.GUARD[0]
+    run(meta([808, 3000], [3000, 3000]))
+    assert seen[-1].max_query_len == 3000 and backend.GUARD[0] == before + 1
