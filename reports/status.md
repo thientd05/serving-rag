@@ -611,3 +611,4 @@
 - 2026-11-02 10:31 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3h chunkg 797/1 000; kế r3i. pull_only r3h + credit_guard + Monitor sống. Credit $3.05.
 - 2026-11-02 10:38 — r3h ALL DONE 10:33; chunkg (TQ+TQGQA b1 mnbt 2048) F1 0.4559 vs TQ b1 0.4564 (không tụt). r3i chạy từ 10:37 (pull_only 2346631, Monitor).
 - 2026-11-02 10:52 — [báo thức] Chỉ phiên này làm việc. r3i mix: TQ b4 mnbt 2048 (trộn) F1 0.4621 vs 0.4564 (không tụt) ⇒ bác bỏ (d); còn W4A8×batch (bdeca8). Credit $2.99.
+- 2026-11-02 11:11 — r3i mixg: TQ+TQGQA b4 mnbt 2048 F1 0.4609 (không tụt; = mix kernel vLLM). Còn bdeca8.
