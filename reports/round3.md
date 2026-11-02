@@ -383,6 +383,7 @@ trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính 
 | full b1 (vòng 1, mốc) | 0.4615 | — | — |
 | **chunk**: TQ 4-bit, max_num_batched_tokens 2048 (mọi prompt bị chia khúc), decode B = 1 | **0.4617** | **−1.17 % [−3.99, 1.47]: không tụt** | 76.8 % |
 | **bdec**: TQ 4-bit, batch 4, max_num_batched_tokens 16384 (4 prompt prefill chung một bước, rồi decode B = 4, không trộn) | **0.4550** | **0.30 % [−1.28, 1.88]: không tụt** | 83.4 % |
+| **chunkg**: TQ 4-bit + TQGQA (cấu hình đang tối ưu), batch 1, max_num_batched_tokens 2048 | **0.4559** | **0.12 % [−2.65, 2.82]: không tụt**; so với chunk (cùng chia khúc, kernel vLLM): 1.27 % [−1.08, 3.58] | 78.6 % (82.2 % so với chunk) |
 | chunkf: full, max_num_batched_tokens 2048 (đối chứng) | 0.4580 | so với full b1 (0.4615): 0.76 % [−1.33, 2.88], không tụt | 89.3 % |
 
 - **Giả thuyết (a) "chia khúc prefill làm TQ mất chất lượng" BỊ BÁC BỎ** (F1). Giả thuyết ở `reports/greedy.md` §2d (khúc sau
