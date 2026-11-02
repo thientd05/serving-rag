@@ -622,3 +622,4 @@
 - 2026-11-02 12:10 — r3k TÁI HIỆN: 1.1 b4 xáo 1 budget 8192: 100/1 000 câu hỏng, F1 tụt 12.39 % [8.72, 16.02]. Viết r3l (TQ một mình / TQGQA / không xáo / không TQ). Ghi round3.md §8d.
 - 2026-11-02 12:12 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3l vừa chạy (tqs). pull_only r3l (2410180) + credit_guard + Monitor sống. Credit $2.74.
 - 2026-11-02 12:14 — Phiên serving-rag-d7 gần đầy context: viết prompt bàn giao docs/prompt_2026-11-02_r3l.md (+ handoff §00); tắt báo thức cron 3921a2a0 + Monitor r3l. Lớp nền giữ: credit_guard (1350336), pull_only_job r3l (2410180). r3l đang chạy. Credit $2.74.
+- 2026-11-02 12:17 — Phiên serving-rag-fc tiếp quản (theo docs/prompt_2026-11-02_r3l.md). Kiểm một phiên: 11 phiên khác idle (d7 idle). r3l đang chạy (tqs). credit_guard (1350336) + pull_only r3l (2410180) sống. Monitor + báo thức 20 phút mới.
