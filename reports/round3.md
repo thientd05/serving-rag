@@ -367,3 +367,11 @@ mình; độ đúng so với #1 không khác đo được, +0.04 % [−1.15, 1.2
 trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính thức). Chất lượng 5 000 câu của "#1 + TQGQA" chưa đo (đã có
 #1 không TQGQA ở vòng 1).
 
+## 12. Việc còn lại của vòng 3, dồn sang giai đoạn ncu (người dùng 2026-11-02 ~09:57, `docs/decisions.md`)
+
+- Gộp kernel nhỏ quanh attention (*ước tính* từ §4, B 16): xoay `q @ Pi^T` (cuBLAS sgemm ~0.65 ms/bước), stage 2 (~0.7 ms),
+  copy DtoD (~0.5 ms, chưa rõ nguồn) ⇒ tổng ~2 ms / ~52 ms ≈ 4 %.
+- Vòng lặp chính của `_tq_decode_stage1_gqa`: kẹt ở 64–84 GB/s (§11a); cần biết giới hạn thật (băng thông / độ trễ gather /
+  occupancy / stall) trước khi viết lại.
+- Số split theo batch (§11a đính chính) và refine cờ liên tục: sau khi chốt kernel (`docs/decisions.md` "Thứ tự cuối vòng 3").
+
