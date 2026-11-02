@@ -97,6 +97,20 @@ https://developer.nvidia.com/nvidia-development-tools-solutions-err-nvgpuctrperm
 
 Credit vast không dùng được ở nền tảng khác.
 
+### TensorDock: cách dùng (đọc tài liệu chính thức 2026-11-02, chưa thuê lần nào)
+
+- Nạp tiền qua Stripe, số dư trừ dần theo mức dùng (https://docs.tensordock.com/llms-full.txt). Trang CPU ghi "start with
+  $5" và nói có KYC (https://tensordock.com/cloud-cpus). API tạo máy đòi số dư ≥ $1, ổ đĩa ≥ 100 GB, bắt buộc SSH key
+  (https://dashboard.tensordock.com/api/docs/instance-creation). Tính theo giây hay theo giờ, máy dừng có tính tiền
+  đĩa không: tài liệu không nói.
+- Chọn location có nhãn "Core Compute": có IP riêng, không cần port forward. Location khác phải forward một cổng tới 22.
+  User mặc định `user`. Key thêm ở tab Secrets (type "SSH Key"). Image `ubuntu2404`, driver NVIDIA đã cài và bị khóa
+  phiên bản; tài liệu không nói CUDA toolkit có sẵn hay không.
+- Giá GPU (`price_per_hr`) tách riêng với vCPU/RAM/đĩa. `GET /api/v2/locations` không có token thì trả danh sách rỗng
+  ⇒ phải có tài khoản mới biết hiện có L4 hay không. Giá L4 ~$0.23–0.34/h chỉ là số của trang tổng hợp.
+- **ncu chạy được hay không: giả thuyết** (VM KVM có driver riêng, `user` có sudo). Tài liệu không nói gì về bộ đếm hiệu
+  năng. Kiểm bằng `sudo ncu --section SpeedOfLight` trên một kernel vector-add ngay sau khi máy lên; fail thì xóa máy.
+
 ### Kiểm định uy tín (2026-11-02 ~10:15; người dùng ưu tiên ổn định, chắc chắn chạy được, tránh nạp dư)
 
 - **TensorDock** — rẻ nhưng **rủi ro**: marketplace, không cam kết uptime (https://deploybase.ai/articles/tensordock-vs-runpod);
