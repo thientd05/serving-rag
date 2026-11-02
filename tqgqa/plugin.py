@@ -78,4 +78,7 @@ def register():
     classes live in tqgqa/backend.py at module level: vLLM resolves backends by module + __qualname__
     (vllm/v1/attention/backend.py:97, v0.31.0), so they cannot be built inside a function."""
     from vllm.v1.attention.backends.registry import AttentionBackendEnum, register_backend
-    register_backend(AttentionBackendEnum.TURBOQUANT, "tqgqa.backend.TQGQAAttentionBackend")
+    # TQGQA_MODULE=tqgqa.backend_r3g: the pre-guard code of r3f/r3g, verbatim (bench/run_round3o.sh)
+    module = os.environ.get("TQGQA_MODULE", "tqgqa.backend")
+    assert module in ("tqgqa.backend", "tqgqa.backend_r3g"), module
+    register_backend(AttentionBackendEnum.TURBOQUANT, f"{module}.TQGQAAttentionBackend")
