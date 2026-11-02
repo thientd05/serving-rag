@@ -87,7 +87,7 @@ def main():
     ap.add_argument("--fake-scope", choices=["dense", "moe"], default="dense",
                     help="dense: attention qkv_proj and o_proj inputs; moe: the FusedMoE input (w13 side only)")
     ap.add_argument("--shuffle", type=int, help="process the questions in a random order (seed), so batches (--batch) "
-                    "group different requests: full's run-to-run variation (noise of reports/quality_accept.md §1b); "
+                    "group different requests: full's run-to-run variation (noise of 682f7f0:reports/quality_accept.md §1b); "
                     "tag -shuf<seed>")
     ap.add_argument("--topk", type=int, help="MoE experts per token via hf_overrides num_experts_per_tok "
                     "(qwen3_moe.py:207 reads config.num_experts_per_tok; model default 8); tag suffix -topk<N>")

@@ -67,8 +67,7 @@ ol.refs li { margin-bottom: .3rem; }
 
 <h1>Tăng thông lượng phục vụ RAG cho Qwen3-30B-A3B trên một GPU L4</h1>
 <div class="meta">Báo cáo tạm thời · cập nhật 2026-11-02 · Các mục gắn nhãn <span class="soon">sắp có</span> hoặc
-<span class="soon">đang đo</span> chưa có số. Bản cũ (vòng lọc trên 350 câu, CacheBlend) được lưu ở
-<code>archive/2026-11-01_r350/</code>.</div>
+<span class="soon">đang đo</span> chưa có số.</div>
 
 <div class="abstract">
 <p><b>Tóm tắt.</b> Bài toán là phục vụ hỏi đáp có truy xuất (RAG) với prompt dài vài nghìn token cho mô hình
@@ -89,7 +88,7 @@ TurboQuant 3-bit tụt <b>3.46 %</b> [2.30, 4.61], lật gấp 2.1 lần nhiễu
 Nhánh phụ TurboQuant 4-bit + W4A8 FP8 (#1.1) cũng không tụt đo được (−0.74 % [−1.92, 0.41]) nhưng lật gấp 2.1 lần
 nhiễu; thêm top-k 7 (#1.2) thì tụt <b>3.37 %</b> [1.98, 4.75], lật gấp 3.1 lần nhiễu. Thêm CacheBlend r 0.8 vào #6 (#7) đo được tụt 34.34 %, nhưng kiểm tra cho thấy đây là <b>lỗi cài đặt</b> của phần
 ghép CacheBlend với TurboQuant (tính lại toàn bộ token vẫn lệch xa #6, còn CacheBlend r 0.8 trên KV BF16 thì không tụt),
-nên số #7 không dùng; #8–#10 <span class="soon">dừng, chờ sửa</span>.</li>
+nên số #7 không dùng; #7–#10 <span class="soon">tạm hoãn</span>.</li>
 <li><b>Vòng 2, tune cấu hình #1.1</b> (TurboQuant 4-bit + W4A8 FP8, chọn vì không tụt chất lượng đo được) bằng đúng
 quy trình vòng 0, cùng máy. Không cờ nào trong 35 giá trị thử cải thiện được; điểm gãy nằm giữa <b>0.229 req/s</b> (đạt)
 và 0.25 req/s (trượt), <b>thấp hơn full 5 bậc lưới (≈ −35 %)</b>. Nguyên nhân: mỗi bước decode dài thêm ~7.8 ms cho mỗi
@@ -98,8 +97,13 @@ request (full: ~3.2 ms), nên ở 16 request bước decode chạm hạn 150 ms/
 điểm cắm chính thức của vLLM. Kết quả đầu: kernel attention decode TurboQuant của vLLM trên L4 chỉ dùng ~7 % băng thông
 bộ nhớ. Thay nó bằng một bản gom nhóm theo KV head (cắm vào vLLM qua cơ chế đăng ký backend) làm bước decode nhanh gấp
 đôi. Sau khi chỉnh lại <code>max_num_seqs</code> (32), #1.1 đạt <b>0.545 req/s dưới SLO, gấp 2.4× vòng 2 và hơn full
-~54 %</b>. F1 trên 5 000 câu bằng full; điểm giám khảo chưa chấm.</li>
+~54 %</b>. F1 trên 5 000 câu bằng full; điểm giám khảo chưa chấm. Giai đoạn cần profiler ncu (máy có quyền
+host) <span class="soon">tạm hoãn</span>: chưa thuê được máy.</li>
 </ol>
+<p><b>Mở rộng (mục 7).</b> Trước bốn vòng, chúng tôi thử dùng CacheBlend (tái dùng KV không theo tiền tố) và tìm cách
+giữ chất lượng của nó trên Qwen3-30B-A3B. Không thành: ở r = 0.16 nhanh hơn 1.6× nhưng mất 0.04–0.07 F1; mọi cách sửa
+trong phạm vi paper và code chỉ lấy lại ~0.02. Cùng harness, mô hình Mistral-7B mà paper dùng thì giữ được chất lượng;
+nguyên nhân phần còn lại là tính chất của Qwen3.</p>
 </div>
 
 <h3>Mục lục</h3>
@@ -110,6 +114,7 @@ bộ nhớ. Thay nó bằng một bản gom nhóm theo KV head (cắm vào vLLM 
 <li><a href="#vong1">Vòng 1: dãy cấu hình có tổn hao</a></li>
 <li><a href="#vong2">Vòng 2: tune cấu hình thắng</a></li>
 <li><a href="#vong3">Vòng 3: kernel CUDA riêng</a></li>
+<li><a href="#mo-rong">Mở rộng: CacheBlend trên Qwen3</a></li>
 <li><a href="#han-che">Hạn chế</a></li>
 <li><a href="#refs">Tài liệu tham khảo</a></li>
 </ol>
@@ -470,7 +475,36 @@ chỉnh cờ lần cuối. Bậc 0.595 req/s của cấu hình cuối nằm ở 
 0.545 req/s.</p>
 
 <!-- ============================================================ -->
-<h2 id="han-che">7. Hạn chế</h2>
+<h2 id="mo-rong">7. Mở rộng: CacheBlend trên Qwen3-30B-A3B</h2>
+<p>CacheBlend [1] tính KV của từng đoạn ngữ cảnh riêng rồi ghép lại, chỉ tính lại r % token có độ lệch KV lớn nhất ở một
+lớp kiểm tra. Paper báo chất lượng giảm ≤ 0.02 và TTFT nhanh hơn 2.2–3.3× trên Mistral-7B, Yi-34B và Llama-70B [1, §7].
+Chúng tôi đo trên Qwen3-30B-A3B W4A16, bộ 350 câu theo đúng paper (MuSiQue 150, 2WikiMQA 200, 6 đoạn mỗi câu), so ghép
+cặp với full recompute trên cùng chuỗi token, khoảng tin cậy bootstrap 95 %.</p>
+<table>
+<tr><th>r</th><th>Δ F1 MuSiQue</th><th>Δ F1 2Wiki</th><th>Giám khảo: mất ròng (% câu)</th><th>TTFT p50 (full 0.52 s)</th></tr>
+<tr><td>0 (tái dùng toàn bộ)</td><td>−0.070 [−0.125, −0.014]</td><td>−0.074 [−0.125, −0.022]</td><td>+8.7 / +9.0</td><td>0.35 / 0.31 s</td></tr>
+<tr><td>0.16</td><td>−0.067 [−0.119, −0.017]</td><td>−0.040 [−0.085, +0.003]</td><td>+7.3 / +3.0</td><td><b>0.32 s (1.6×)</b></td></tr>
+<tr><td>0.5</td><td>−0.050 [−0.102, +0.001]</td><td>−0.031 [−0.069, +0.005]</td><td>+4.0 / +2.5</td><td>0.49 / 0.47 s</td></tr>
+<tr><td>0.8</td><td>+0.011 [−0.029, +0.049]</td><td>+0.000 [−0.034, +0.030]</td><td>−0.7 / −0.5</td><td>0.66 s (chậm hơn full)</td></tr>
+</table>
+<p class="muted">Hai dòng r = 0.3 / 0.5 của sổ gốc đo trên máy khác full (TTFT chỉ mang tính xu hướng); bảng đầy đủ và
+máy đo: <code>reports/cacheblend.md</code> phần A §1.</p>
+<p><b>Đã thử để cứu chất lượng</b>, đều trong phạm vi tri thức của paper và code: đo độ lệch trên V thay vì K, đổi lớp
+kiểm tra, ép tính lại token khoảng trống, tính đoạn sau tiền tố chỉ dẫn, và các phương pháp chọn token khác (ProphetKV
+[14], EPIC, gradual filtering, APE, khử sink). Chỉ sửa mask nhân quả cho đúng giúp được (+0.02 F1 gộp hai bộ); MuSiQue vẫn
+mất −0.039 ở r = 0.5. Không phương pháp nào hơn HKVD có ý nghĩa ở cùng r.</p>
+<p><b>Vì sao.</b> Cùng harness, cùng r = 0.16, Mistral-7B-Instruct-v0.2 (mô hình của paper) giữ chất lượng
+(−0.009 / +0.016 F1) và nhanh hơn full 2.6×; Qwen3-4B dense cũng mất (−0.060 / −0.063). Chẩn đoán trên mô hình nhỏ: cùng
+nhiễu 30 % trên K, Qwen3 lệch đầu ra gấp ~5 lần Qwen2.5 (KL 15.2 so với 3.05), attention lớp cuối sắc hơn. Qwen3 có
+chuẩn hóa QK (RMSNorm trên q/k), còn Mistral và Llama thì không; đây là nghi phạm nhưng chưa tách được khỏi các khác biệt
+khác (giả thuyết). Một nghiên cứu độc lập cũng thấy CacheBlend tụt 7–18 % trên Llama3.1-8B, Qwen3-8B và Mistral-7B-v0.3
+ở r = 15 % [15]. Kết luận: kết quả tốt của CacheBlend trong paper không chuyển được sang Qwen3; trong dãy vòng 1,
+CacheBlend là các cấu hình #7–#10 (tạm hoãn).</p>
+<p class="muted">Các phép đo này dùng LMCache 0.5.6 kèm bản vá của chúng tôi (đã gỡ khỏi repo; mã ở commit
+<code>682f7f0</code>). Chi tiết chẩn đoán: <code>reports/cacheblend.md</code> phần B; khảo sát mô hình thay thế: phần C.</p>
+
+<!-- ============================================================ -->
+<h2 id="han-che">8. Hạn chế</h2>
 <ul>
 <li><b>Giám khảo lượt đầu.</b> Mọi số chất lượng là lượt chấm đầu; chưa chấm lại mù bằng ba hội đồng các câu quyết định
 mất/được. Giám khảo LLM chưa được đối chiếu với người chấm trên bộ này.</li>
@@ -493,7 +527,7 @@ backend.</li>
 </ul>
 
 <!-- ============================================================ -->
-<h2 id="refs">8. Tài liệu tham khảo</h2>
+<h2 id="refs">9. Tài liệu tham khảo</h2>
 <ol class="refs">
 <li>J. Yao et al. CacheBlend: Fast Large Language Model Serving for RAG with Cached Knowledge Fusion. EuroSys 2025. arXiv:2405.16444.</li>
 <li>Z. Wang et al. RAGPulse: A Real-World RAG Workload Capturing Authentic Temporal Reuse Patterns for Efficient Serving. Findings of EMNLP 2026; arXiv:2511.12979. Dữ liệu: github.com/flashserve/RAGPulse @ 7da286b.</li>
@@ -508,6 +542,8 @@ backend.</li>
 <li>TurboQuant KV cache, <code>kv_cache_dtype = turboquant_*</code>, vLLM 0.31.0 (<code>vllm/config/cache.py</code>, <code>v1/attention/backends/turboquant_attn.py</code>, <code>turboquant/config.py</code>).</li>
 <li>vLLM PR #24722: Marlin W4A8 (INT8/FP8) cho dense và MoE; <code>VLLM_MARLIN_INPUT_DTYPE</code>, vLLM 0.31.0 <code>model_executor/layers/quantization/utils/marlin_utils.py</code>.</li>
 <li>X. Lu et al. Not All Experts are Equal: Efficient Expert Pruning and Skipping for Mixture-of-Experts Large Language Models. ACL 2024. arXiv:2402.14800.</li>
+<li>ProphetKV. arXiv:2602.02579 (v3).</li>
+<li>An experimental study of KV cache reuse strategies in chunk-level caching systems. arXiv:2603.20218.</li>
 </ol>
 
 </main>

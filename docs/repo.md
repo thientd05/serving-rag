@@ -13,8 +13,8 @@ src/             phần mở rộng vLLM của ta (gói Python, cắm qua điể
   cbe/             engine CacheBlend cắm vào vLLM (KV connector); từ 2026-10-31 chạy được với KV TurboQuant (src/cbe/tq.py)
   tqgqa/           vòng 3: stage 1 decode TurboQuant gom nhóm GQA, cắm bằng register_backend (plugin.py, backend.py;
                    backend_r3g.py = bản nguyên văn trước lớp chặn, không sửa); bench_decode.py, e2e_check.py: đo / kiểm e2e
-  ref/             reference CacheBlend PyTorch trên Qwen3-MoE thu nhỏ (P0); diag*.py: chẩn đoán; diag_act8.py: giả lập
-                   INT8/FP8 activation
+  ref/             reference CacheBlend PyTorch trên Qwen3-MoE thu nhỏ; diag*.py: chẩn đoán của phần mở rộng
+                   (reports/cacheblend.md)
 bench/           harness đo (gói Python)
   common.py        dựng engine, nạp dữ liệu, log xung/công suất GPU (make_llm bật tqgqa khi có TQGQA)
   metrics.py       chỉ số chất lượng CacheBlend §7.1; guard.py: bất biến dừng-để-sửa (exit 3)
@@ -28,27 +28,32 @@ bench/           harness đo (gói Python)
   quality/         chất lượng (batch 1) + giám khảo
     quality.py       chất lượng + TTFT từng request (--system full|full_sep|prefix|cbe, --kv-dtype, --marlin-input, --topk)
     data.py, data_r15.py   dựng bộ câu hỏi (CacheBlend §7.1; bộ 5 000 câu)
-    judge_batch_build.py   lô chấm giám khảo (chỉ câu trả lời chưa có điểm); rejudge_build.py: chấm lại mù
+    judge_batch_build.py   lô chấm giám khảo (chỉ câu trả lời chưa có điểm)
     r15_table.py, greedy_drop.py, noise_calib.py   tụt so với full, m_full + độ lật nhiễu, hiệu chỉnh cấu hình
-    accept_table.py, kvq_verdict.py, quality_rel.py, sig_table.py, xref_check.py   bảng của bộ 350 câu (cũ)
+    sig_table.py     bảng mất ròng theo giám khảo của phần mở rộng (bộ 350 câu)
+    accept_table.py  ước lượng bootstrap cũ, chỉ còn làm tham chiếu cho tests/bench/test_r15_table.py
     r3_broken.py, r3_sched_sim.py   vòng 3: đếm câu trả lời hỏng; dự đoán câu dính lỗi đường nhanh prefill
   analysis/        phân tích offline (không GPU)
     make_figures.py  hình của report.html (tự thêm cấu hình mới đo + chấm đủ); CHÚ Ý: xóa hình cũ ngay khi nạp
     analyze.py       rows, judge_verdicts, judge_todo, flips (thư viện chung của các bảng)
-    diag_a_*.py, decode_dominance.py, sim_store.py, sim_cbe_store.py, skip_threshold.py, apc_sim.py
-  profiling/       đo nút thắt: profile_decode.py, sched_breakdown.py, nsys_*.py, decode_curve.py, p1_layers.py,
-                   gpu_clock_summary.py (tóm tắt logs/gpu/*.csv: xung SM, nhiệt, công suất, throttle)
+    sim_store.py     mô phỏng LRU kho chunk (guard I5 của cbe khi phục vụ)
+  profiling/       đo nút thắt: profile_decode.py (nsys, vòng 3), sched_breakdown.py (log scheduler của serve2a)
 tests/           pytest, cùng cấu trúc: tests/bench, tests/cbe, tests/tqgqa, tests/ref
 scripts/jobs/    job vast (run_*.sh), mỗi file một lần chạy; gọi bằng infra/remote.py run <tên> -- bash scripts/jobs/run_X.sh
 infra/           công cụ máy (script thường, không phải gói; import nhau bằng sys.path tới infra/)
   rent.py          thuê/hủy máy vast; remote.py: push/run/pull/watch/status job (job.sh, autoresume.sh)
   ckpt.py          ghi kết quả append + fsync, resume theo key
   setup_remote.sh  dựng máy idempotent (venv, vLLM ghim, `pip install -e .`, model, nsys, probe PCIe)
-  finish_and_destroy.sh, fallback_destroy.sh, credit_guard.py, requeue_bid.sh, wait_rent_run.sh, chain_*.sh
-archive/         bản cũ 350 câu (2026-11-01_r350/), chỉ để tra cứu, không push. Nguyên mẫu LMCache (lmcache_proto/) đã
-                 xóa 2026-11-02: `git show 682f7f0:archive/lmcache_proto/<file>`
+  finish_and_destroy.sh, fallback_destroy.sh, credit_guard.py, requeue_bid.sh, wait_rent_run.sh, chain_next.sh
+data/            không có trong git: quality/ (bộ 5 000 câu + bộ 350 câu của phần mở rộng), raw/ (RAGPulse + chữ
+                 tiếng Anh), workload/ (MuSiQue/2Wiki extended: bước sanity của serve2a đọc 16 câu đầu; dựng lại:
+                 `python -m bench.serving.workload base` rồi `extended --similar 'data/workload/similar_{ds}.jsonl'`,
+                 similar_{ds} do bench/serving/gen_similar.py ghi từ ledger results/similar: cần nạp model trên L4;
+                 offline thì lấy hàng cuối của mỗi khóa `<ds>-<qid>` theo thứ tự queries.jsonl, như cuối file đó.
+                 Dựng lại 2026-11-02 sau khi xóa nhầm: chunks.jsonl trùng sha256 ghi trong
+                 data/raw/ragpulse_text/meta.json, câu hỏi trùng ledger, F1 sanity đã ghi trong tune_full3 khớp)
 results/         số đo thô kèm metadata máy (append, resume được); results/judge/: giám khảo
-reports/         phân tích; status.md = nhật ký theo giờ; cbe_mapping.md = sổ nguồn gốc số liệu (nội bộ)
+reports/         phân tích theo vòng; cacheblend.md = phần mở rộng; status.md = nhật ký theo giờ
 figures/         hình PNG/PDF của report.html
 ```
 
@@ -68,7 +73,8 @@ figures/         hình PNG/PDF của report.html
 
 ## Bảng đổi tên 2026-11-02
 
-Đường dẫn cũ vẫn còn trong `results/*` (trường `argv` của dòng `_meta`), `archive/`, và các commit trước 2026-11-02.
+Đường dẫn cũ vẫn còn trong `results/*` (trường `argv` của dòng `_meta`) và các commit trước 2026-11-02. Một số file
+trong bảng đã xóa sau đó cùng ngày (`docs/decisions.md` mục cuối).
 Xem lịch sử một file: `git log --follow <đường dẫn mới>`.
 
 | Cũ | Mới |
@@ -81,3 +87,6 @@ Xem lịch sử một file: `git log --follow <đường dẫn mới>`.
 | `bench/{quality,data,data_r15,accept_table,r15_table,greedy_drop,noise_calib,judge_batch_build,rejudge_build,kvq_verdict,quality_rel,sig_table,xref_check,r3_broken,r3_sched_sim}.py` | `bench/quality/` |
 | `bench/{analyze,analyze_cal,make_figures,diag_a_report,diag_a_altslo,decode_dominance,sim_store,sim_cbe_store,skip_threshold,apc_sim}.py` | `bench/analysis/` |
 | `bench/{profile_decode,sched_breakdown,nsys_ranges,nsys_sync,nsys_win,p1_layers,decode_curve,disk_bench,gpu_clock_summary}.py` | `bench/profiling/` |
+
+Đã xóa 2026-11-02 (sau khi sắp xếp): `archive/` (nguyên mẫu LMCache, bản 350 câu) và mọi thứ không còn dùng
+(`docs/decisions.md` mục cuối); đọc lại bằng `git show 682f7f0:<đường dẫn>`.

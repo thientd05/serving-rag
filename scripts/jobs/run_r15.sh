@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Round 1.5 (reports/quality_accept.md §3i, pre-registered 2026-10-30): every config that passed or was inconclusive
+# Round 1.5 (682f7f0:reports/quality_accept.md §3i, pre-registered 2026-10-30): every config that passed or was inconclusive
 # at 350 questions (§3h), re-measured on musique_r15 + wikimqa_r15 (bench/quality/data_r15.py, 5 000 questions), together
 # with 3 full runs (noise m_full), ONE machine, ONE job. Verdicts: bench/quality/r15_table.py.
 #   full x3 + 15 configs. Part B (the 8 CacheBlend configs on LMCache, R15_PARTS=AB) was removed with LMCache on

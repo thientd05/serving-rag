@@ -3,7 +3,7 @@
   upper95 = one-sided 95% upper bound of the relative judge-accuracy drop (acc_full - acc_sys) / acc_full, pooled over
             MuSiQue 150 + 2Wiki 200 (*_paper6), paired bootstrap 5000 resamples; median over seeds 0-4
   noise   = upper95 of full vs full (full itself fluctuates); two measurements:
-            N1 = full_sep-sA rerun on machine 94602 (results/quality_kvq, 2026-10-23) vs full_sep-sA (results/quality,
+            N1 = full_sep-sA rerun on machine 94602 (682f7f0:results/quality_kvq, 2026-10-23) vs full_sep-sA (results/quality,
                  2026-10-16, another host): the same config run twice
             N2 = full without separator vs full_sep-sA (results/quality): a harmless prompt change
 Each method is compared with the full run of its own experiment (CacheBlend: results/quality; KV quant: quality_kvq;
@@ -87,7 +87,7 @@ def stats(ps):
 def full_runs(old, kvq, r1a, r1b):
     """Every full_sep run on all 350 questions on the noise machine (Czechia 109442, quality_noise; 151023 was
     unavailable, user 2026-10-23, changed before any noise result): batch / order variants
-    (reports/quality_accept.md §1b). The references of other machines are not used."""
+    (682f7f0:reports/quality_accept.md §1b). The references of other machines are not used."""
     # same machine only (user, 2026-10-23): cross-machine pairs are not full's run-to-run noise
     runs = {}
     noise = load("quality_noise")
@@ -132,13 +132,13 @@ def main():
     print("\nthresholds: " + "  ".join(f"{c}={100*e:.1f}%" for c, e in cols))
     print(f"\n{'method':38s} {'n':>4s} {'drop':>7s} {'lost/gained':>11s} {'upper95':>8s}  " + " ".join(f"{c:>7s}" for c, _ in cols))
     for group, ref, items in (("CacheBlend (ref full_sep-sA, results/quality)", old[REF], [(n, old[t]) for n, t in CB]),
-                              ("KV quantization (ref full_sep-sA, results/quality_kvq)", kvq[REF],
+                              ("KV quantization (ref full_sep-sA, 682f7f0:results/quality_kvq)", kvq[REF],
                                [(n, kvq[t]) for n, t in KVQ]),
-                              ("Round 1 batch A (ref full_sep-sA, results/quality_r1a)", r1a.get(REF, {}),
+                              ("Round 1 batch A (ref full_sep-sA, 682f7f0:results/quality_r1a)", r1a.get(REF, {}),
                                [(n, r1a[t]) for n, t in R1A if t in r1a]),
-                              ("Round 1 batch B, combinations (ref full_sep-sA, results/quality_r1b)", r1b.get(REF, {}),
+                              ("Round 1 batch B, combinations (ref full_sep-sA, 682f7f0:results/quality_r1b)", r1b.get(REF, {}),
                                [(n, r1b[t]) for n, t in R1B if t in r1b]),
-                              ("Round 1 re-measure, same machine (ref full_sep-sA, results/quality_r1c)", r1c.get(REF, {}),
+                              ("Round 1 re-measure, same machine (ref full_sep-sA, 682f7f0:results/quality_r1c)", r1c.get(REF, {}),
                                [(n, r1c[t]) for n, t in R1C if t in r1c])):
         if not ref:
             continue

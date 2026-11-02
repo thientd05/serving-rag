@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Minimal Gemma 4 test (reports/model_survey.md §2, ~1 h L4 approved 2026-10-17): full recompute only, no CacheBlend.
+# Minimal Gemma 4 test (reports/cacheblend.md (phần C) §2, ~1 h L4 approved 2026-10-17): full recompute only, no CacheBlend.
 # Same prompts / requests / commands as the Qwen3-30B-A3B full_sep baseline (vast 56083610), so F1 and the LLM judge
 # pair per request. Qwen is not re-run: full-recompute TTFT differed by ~2% between two L4 hosts on the same 60
 # requests (median ratio 1.02, p10-p90 1.01-1.03: dev 56083610 vs pcie 56133769), far below the 20% gate.

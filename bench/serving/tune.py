@@ -69,7 +69,7 @@ def stages(cfg, preempt):
     ]
     # only when the incumbent's search saw preemptions (docs/decisions.md: gpu_memory_utilization only on preemption);
     # largest first (user 2026-10-31): the run is KV-bound, so if both 0.95 and 0.98 beat 0.92, trying 0.98 first means
-    # one knee search, and 0.95 then only loses one cheap challenge (0.98 starts and serves: reports/diag_a.md §2.1)
+    # one knee search, and 0.95 then only loses one cheap challenge (0.98 starts and serves: 682f7f0:reports/diag_a.md §2.1)
     out.append(("gpu_memory_utilization",
                 [eng(gpu_memory_utilization=v) for v in (0.98, 0.95, None)] if preempt else []))
     return [(f, c) for f, c in out if f not in SKIP]

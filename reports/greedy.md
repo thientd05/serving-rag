@@ -1,7 +1,7 @@
 # Cách làm từ trên xuống: chất lượng cấu hình super và các bước bớt dần (sổ kết quả)
 
 Quyết định và luật: `docs/decisions.md` (Hướng dự án, người dùng 2026-10-31). Bộ câu hỏi: 5 000 câu
-(`data/quality/{musique,wikimqa}_r15.jsonl`, `reports/quality_accept.md` §3i). Chấm: giám khảo theo §3i (chấm, chấm lại
+(`data/quality/{musique,wikimqa}_r15.jsonl`, `682f7f0:reports/quality_accept.md` §3i). Chấm: giám khảo theo §3i (chấm, chấm lại
 mù 3 hội đồng, luật nhất quán), F1 kèm theo. Ngưỡng: người dùng tự xem, chưa có sẵn.
 
 ## 1. Lần chạy (máy 58530306, Hong Kong, L4, $0.177/h)
@@ -116,7 +116,7 @@ câu trả lời chưa có điểm, 12 lô `g7_00..11` (khớp k, thứ tự, v 
 - **Dấu hiệu lỗi (memory baseline-sanity):** trên cùng 2 177 câu đã có của r 0.16 (job g1, 2026-10-31), F1: full 0.4037,
   #6 0.3714, **r 0.16 0.2287, r 0.8 0.2637**. Tính lại 80 % token mà gần như kém bằng tính lại 16 %, trong khi CacheBlend
   (Yao et al., EuroSys 2025, §7) báo ~15 % tính lại đã gần như không mất, và chính ta đo CacheBlend r 0.8 **không TQ** trên
-  350 câu tụt ~2.4 % (`reports/quality_accept.md` §0/§3). Câu trả lời vẫn mạch lạc (không rác; rỗng 82 so với 127 của #6)
+  350 câu tụt ~2.4 % (`682f7f0:reports/quality_accept.md` §0/§3). Câu trả lời vẫn mạch lạc (không rác; rỗng 82 so với 127 của #6)
   nhưng sai kiểu lẫn ngữ cảnh. Dùng lại KV có thật: lmc_hit_tokens trung vị 2 853 / 2 925 token prompt.
 - *Giả thuyết* (chưa kiểm): đường cbe + TurboQuant (`src/cbe/tq.py`, viết 2026-10-31, chỉ kiểm bằng unit test so byte, chưa
   kiểm chất lượng) làm hỏng KV dùng lại, vd. K bị lượng tử hai lần sau khi dời RoPE (§1), hoặc sai ở nghịch đảo Hadamard /

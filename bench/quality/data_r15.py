@@ -1,4 +1,4 @@
-"""Round-1.5 quality sets (reports/quality_accept.md §3i, 2026-10-30): ~5 000 questions in the format of the *_paper6
+"""Round-1.5 quality sets (682f7f0:reports/quality_accept.md §3i, 2026-10-30): ~5 000 questions in the format of the *_paper6
 sets (bench/quality/data.py qa_paper6), from the same splits.
 
   .venv/bin/python -m bench.quality.data_r15     # -> data/quality/{musique_r15,wikimqa_r15}.jsonl + data/quality/r15_meta.json

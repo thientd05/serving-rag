@@ -10,7 +10,7 @@ Differences to bench/serve_sim.py (phase 1), PLAN.md §2a.1 M1-M4 (OUR CHOICES, 
       serves requests [warm + k*per, warm + (k+1)*per) with Poisson arrivals (exponential gaps, seed 0 + k, as
       `vllm bench serve`, vllm/benchmarks/serve.py:424), and the engine drains before the next rate starts.
       Warm-up: cbe 1000 (the paper's 1K); prefix 100 (vLLM's APC lives in the GPU KV pool, 38 480 tokens
-      = ~12 prompts of ~3.1K, results/p1_layers, so older requests are evicted anyway); full none (nothing cached).
+      = ~12 prompts of ~3.1K, 682f7f0:results/p1_layers, so older requests are evicted anyway); full none (nothing cached).
       After a crash the --warm requests right before the first unrecorded one are replayed, then timing resumes.
   M1  every row keeps the output text and its F1 (max over the gold answers, CB utils.py; similar queries carry the
       original's answers, data/workload/*/extended.jsonl).
@@ -94,13 +94,13 @@ def main():
     ap.add_argument("--apc", choices=["on", "off"], default="on", help="prefix caching for --system full")
     ap.add_argument("--engine", default="", help='extra vLLM engine args as JSON, e.g. \'{"max_num_batched_tokens": '
                     '2048}\'; each one goes into the tag (-<key><value>)')
-    # round-2 candidates (reports/quality_accept.md §3e), same flags and tags as bench/quality/quality.py
+    # round-2 candidates (682f7f0:reports/quality_accept.md §3e), same flags and tags as bench/quality/quality.py
     ap.add_argument("--kv-dtype", default="auto",
                     help="vLLM kv_cache_dtype (vllm/config/cache.py:39 in v0.31.0), e.g. turboquant_4bit_nc, "
                          "turboquant_k8v4; tag suffix -kv<dtype>")
     ap.add_argument("--marlin-input", choices=["fp8"],
                     help="W4A8: VLLM_MARLIN_INPUT_DTYPE (vllm/envs.py:1545, marlin_utils.py:720 in v0.31.0); tag "
-                         "suffix -a8<dtype>. int8 is not offered: Marlin INT8 gives garbage (reports/quality_accept.md §3b)")
+                         "suffix -a8<dtype>. int8 is not offered: Marlin INT8 gives garbage (682f7f0:reports/quality_accept.md §3b)")
     ap.add_argument("--harness", choices=["step", "async"], default="step",
                     help="step: LLMEngine in this process, needs VLLM_ENABLE_V1_MULTIPROCESSING=0 (cbe patches "
                          "it in-process); async: AsyncLLM, engine core in a child process as `vllm serve` (vllm/v1/"
@@ -410,7 +410,7 @@ def sanity(llm, tok, n=16):
     """RAGPulse text is random, so a configuration that breaks the model (wrong kernel, garbage output) would still
     be timed: before timing, answer the first n MuSiQue extended questions (real text, max_tokens 32, greedy) and stop
     with GUARD S1 (exit 3) if the mean F1 is below 0.1 (full BF16 scored 0.41 on these questions, 11 of the 16
-    in results/diag_a/20261030T172734-df65578a0f9d-3355.jsonl; garbage output scores ~0)."""
+    in 682f7f0:results/diag_a/20261030T172734-df65578a0f9d-3355.jsonl; garbage output scores ~0)."""
     from vllm import SamplingParams
     rq = requests("musique")[:n]
     pr = build_prompts(tok, "musique")[:n]

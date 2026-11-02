@@ -42,12 +42,12 @@ from cbe.tq import TQLayer, block_table_of
 # chunks are still stored). LMCache has this knob unused (blend_min_tokens, LMC v1/config.py:157, default 256; TODO at
 # compute/blend/blender.py:46). 1500 = where blend and full cost the same on the phase-2a path, same requests served
 # alone: blend is slower in 96-100% of requests loading < 1000 tokens and faster in 66-76% of those loading >= 2000
-# (bench/analysis/skip_threshold.py -> results/skip_threshold_2026-10-22.txt). Re-derive it from cbe's own numbers (its fixed
+# (682f7f0:bench/analysis/skip_threshold.py -> 682f7f0:results/skip_threshold_2026-10-22.txt). Re-derive it from cbe's own numbers (its fixed
 # blend cost is not measured yet): T ~ fixed blend cost / ((1 - r) x full prefill cost per token).
 DEFAULTS = dict(r=0.16, check_layer=1, sep=None, min_load_tokens=1500, cpu_gb=16.0, disk_gb=0.0, disk_dir="/root/cbe_kv",
                 read_threads=2, disk_move=False, rows_cap=8192, batch_tokens=32768, overlap=True)
 # read_threads 2: with the per-thread entry groups of src/cbe/store.py flush_reads, 2 threads x 8 layers per read were the
-# best on the laptop (src/cbe/bench_disk.py, 2026-10-23; 8 threads were slower than 1: GIL). The old 16 was harmless only
+# best on the laptop (682f7f0:src/cbe/bench_disk.py, 2026-10-23; 8 threads were slower than 1: GIL). The old 16 was harmless only
 # while one job read a whole step. disk_move False: a chunk read back from disk keeps its file (src/cbe/store.py
 # move_on_read): ~118 vs ~350 MB written per top-12 request (sim), since reads at ~0.2-0.5 GB/s under the move
 # policy's writes were 90 % of the blend window on vast 57270164 (2026-10-23, 8 requests: a hypothesis, not measured

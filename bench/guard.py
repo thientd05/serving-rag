@@ -8,7 +8,7 @@ code 3; infra/job.sh does not retry code 3 and infra/watch_events.sh reports the
       ("Double unpin", "Mismatch in tokens", ...) and an in-process handler on the lmcache logger; removed with LMCache.
   I5  after warm-up, measured chunk hit rate >= 0.8 x the LRU simulation (bench/analysis/sim_store.py) at the same store size
 
-  python3 bench/guard.py logscan logs/<job>.log [--from-line N]     # I4 over a log (scripts/jobs/run_slo.sh)
+  python3 bench/guard.py logscan logs/<job>.log [--from-line N]     # I4 over a log (682f7f0:scripts/jobs/run_slo.sh)
 """
 import json
 import os

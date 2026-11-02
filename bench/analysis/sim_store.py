@@ -1,6 +1,6 @@
 """Offline LRU simulation of the KV store on the Fig. 14 extended workload (no GPU, no model).
 
-  python3 bench/analysis/sim_store.py > results/sim_store_2026-10-18.txt
+  python3 bench/analysis/sim_store.py > 682f7f0:results/sim_store_2026-10-18.txt
 
 Question: what chunk hit rate can the blend path reach once lookup is per segment (A14 fixed), as a function of
 store capacity, and what does today's prefix-matching lookup reach? Each request touches its 6 chunk ids in
@@ -8,7 +8,7 @@ order; a chunk is a hit if it is in the store when the request arrives; after th
 refreshed (LRU). Only chunk segments are counted (the shared instruction head and the query are not).
 
 Capacity in chunks: one 512-token chunk = 512 x 96 KiB (FP16 KV, CLAUDE.md) = 48 MiB; LMCache CPU store 8 GB holds
-~170 chunks (archive/lmcache_proto/reports/phase1_summary.md:62). Simplifications (OUR CHOICES): exact LRU over whole chunks (LMCache
+~170 chunks (682f7f0:archive/lmcache_proto/reports/phase1_summary.md:62). Simplifications (OUR CHOICES): exact LRU over whole chunks (LMCache
 evicts per layer key, v1/storage_backend/local_cpu_backend.py), no query segments in the store (they are today,
 A22), every chunk stored after its request (today it is not for middle misses / split prefills, A16/A17).
 """

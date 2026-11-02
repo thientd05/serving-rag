@@ -1,5 +1,5 @@
 """Quality drop and answer flips of configs vs full b1 on the 5 000-question set, calibrated by full-vs-full noise
-(user 2026-11-01; reports/greedy.md). Noise = the three full runs pre-registered in reports/quality_accept.md §3i
+(user 2026-11-01; reports/greedy.md). Noise = the three full runs pre-registered in 682f7f0:reports/quality_accept.md §3i
 (bench/quality/r15_table.py FULLS: b1, b4-shuf1, b8-shuf2). Same estimator as bench/quality/r15_table.py:
   m_full  = mean one-sided 95 % upper bound of the drop over the 3 full pairs;  worst = upper95 - m_full
   flips   = questions whose judge verdict differs from full b1 (lost + gained), as "flips" in Dutta et al.,

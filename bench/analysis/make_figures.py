@@ -1,7 +1,7 @@
 """Figures of report.html (rounds 0-1, plan of 2026-11-01). Every number is recomputed from results/; nothing is typed
 in by hand. Configs of the binary-search sequence (PLAN.md) that are not measured or not fully judged yet are skipped,
 so re-running after each new measurement updates every figure. Output: figures/fig*.png (200 dpi) + .pdf.
-The previous figures (350-question round) are in archive/2026-11-01_r350/.
+The previous figures (350-question round) are in 682f7f0:archive/2026-11-01_r350/.
 
   .venv/bin/python bench/analysis/make_figures.py
 """
@@ -489,7 +489,7 @@ def fig_worst():
 
 
 def fig_tree():
-    """Combination tree, top-down (user 2026-11-01 ~19:40-20:00; draft reports/combo_tree_draft.md): full -> KV quant
+    """Combination tree, top-down (user 2026-11-01 ~19:40-20:00; draft 682f7f0:reports/combo_tree_draft.md): full -> KV quant
     -> + W4A8 FP8 -> + top-k -> + CacheBlend r, one technique per generation, no copy-of-parent children (36 configs).
     Circles, outline only (user). Red = walked (configs in SEQ; #7-#10 included although still being measured), with
     config number; walk order (user): #10, #9, ..., #1, #1.1, #1.2 = steps 1-12, start at #10, end at #1.2."""

@@ -221,7 +221,7 @@ mức tụt tương đối ghép cặp, khoảng 95 % bootstrap (2 000 lần, se
   chữ, thấp hơn mức trùng giữa hai lần full chỉ khác cách gộp batch (89.9 %). ⇒ kernel fp16 **có đổi đầu ra nhiều hơn nhiễu
   gộp batch của full**. Chưa có mốc nhiễu tương ứng cho cấu hình TQ (hai lần TQ cùng kernel khác batch) nên chưa biết phần
   nào do số học fp16 của tl.dot, phần nào do TQ khuếch đại nhiễu (§5: 200 câu, đổi batch với kernel vLLM chỉ trùng 72.5 %).
-- Chỉ số chính của dự án là giám khảo LLM (mất/được, `reports/quality_accept.md`); **chưa chấm** (chấm tốn giới hạn 5 h
+- Chỉ số chính của dự án là giám khảo LLM (mất/được, `682f7f0:reports/quality_accept.md`); **chưa chấm** (chấm tốn giới hạn 5 h
   của người dùng — memory judge-batch-cost) ⇒ để người dùng quyết. Nếu cần giảm lệch: biến thể `tf32` (sai số 3.4e-3 thay
   vì ~1e-3 của fp16 nhưng toán hạng fp32, chậm hơn 30 % ở B = 16: 0.379 so với 0.291 ms/layer, §3) hoặc `ieee`.
 

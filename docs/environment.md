@@ -35,7 +35,7 @@ Chuyển từ CLAUDE.md ngày 2026-10-23.
   `inet_down_cost ≤ 0.005`; `rent.py search` in ra ước tính phí tải mỗi lần thuê.
 - **Tải model luôn dùng token HuggingFace** (người dùng 2026-10-31): token ở `~/.cache/huggingface/token` trên laptop,
   `infra/remote.py push` chép sang `/root/.cache/huggingface/token` (mode 600, qua stdin ssh). Không token: 2026-10-31
-  tải ~55 phút ở 2–3 MB/s, đêm trước cùng máy 4 phút 39 s (`logs/tune.log`, `logs/diaga.log`).
+  tải ~55 phút ở 2–3 MB/s, đêm trước cùng máy 4 phút 39 s (`logs/tune.log`; `logs/diaga.log` đã xóa 2026-11-02).
 - **Driver:** vLLM 0.31 cần CUDA 13 (driver ≥ 580). Các máy driver 550 / CUDA 12.4 (vd. Ireland 27440) không dùng được
   (kiểm 2026-10-23).
 

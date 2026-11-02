@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Top-down search (docs/decisions.md, "Hướng dự án", user 2026-10-31): start from the "super" config = the strongest
 # variant of every lossy category, measure quality on the 5 000-question set (musique_r15 + wikimqa_r15,
-# reports/quality_accept.md §3i), then replace / drop the worst offender step by step. One machine, one job.
+# 682f7f0:reports/quality_accept.md §3i), then replace / drop the worst offender step by step. One machine, one job.
 #   G_PARTS=0 : super without CacheBlend (TQ 3-bit + top-k 6 + W4A8 FP8, plain vLLM) + full batch 1
 #   G_PARTS=1 : super = the above + CacheBlend r 0.16 on cbe (smoke of 20 questions first)
 #   G_PARTS=3 : TQ 3-bit alone (binary-search step #3, PLAN.md)
@@ -38,7 +38,7 @@ case "${G_PARTS:-0}" in *0*)
 esac
 case "${G_PARTS:-0}" in *1*)
   # super: + CacheBlend r 0.16 on cbe (src/cbe/tq.py: TurboQuant paged layers; test tests/cbe/test_tq.py). CPU store 8 GB (hosts
-  # with 25 GB RAM; a question stores ~0.3 GB right before it is asked, reports/quality_accept.md §3i)
+  # with 25 GB RAM; a question stores ~0.3 GB right before it is asked, 682f7f0:reports/quality_accept.md §3i)
   S="--r 0.16 --kv-dtype turboquant_3bit_nc --topk 6 --marlin-input fp8"
   C="$PY bench/quality/quality.py --system cbe --cpu-gb 8 --exp quality_r15"
   # smoke = the first 20 questions of the same run (same ledger keys, nothing redone); broken => stop, no retry
@@ -55,7 +55,7 @@ case "${G_PARTS:-0}" in *2*)
   step tqk3v4 $Q --kv-dtype turboquant_k3v4_nc ;;
 esac
 case "${G_PARTS:-0}" in *4*)
-  # binary-search step #4: TQ 3-bit + W4A8 FP8 (flags as scripts/jobs/run_r1b.sh tq3_a8fp8)
+  # binary-search step #4: TQ 3-bit + W4A8 FP8 (flags as 682f7f0:scripts/jobs/run_r1b.sh tq3_a8fp8)
   step tq3_a8fp8 $Q --kv-dtype turboquant_3bit_nc --marlin-input fp8 ;;
 esac
 case "${G_PARTS:-0}" in *t*)
@@ -101,7 +101,7 @@ case "${G_PARTS:-0}" in *z*)
   step cbz_r08_bf16 $C --ds musique_r15 --limit 200 --r 0.8 --topk 6 --marlin-input fp8 ;;
 esac
 case "${G_PARTS:-0}" in *n*)
-  # full-vs-full noise (m_full + flip noise), the two extra full runs pre-registered in reports/quality_accept.md §3i
+  # full-vs-full noise (m_full + flip noise), the two extra full runs pre-registered in 682f7f0:reports/quality_accept.md §3i
   # and scripts/jobs/run_r15.sh (same step names and ledger tags; bench/quality/r15_table.py FULLS); b1 is from g0 on machine 139089
   step full_b4s1 $Q --batch 4 --shuffle 1
   step full_b8s2 $Q --batch 8 --shuffle 2 ;;

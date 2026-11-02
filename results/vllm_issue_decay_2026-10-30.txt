@@ -1,7 +1,0 @@
-# GitHub search API, repo vllm-project/vllm, created:2026-04-15..2026-05-31, kiểm 2026-10-30 (scripts: scratchpad decay.py/decay2.py, logic chép ở reports/l4_hw_upstream.md §6)
-# nhóm SM120 = SM120 OR "RTX PRO 6000" OR "RTX 5090" OR "DGX Spark"; Ada/L4 = SM89 OR "L4" OR "RTX 4090" OR "L40S"; H100 = "H100"
-group   issues  completed  not_planned(stale)  open   PRs  merged  median_days_to_merge
-SM120   146     50         44 (44 stale)       52     142  42      23.5
-Ada/L4  59      17         26 (27 stale)       16     70   35      19
-H100    95      40         37 (38 stale)       18     171  88      7.5
-# median days-to-close (mọi lý do): SM120 101.5, Ada/L4 122, H100 91 — khớp chu kỳ bot stale (90 + 30 ngày)

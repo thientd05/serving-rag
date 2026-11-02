@@ -29,7 +29,7 @@ Kết quả báo **hai** thông lượng tối đa (req/s, tìm nhị phân): (T
   token đầu ra lúc t < 2 s thì mốc là lúc đến + 2 s (giống D_p của Etalon với D_p = 2 s), phần dư dành cho token
   sau; t ≥ 2 s thì mốc là token đầu thực tế, không dư, hạn mỗi token tăng tuyến tính 150 → 200 ms khi t đi 2 → 10 s.
   200 ms = MLPerf Llama2-70B TPOT (§1.1) ≈ người đọc trung bình (§2.2, 198 ms). Lý do: output QA ~6 token biến một lần
-  khựng 250 ms thành request trượt dù cả câu về trước 2 s (`reports/diag_a.md` §8). Căn cứ cho việc dùng phần dư:
+  khựng 250 ms thành request trượt dù cả câu về trước 2 s (`682f7f0:reports/diag_a.md` §8). Căn cứ cho việc dùng phần dư:
   Andes §3.1 (token sớm hơn lịch không cải thiện trải nghiệm), §5 (token pacer).
 - Phương án bị loại: xét từng khoảng giữa hai token ≤ 150 ms. Wang et al. (§3.2) cho rằng cách này quá chặt.
 

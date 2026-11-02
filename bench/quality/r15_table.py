@@ -1,4 +1,4 @@
-"""Round-1.5 verdicts (reports/quality_accept.md §3i, pre-registered 2026-10-30 before any r15 measurement).
+"""Round-1.5 verdicts (682f7f0:reports/quality_accept.md §3i, pre-registered 2026-10-30 before any r15 measurement).
 
   .venv/bin/python bench/quality/r15_table.py            # results/quality_r15 + LLM-judge verdicts (results/judge/out)
 
