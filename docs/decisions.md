@@ -10,13 +10,19 @@ Mỗi mục ghi quyết định, ngày chốt, và nơi lưu chi tiết hoặc n
 - **Đứng trên vai vLLM** (2026-10-22): không viết lại model hay thư viện. vLLM là nền; chỉ viết lại phần còn nghẽn, đăng
   ký qua điểm cắm chính thức (KV connector, `CustomOp.register_oot`, plugin, `torch.library`, `register_backend`). Thứ
   tự: cấu hình → op có sẵn của vLLM → CUDA graph → kernel riêng.
-- **Rẻ nhất trước; không viết lại kernel siêu tối ưu của tầng thấp hơn** (người dùng 2026-11-02 ~16:00, "tạm thời
-  thế"): mỗi nút thắt làm bậc rẻ nhất trước khi tính tới viết lại kernel. Kernel do kỹ sư tầng thấp viết sẵn để kỹ sư
-  vLLM dùng (kiểu thư viện nhân ma trận của NVIDIA) thì không viết lại. Áp dụng (phân loại của Claude, người dùng có thể
-  đổi): **Marlin MoE thuộc loại này** ⇒ chỉ làm bậc rẻ (quét tile `thread_k / thread_n / blocks_per_sm` của op có sẵn,
-  `vllm/_custom_ops.py:2455-2457`, v0.31.0) và đo % trần bằng ncu; không viết kernel MoE riêng. Câu cũ "Marlin MoE ngoài
-  phạm vi" dựa trên số đo chế độ prefill CacheBlend (~86 % trần, `git show 3917470:archive/lmcache_proto/reports/bottlenecks.md`
-  §1), không áp dụng cho decode: đã gỡ.
+- **Rẻ nhất trước; chỉ viết lại / sửa kernel khi đã chỉ ra được điểm chưa tối ưu cụ thể** (người dùng 2026-11-02
+  ~16:10; thay quy tắc "không viết lại kernel siêu tối ưu của tầng thấp" ~16:00 cùng ngày):
+  1. Mỗi nút thắt làm bậc rẻ nhất trước (cờ → op có sẵn, kể cả tham số không lộ ra → CUDA graph → sửa kernel).
+  2. Chỉ sửa / viết lại khi **biết chắc** chỗ chưa tối ưu và vì sao sửa sẽ nhanh hơn: thấy khi đọc mã nguồn, hoặc
+     đọc chưa thấy thì đo hiệu năng (profile, ncu) chỉ ra được. Ví dụ đúng: TQGQA (đọc source thấy mỗi KV head giải
+     nén 8 lần, `reports/round3.md` §0, §3).
+  3. Đã đọc, đã đo mà chậm nhưng không chỉ ra được cách sửa ⇒ **không sửa mù** (rủi ro mất thời gian, mất tiền).
+  4. Bí thì **tìm xem đã có ai sửa chưa** (PR / issue vLLM, repo kernel gốc, paper) trước khi bỏ hoặc tự nghĩ.
+  Không phải để e dè: có căn cứ thì sửa, kể cả kernel của chuyên gia tầng thấp. Áp dụng cho **Marlin MoE**: quét tile
+  `thread_k / thread_n / blocks_per_sm` của op có sẵn (`vllm/_custom_ops.py:2455-2457`, v0.31.0; vLLM không truyền),
+  đo bằng ncu ở shape decode, tìm PR / issue về Marlin MoE batch nhỏ; chỉ sửa nếu chỉ ra được điểm chưa tối ưu. Câu cũ
+  "Marlin MoE ngoài phạm vi" dựa trên số đo chế độ prefill CacheBlend (~86 % trần,
+  `git show 3917470:archive/lmcache_proto/reports/bottlenecks.md` §1), không áp dụng cho decode: đã gỡ.
 - **Phạm vi: chỉ kỹ thuật thay đổi cách engine tính hoặc lưu trữ cho cùng một prompt** (2026-10-23): lượng tử hóa KV
   hoặc activation, giảm top-k expert, tái dùng KV. Ngoài phạm vi: nén / tỉa prompt, chọn ít chunk hơn (việc của tầng
   ứng dụng RAG).
