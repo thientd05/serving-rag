@@ -606,3 +606,4 @@
 - 2026-11-02 10:04 — Kiểm định uy tín nền tảng host: đề xuất GCP (VM thật, ncu L4 có tiền lệ, trả sau); rủi ro quota GPU ⇒ xin sớm; TensorDock rẻ nhưng nhiều phàn nàn. Ghi docs/environment.md.
 - 2026-11-02 10:10 — Người dùng: nếu bdec tụt rõ thì giữ máy (tắt finish_and_destroy) để điều tra decode B>1; không thì hủy. Ghi decisions.md.
 - 2026-11-02 10:12 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3h: chunk, chunkf xong; bdec đang chạy. finish_and_destroy (2318153) + credit_guard + Monitor sống. Credit $3.12.
+- 2026-11-02 10:20 — Người dùng: tự hành trên vast tới khi xong thật, tự hủy không hỏi. Tắt finish_and_destroy r3h (2318153), bật pull_only_job r3h. Ghi decisions.md.
