@@ -328,3 +328,17 @@ bật, `gpu_memory_utilization` 0.98, `long_prefill_token_threshold` 1536). Cùn
   (`docs/decisions.md` 2026-11-02 ~09:15), không có W4A8 mà không thua thì bỏ W4A8.
 - **performance_mode interactivity** (CUDA graph cho mọi batch 1–32) trên mốc.
 - Mốc đo lại trong cùng job (`r3_g_base`); mỗi thách đấu một exp riêng (§7).
+
+### 11a. Kết quả quét tham số chạy kernel (job r3g, 09:23–09:25; `results/round3/sweep_turboquant_4bit_nc.json`)
+
+- `tqgqa/test_decode.py` trên L4 với đường đọc khóa 4-bit một lần load: **12/12 qua**.
+- 81 tổ hợp × B 8 / 16 / 24 / 32, ngữ cảnh 2 900, fp16. 108 / 324 lần lỗi biên dịch: mọi tổ hợp BLOCK_KV 8 (`tl.dot`
+  cần chiều ≥ 16) — đúng dự kiến, loại.
+- Mặc định `kv16_w4_st1_s32` nhanh nhất ở B 8 và 16 (0.196 / 0.296 ms; vLLM 0.575 / 1.116). Ở B 24 / 32 ít split hơn
+  nhanh hơn chút (`kv16_w4_st1_s8`: 0.410 / 0.593 so với 0.482 / 0.637 ms). Tính tổng B 16 + 24 + 32: tốt nhất
+  `kv16_w4_st1_s8` chỉ **nhanh hơn 7.1 %** (< ngưỡng 10 % đặt trước, nhiễu đo ~8 %) ⇒ **không thách đấu**, giữ mặc định.
+- `num_stages` 2 / 3 và `num_warps` 8 không giúp ở bất kỳ B nào. Đường đọc khóa một lần load không đổi tốc độ (B 16: 0.296
+  so với 0.291 ms ở r3 — trong nhiễu) ⇒ số lệnh giải nén khóa không phải nút thắt.
+- Băng thông hiệu dụng dừng ở **64–84 GB/s** dù đổi mọi tham số chạy (≈ 28–36 % băng thông copy 231 GB/s đo được) ⇒
+  *giả thuyết*: giới hạn bởi độ trễ của các load gom (gather) theo block table + bảng centroid, không bởi cấu hình chạy.
+  Phân biệt được chỉ bằng số đo phần cứng (stall reason, độ chiếm dụng, sector/request) ⇒ cần ncu.

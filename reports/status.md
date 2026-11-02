@@ -592,3 +592,4 @@
 - 2026-11-02 09:19 — Chuẩn bị r3g (tối ưu cực hạn không ncu): kernel đường nhanh 4-bit + num_stages, env TQGQA_*; quét launch; A/B W4A8; pmode. Chạy sau r3e. Ghi round3.md §11.
 - 2026-11-02 09:21 — Git: commit 3917470 (snapshot vòng 0–3) push lên origin main (github thientd05/serving-rag); .gitignore thêm .venv-vllm/, third_party/. Từ giờ commit + push sau mỗi kết quả.
 - 2026-11-02 09:25 — r3e: 1.1 b4 xáo 1 F1 0.3995 (b1 0.4573): tụt 12.65 % [11.08, 14.15], trùng 65.6 % (full b4: không tụt, 89.9 %) ⇒ TQGQA (76 %) trong nhiễu TQ; nhưng nghi chất lượng TQ khi prefill bị chia khúc (vòng 1 lạc quan). Ghi round3.md §8b; kiểm bằng r3h.
+- 2026-11-02 09:30 — r3g: test 12/12; quét launch: mặc định kv16_w4_st1_s32 gần tối ưu (tốt nhất kv16_w4_st1_s8 +7.1 % < 10 %) ⇒ không thách đấu; băng thông kẹt 64–84 GB/s ⇒ cần ncu. Ghi round3.md §11a.

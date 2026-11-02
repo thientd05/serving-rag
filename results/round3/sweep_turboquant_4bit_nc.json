@@ -1,0 +1,1226 @@
+{
+ "gpu": "NVIDIA L4",
+ "dtype": "turboquant_4bit_nc",
+ "rows": [
+  {
+   "B": 8,
+   "ctx": 2900,
+   "kv_bytes": 12435200,
+   "vllm_ms": 0.5754880011081696,
+   "var": {
+    "kv8_w2_st1_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st1_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st1_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st2_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st2_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st2_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st3_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st3_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st3_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st1_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st1_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st1_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st2_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st2_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st2_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st3_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st3_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st3_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st1_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st1_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st1_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st2_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st2_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st2_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st3_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st3_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st3_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv16_w2_st1_s8": {
+     "ms": 0.22048000246286392,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w2_st1_s16": {
+     "ms": 0.24831999838352203,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w2_st1_s32": {
+     "ms": 0.20473599433898926,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w2_st2_s8": {
+     "ms": 0.23747200518846512,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w2_st2_s16": {
+     "ms": 0.28569599986076355,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w2_st2_s32": {
+     "ms": 0.28888000547885895,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w2_st3_s8": {
+     "ms": 0.3563520014286041,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w2_st3_s16": {
+     "ms": 0.3394559919834137,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w2_st3_s32": {
+     "ms": 0.3670560121536255,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w4_st1_s8": {
+     "ms": 0.22523199766874313,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w4_st1_s16": {
+     "ms": 0.3399679958820343,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w4_st1_s32": {
+     "ms": 0.1955839991569519,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w4_st2_s8": {
+     "ms": 0.25943998992443085,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w4_st2_s16": {
+     "ms": 0.24729600548744202,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w4_st2_s32": {
+     "ms": 0.2221440002322197,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w4_st3_s8": {
+     "ms": 0.28620800375938416,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w4_st3_s16": {
+     "ms": 0.2553600072860718,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w4_st3_s32": {
+     "ms": 0.27556800842285156,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w8_st1_s8": {
+     "ms": 0.23296000063419342,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w8_st1_s16": {
+     "ms": 0.26265600323677063,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w8_st1_s32": {
+     "ms": 0.2298399955034256,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w8_st2_s8": {
+     "ms": 0.3240960091352463,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w8_st2_s16": {
+     "ms": 0.3123199939727783,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w8_st2_s32": {
+     "ms": 0.27668800950050354,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w8_st3_s8": {
+     "ms": 0.32870399951934814,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w8_st3_s16": {
+     "ms": 0.3020800054073334,
+     "max_abs_err": 0.001220703125
+    },
+    "kv16_w8_st3_s32": {
+     "ms": 0.3107839971780777,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w2_st1_s8": {
+     "ms": 0.6240159869194031,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w2_st1_s16": {
+     "ms": 0.5129120051860809,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w2_st1_s32": {
+     "ms": 0.45500800013542175,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w2_st2_s8": {
+     "ms": 0.5191679894924164,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w2_st2_s16": {
+     "ms": 0.4479999989271164,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w2_st2_s32": {
+     "ms": 0.4828159958124161,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w2_st3_s8": {
+     "ms": 0.7388160228729248,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w2_st3_s16": {
+     "ms": 0.5979040265083313,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w2_st3_s32": {
+     "ms": 0.5759040117263794,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w4_st1_s8": {
+     "ms": 0.5631999969482422,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w4_st1_s16": {
+     "ms": 0.5263199806213379,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w4_st1_s32": {
+     "ms": 0.47360000014305115,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w4_st2_s8": {
+     "ms": 0.6066080033779144,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w4_st2_s16": {
+     "ms": 0.5877760052680969,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w4_st2_s32": {
+     "ms": 0.5928960144519806,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w4_st3_s8": {
+     "ms": 0.6798239946365356,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w4_st3_s16": {
+     "ms": 0.5903360247612,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w4_st3_s32": {
+     "ms": 0.6506560146808624,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w8_st1_s8": {
+     "ms": 0.5488639771938324,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w8_st1_s16": {
+     "ms": 0.5794560015201569,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w8_st1_s32": {
+     "ms": 0.5360639989376068,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w8_st2_s8": {
+     "ms": 0.7715040147304535,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w8_st2_s16": {
+     "ms": 0.7378880083560944,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w8_st2_s32": {
+     "ms": 0.7443360090255737,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w8_st3_s8": {
+     "ms": 0.7940960228443146,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w8_st3_s16": {
+     "ms": 0.7628799974918365,
+     "max_abs_err": 0.001220703125
+    },
+    "kv32_w8_st3_s32": {
+     "ms": 0.8489440083503723,
+     "max_abs_err": 0.001220703125
+    }
+   }
+  },
+  {
+   "B": 16,
+   "ctx": 2900,
+   "kv_bytes": 24870400,
+   "vllm_ms": 1.1161440014839172,
+   "var": {
+    "kv8_w2_st1_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st1_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st1_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st2_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st2_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st2_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st3_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st3_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st3_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st1_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st1_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st1_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st2_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st2_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st2_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st3_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st3_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st3_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st1_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st1_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st1_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st2_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st2_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st2_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st3_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st3_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st3_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv16_w2_st1_s8": {
+     "ms": 0.3815999925136566,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st1_s16": {
+     "ms": 0.3669919967651367,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st1_s32": {
+     "ms": 0.3107839971780777,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st2_s8": {
+     "ms": 0.39843200147151947,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st2_s16": {
+     "ms": 0.43004800379276276,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st2_s32": {
+     "ms": 0.4173920005559921,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st3_s8": {
+     "ms": 0.5201919972896576,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st3_s16": {
+     "ms": 0.5396479964256287,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st3_s32": {
+     "ms": 0.5678080022335052,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st1_s8": {
+     "ms": 0.3102719932794571,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st1_s16": {
+     "ms": 0.3399520069360733,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st1_s32": {
+     "ms": 0.29579199850559235,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st2_s8": {
+     "ms": 0.3734080046415329,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st2_s16": {
+     "ms": 0.4039680063724518,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st2_s32": {
+     "ms": 0.3988160043954849,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st3_s8": {
+     "ms": 0.3829279989004135,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st3_s16": {
+     "ms": 0.40806399285793304,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st3_s32": {
+     "ms": 0.45107199251651764,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st1_s8": {
+     "ms": 0.34911999106407166,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st1_s16": {
+     "ms": 0.3643839955329895,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st1_s32": {
+     "ms": 0.3506239950656891,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st2_s8": {
+     "ms": 0.47255998849868774,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st2_s16": {
+     "ms": 0.4183039963245392,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st2_s32": {
+     "ms": 0.464383989572525,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st3_s8": {
+     "ms": 0.47355200350284576,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st3_s16": {
+     "ms": 0.44646400213241577,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st3_s32": {
+     "ms": 0.5241279900074005,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st1_s8": {
+     "ms": 0.8458239734172821,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st1_s16": {
+     "ms": 0.7237920165061951,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st1_s32": {
+     "ms": 0.6998399794101715,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st2_s8": {
+     "ms": 0.7582719922065735,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st2_s16": {
+     "ms": 0.7622239887714386,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st2_s32": {
+     "ms": 0.7525120079517365,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st3_s8": {
+     "ms": 1.1724799871444702,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st3_s16": {
+     "ms": 1.087328016757965,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st3_s32": {
+     "ms": 1.0521119832992554,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st1_s8": {
+     "ms": 0.8642079830169678,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st1_s16": {
+     "ms": 0.814079999923706,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st1_s32": {
+     "ms": 0.8165440261363983,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st2_s8": {
+     "ms": 0.9965919852256775,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st2_s16": {
+     "ms": 0.9815039932727814,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st2_s32": {
+     "ms": 1.0807520151138306,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st3_s8": {
+     "ms": 1.0368000268936157,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st3_s16": {
+     "ms": 1.0004479885101318,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st3_s32": {
+     "ms": 1.0603519678115845,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st1_s8": {
+     "ms": 0.9323680102825165,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st1_s16": {
+     "ms": 0.9151999950408936,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st1_s32": {
+     "ms": 0.9559040069580078,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st2_s8": {
+     "ms": 1.2579840421676636,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st2_s16": {
+     "ms": 1.3035520315170288,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st2_s32": {
+     "ms": 1.3644480109214783,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st3_s8": {
+     "ms": 1.3075359463691711,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st3_s16": {
+     "ms": 1.3772799968719482,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st3_s32": {
+     "ms": 1.470960021018982,
+     "max_abs_err": 0.0009765625
+    }
+   }
+  },
+  {
+   "B": 24,
+   "ctx": 2900,
+   "kv_bytes": 37305600,
+   "vllm_ms": 1.8324480056762695,
+   "var": {
+    "kv8_w2_st1_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st1_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st1_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st2_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st2_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st2_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st3_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st3_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st3_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st1_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st1_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st1_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st2_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st2_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st2_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st3_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st3_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st3_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st1_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st1_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st1_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st2_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st2_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st2_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st3_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st3_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st3_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv16_w2_st1_s8": {
+     "ms": 0.3768320083618164,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st1_s16": {
+     "ms": 0.3916800022125244,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st1_s32": {
+     "ms": 0.45771199464797974,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st2_s8": {
+     "ms": 0.5231359899044037,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st2_s16": {
+     "ms": 0.5496480166912079,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st2_s32": {
+     "ms": 0.6323679983615875,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st3_s8": {
+     "ms": 0.7572480142116547,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st3_s16": {
+     "ms": 0.7480320036411285,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w2_st3_s32": {
+     "ms": 0.9175200164318085,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st1_s8": {
+     "ms": 0.41011200845241547,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st1_s16": {
+     "ms": 0.42291200160980225,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st1_s32": {
+     "ms": 0.48230400681495667,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st2_s8": {
+     "ms": 0.5103839933872223,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st2_s16": {
+     "ms": 0.5001600086688995,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st2_s32": {
+     "ms": 0.5375999808311462,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st3_s8": {
+     "ms": 0.5886079967021942,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st3_s16": {
+     "ms": 0.5637120008468628,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w4_st3_s32": {
+     "ms": 0.6865919828414917,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st1_s8": {
+     "ms": 0.5400639772415161,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st1_s16": {
+     "ms": 0.48318400979042053,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st1_s32": {
+     "ms": 0.6103039979934692,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st2_s8": {
+     "ms": 0.6998719871044159,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st2_s16": {
+     "ms": 0.6338560283184052,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st2_s32": {
+     "ms": 0.7229439914226532,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st3_s8": {
+     "ms": 0.6087679862976074,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st3_s16": {
+     "ms": 0.6518080234527588,
+     "max_abs_err": 0.0009765625
+    },
+    "kv16_w8_st3_s32": {
+     "ms": 0.7454720139503479,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st1_s8": {
+     "ms": 1.198527991771698,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st1_s16": {
+     "ms": 1.166815996170044,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st1_s32": {
+     "ms": 1.4556159973144531,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st2_s8": {
+     "ms": 1.090943992137909,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st2_s16": {
+     "ms": 1.0721279978752136,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st2_s32": {
+     "ms": 1.3496320247650146,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st3_s8": {
+     "ms": 1.6486719846725464,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st3_s16": {
+     "ms": 1.708512008190155,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w2_st3_s32": {
+     "ms": 1.9691519737243652,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st1_s8": {
+     "ms": 1.1611680388450623,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st1_s16": {
+     "ms": 1.199616014957428,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st1_s32": {
+     "ms": 1.466271996498108,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st2_s8": {
+     "ms": 1.3854719996452332,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st2_s16": {
+     "ms": 1.4253119826316833,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st2_s32": {
+     "ms": 1.7345439791679382,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st3_s8": {
+     "ms": 1.4417920112609863,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st3_s16": {
+     "ms": 1.4576640129089355,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w4_st3_s32": {
+     "ms": 1.683407962322235,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st1_s8": {
+     "ms": 1.3306879997253418,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st1_s16": {
+     "ms": 1.3542400002479553,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st1_s32": {
+     "ms": 1.65420800447464,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st2_s8": {
+     "ms": 1.8713600039482117,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st2_s16": {
+     "ms": 1.8979359865188599,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st2_s32": {
+     "ms": 2.298288106918335,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st3_s8": {
+     "ms": 1.9223999977111816,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st3_s16": {
+     "ms": 1.9430400133132935,
+     "max_abs_err": 0.0009765625
+    },
+    "kv32_w8_st3_s32": {
+     "ms": 2.397760033607483,
+     "max_abs_err": 0.0009765625
+    }
+   }
+  },
+  {
+   "B": 32,
+   "ctx": 2900,
+   "kv_bytes": 49740800,
+   "vllm_ms": 2.70633602142334,
+   "var": {
+    "kv8_w2_st1_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st1_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st1_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st2_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st2_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st2_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st3_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st3_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w2_st3_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st1_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st1_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st1_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st2_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st2_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st2_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st3_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st3_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w4_st3_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st1_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st1_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st1_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st2_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st2_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st2_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st3_s8": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st3_s16": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv8_w8_st3_s32": {
+     "error": "CompilationError('def _tq_decode_stage1_gqa(\\n    Q_rot_ptr,        # [B, Hq, D] float32 (query @ Pi^T)\\n    KV_cache_ptr,     # [num_blocks, block_size, Hk, sl"
+    },
+    "kv16_w2_st1_s8": {
+     "ms": 0.7013279795646667,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w2_st1_s16": {
+     "ms": 0.6829760074615479,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w2_st1_s32": {
+     "ms": 0.7229439914226532,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w2_st2_s8": {
+     "ms": 0.9605279862880707,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w2_st2_s16": {
+     "ms": 0.9446400105953217,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w2_st2_s32": {
+     "ms": 0.9455040097236633,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w2_st3_s8": {
+     "ms": 1.346015989780426,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w2_st3_s16": {
+     "ms": 1.4048959612846375,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w2_st3_s32": {
+     "ms": 1.511568009853363,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w4_st1_s8": {
+     "ms": 0.5934079885482788,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w4_st1_s16": {
+     "ms": 0.6000639796257019,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w4_st1_s32": {
+     "ms": 0.636815994977951,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w4_st2_s8": {
+     "ms": 0.8176639974117279,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w4_st2_s16": {
+     "ms": 0.7782399952411652,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w4_st2_s32": {
+     "ms": 0.8642560243606567,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w4_st3_s8": {
+     "ms": 0.9768960177898407,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w4_st3_s16": {
+     "ms": 0.9953280091285706,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w4_st3_s32": {
+     "ms": 1.0879999995231628,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w8_st1_s8": {
+     "ms": 0.720768004655838,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w8_st1_s16": {
+     "ms": 0.7776800096035004,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w8_st1_s32": {
+     "ms": 0.9221120178699493,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w8_st2_s8": {
+     "ms": 0.953247994184494,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w8_st2_s16": {
+     "ms": 0.972383975982666,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w8_st2_s32": {
+     "ms": 1.122655987739563,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w8_st3_s8": {
+     "ms": 0.9276640117168427,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w8_st3_s16": {
+     "ms": 1.0888320207595825,
+     "max_abs_err": 0.001953125
+    },
+    "kv16_w8_st3_s32": {
+     "ms": 1.1272640228271484,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w2_st1_s8": {
+     "ms": 2.244447946548462,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w2_st1_s16": {
+     "ms": 2.0822240114212036,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w2_st1_s32": {
+     "ms": 2.1365760564804077,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w2_st2_s8": {
+     "ms": 2.1609920263290405,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w2_st2_s16": {
+     "ms": 2.2397279739379883,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w2_st2_s32": {
+     "ms": 2.163167953491211,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w2_st3_s8": {
+     "ms": 3.3653759956359863,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w2_st3_s16": {
+     "ms": 3.2280479669570923,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w2_st3_s32": {
+     "ms": 2.852352023124695,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w4_st1_s8": {
+     "ms": 2.2803839445114136,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w4_st1_s16": {
+     "ms": 2.393600106239319,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w4_st1_s32": {
+     "ms": 2.4519680738449097,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w4_st2_s8": {
+     "ms": 2.428415894508362,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w4_st2_s16": {
+     "ms": 2.585599899291992,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w4_st2_s32": {
+     "ms": 2.736032009124756,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w4_st3_s8": {
+     "ms": 2.461295962333679,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w4_st3_s16": {
+     "ms": 2.5139200687408447,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w4_st3_s32": {
+     "ms": 2.498047947883606,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w8_st1_s8": {
+     "ms": 2.5594879388809204,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w8_st1_s16": {
+     "ms": 2.6924480199813843,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w8_st1_s32": {
+     "ms": 2.74073588848114,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w8_st2_s8": {
+     "ms": 3.2127360105514526,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w8_st2_s16": {
+     "ms": 3.399056077003479,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w8_st2_s32": {
+     "ms": 3.589247941970825,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w8_st3_s8": {
+     "ms": 3.2076480388641357,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w8_st3_s16": {
+     "ms": 3.3192960023880005,
+     "max_abs_err": 0.001953125
+    },
+    "kv32_w8_st3_s32": {
+     "ms": 3.5287039279937744,
+     "max_abs_err": 0.001953125
+    }
+   }
+  }
+ ]
+}
