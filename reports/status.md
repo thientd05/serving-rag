@@ -595,3 +595,4 @@
 - 2026-11-02 09:30 — r3g: test 12/12; quét launch: mặc định kv16_w4_st1_s32 gần tối ưu (tốt nhất kv16_w4_st1_s8 +7.1 % < 10 %) ⇒ không thách đấu; băng thông kẹt 64–84 GB/s ⇒ cần ncu. Ghi round3.md §11a.
 - 2026-11-02 09:31 — r3g base: mốc trượt j=19 n=127 (lặp đúng r3d). Đang noa8.
 - 2026-11-02 09:31 — [báo thức] Chỉ phiên này làm việc (10 phiên khác idle). r3g: base xong, noa8 đang chạy; sweep không thách đấu (gain 7.1 %). Lớp canh + Monitor sống. Credit $3.24.
+- 2026-11-02 09:38 — Người dùng: thứ tự cuối vòng 3 (chốt kernel ncu → quét lại launch + thách đấu mọi biến thể nhanh hơn, không ngưỡng → refine cờ liên tục tới giới hạn nhiễu → đo chính thức + giám khảo). Đính chính ngưỡng 10 % tự đặt (round3.md §11a). Ghi decisions.md, PLAN.md.
