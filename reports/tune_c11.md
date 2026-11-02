@@ -22,6 +22,7 @@ lưới 0.125 × 2^(j/8) req/s, thách đấu + luật hòa, rồi combo + refin
 
 - Kết luận trên lưới **không đổi** (trượt ở 0.386 req/s, cùng bậc với vòng 0) ⇒ so điểm gãy của 1.1 với full vòng 0 vẫn
   hợp lệ ở mức bậc lưới.
+- **[Đính chính 2026-11-02 13:45]** Nhận định bên dưới ("nhiễu ≤ 5 request") bị số đo bác bỏ: r3n lặp cùng cấu hình, cùng máy, cùng job ở bậc trượt cho 38 / 38 / 126 (`reports/round3.md` §8e); luật mới ở `docs/decisions.md`.
 - Chỉ số mịn của luật hòa (số request trụ được) lệch **5** (58 → 53) giữa hai lần thuê cùng máy, cùng cấu hình. Lần kiểm
   trước (cấu hình khởi điểm, 2026-10-31) lặp lại đúng 45 = 45. ⇒ chênh lệch vài request trong luật hòa có thể nằm trong
   nhiễu giữa các lần thuê; các quyết định hòa với cách biệt ≤ 5 request (vd. vòng 0: 1536 so với 1024, 58 so với 57) nên

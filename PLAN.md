@@ -19,7 +19,7 @@ kèm sai số. Không thuật toán mới; chỉ cấu hình vLLM, kỹ thuật 
 ## Vòng 0: tune full (xong)
 
 - Quy trình: trace RAGPulse, lưới tốc độ 0.125 × 2^(j/8) req/s, mỗi lần thử ≥ 600 s; thách đấu ở bậc vừa trượt, dò tăng
-  dần; luật hòa (không ai vượt bậc ⇒ giữ cấu hình trụ được nhiều request hơn). Code: `bench/tune.py`, `bench/serve2a.py`.
+  dần; luật hòa (không ai vượt bậc ⇒ giữ cấu hình trụ được nhiều request hơn). **[2026-11-02 13:45: luật hòa theo số request trụ được hết hiệu lực — r3n lặp cùng cấu hình 38 / 38 / 126; luật mới: `docs/decisions.md` mục "Luật so sánh thông lượng mới"]** Code: `bench/tune.py`, `bench/serve2a.py`.
 - Kết quả (máy 139089): `max_num_batched_tokens` 2048, `max_num_seqs` 16, prefix cache bật, `gpu_memory_utilization`
   0.98, `long_prefill_token_threshold` 1536 (`results/tune_full3/refine_final.json`). Điểm gãy: đạt 0.354, trượt 0.386
   req/s (không đổi so với khởi điểm); trụ 45 → 58 request ở 0.386.
