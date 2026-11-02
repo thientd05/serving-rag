@@ -138,6 +138,9 @@ def main():
                     "tag -shuf<seed>")
     ap.add_argument("--topk", type=int, help="MoE experts per token via hf_overrides num_experts_per_tok "
                     "(qwen3_moe.py:207 reads config.num_experts_per_tok; model default 8); tag suffix -topk<N>")
+    ap.add_argument("--mnbt", type=int, help="max_num_batched_tokens (token budget per step): below the prompt length "
+                    "every prompt is prefilled in chunks, as when serving (round 0-3 config: 2048); tag suffix -mnbt<N> "
+                    "(reports/round3.md §8b: does TurboQuant lose quality on chunked prefill?)")
     ap.add_argument("--exp", default="quality", help="results/<exp>/ ledger (p3_nsys for profiled runs)")
     ap.add_argument("--b2a", action="store_true", help="phase 2a fixes (blend/fix2a.py), tag suffix -2a")
     ap.add_argument("--store-only", choices=["all", "odd"], default="all",
@@ -205,6 +208,8 @@ def main():
             setattr(importlib.import_module(mod), "get_marlin_input_dtype", scoped)
     if a.topk:
         kw["hf_overrides"] = {"num_experts_per_tok": a.topk}
+    if a.mnbt:
+        kw["max_num_batched_tokens"] = a.mnbt
     if a.model:
         kw.update(model=a.model, tokenizer=a.model)
     sys_tag = f"{a.system}-r{a.r}-cl{a.check_layer}" if blending else a.system
@@ -245,6 +250,8 @@ def main():
     if a.fake_act8:
         assert a.eager, "--fake-act8 needs --eager"
         sys_tag += f"-fake{a.fake_act8}{a.fake_scope}"
+    if a.mnbt:
+        sys_tag += f"-mnbt{a.mnbt}"
     if os.environ.get("TQGQA"):  # round 3: GQA-grouped TurboQuant decode (tqgqa/plugin.py, registered in make_llm)
         sys_tag += f"-tqgqa{os.environ['TQGQA']}"
     if a.model:
