@@ -446,6 +446,20 @@ req/s (+54 % so với full) và đạt sát biên 0.595 req/s.</figcaption>
 ý nghĩa. 76 % câu trả lời trùng từng chữ với kernel vLLM, trong khi hai lần chạy full chỉ khác cách gộp batch trùng 90 %.
 Như vậy kernel mới (tích vô hướng fp16) làm đầu ra đổi nhiều hơn nhiễu gộp batch của full; điểm giám khảo sẽ quyết định
 mức này có chấp nhận được không.</p>
+<p><b>Một lỗi của vLLM làm hỏng câu trả lời của TurboQuant khi nhiều prompt prefill chung một bước.</b> Khi chạy bộ chất
+lượng với 4 request mỗi lô và ngân sách 8 192 token mỗi bước (prompt ~3 000 token, nên prompt thứ ba bị chia hai khúc),
+~10 % câu trả lời của TurboQuant hỏng hẳn: mô hình trả lời như không thấy tài liệu, thường mở đầu bằng "assistant". Trên
+1 000 câu, TurboQuant 4-bit một mình tụt F1 11.50 % [8.49, 14.60] so với batch 1; full cùng chế độ không tụt.
+Nguyên nhân nằm ở backend TurboQuant của vLLM 0.31 (vẫn còn trên nhánh chính): nó chọn đường nhanh "mọi request đều là
+khúc đầu" bằng cách so độ dài truy vấn lớn nhất với độ dài ngữ cảnh lớn nhất, thay vì so từng request. Khi khúc thứ hai
+của một prompt đi cùng bước với một prompt mới dài hơn, khúc đó chỉ nhìn thấy chính nó và mất toàn bộ phần đầu đã lưu.
+Mô phỏng lịch của bộ lập lịch dự đoán đúng các câu hỏng: mọi câu hỏng đều nằm trong tập dự đoán, không có câu hỏng nào
+ngoài tập; full gặp cùng điều kiện 611 lần trên 5 000 câu mà không hỏng câu nào. Các câu không gặp điều kiện giữ nguyên F1
+(0.4615 → 0.4590), nên mức tụt hoàn toàn do lỗi này chứ không do số học của TurboQuant. Một PR mở trên vLLM (#46461,
+chưa merge) sửa đúng điều kiện này; chúng tôi áp bản sửa đó qua lớp con backend đã đăng ký, không sửa mã vLLM.
+Cấu hình phục vụ bật prefix caching, cũng là một đường dẫn tới lỗi, nên các điểm gãy thông lượng của TurboQuant ở trên
+có thể lạc quan (đường lỗi bỏ qua bước giải nén KV). Đang đo lại: chất lượng sau khi vá, và thông lượng có/không bản vá
+trong cùng job.</p>
 
 <!-- ============================================================ -->
 <h2 id="han-che">7. Hạn chế</h2>
@@ -461,6 +475,9 @@ một đợt dồn, chưa thành thông lượng đo chính thức.</li>
 <li><b>Vòng 2–3 mỗi cấu hình một lượt tìm.</b> Điểm gãy là một lượt tìm trên lưới ~9 %/bậc, chưa phải phép đo chính thức
 kèm sai số. Bậc 0.595 req/s của cấu hình cuối chỉ đạt sát biên. Kernel gom nhóm tính tích vô hướng ở fp16, nên đầu ra lệch
 khỏi kernel vLLM nhiều hơn nhiễu gộp batch của full; chất lượng theo giám khảo của biến thể này chưa chấm.</li>
+<li><b>Lỗi prefill của backend TurboQuant trong vLLM 0.31</b> (mục 6). Bộ chất lượng vòng 1 chạy batch 1 với ngân sách đủ
+cho cả prompt nên không chạm lỗi; các cấu hình có TurboQuant đo khi phục vụ (prefix caching bật) có thể đã chạm. Số
+thông lượng của TurboQuant trước bản vá chỉ dùng tạm cho tới khi đo lại.</li>
 <li><b>Backend khác nhau.</b> TurboQuant chạy trên backend attention riêng, nên mức tụt gồm cả sai khác số học giữa các
 backend.</li>
 </ul>
