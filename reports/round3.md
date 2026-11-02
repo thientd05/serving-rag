@@ -456,6 +456,7 @@ không APC, FCFS, budget mỗi bước; câu "dự đoán hỏng" = có một b�
 | r3e: 1.1 b4 xáo 1, budget 8192 (5 000 câu) | 611 | 508 (103 còn lại: F1 0.4457 → **0.0213**, cũng hỏng) | **0** |
 | r3k: như r3e, 1 000 câu | 122 | 100 | **0** |
 | r3l tqs: TQ một mình, như r3e (1 000 câu) | 122 | 102 (122 câu gặp điều kiện: F1 0.4193 → **0.0071**; 878 không gặp: 0.4615 → 0.4590) | **0** |
+| r3l gqas: TQ + TQGQA chưa vá (cấu hình đang tối ưu), như r3e; log "[tqgqa] TURBOQUANT backend overridden" | 122 | 105 | **0** |
 | mix / mixg: TQ (± TQGQA) b4, budget 2048 | 0 | 0 | 0 |
 | bdec: TQ b4, budget 16384 | 0 | 0 | 0 |
 | **full b4 xáo 1, budget 8192 (backend FlashAttention)** | 611 | **0** | 0 |
@@ -484,6 +485,6 @@ Test: `tqgqa/test_guard.py` (chạy trên máy có vLLM).
 - `a8ns` (1.1, không xáo): **123 câu gặp điều kiện** ⇒ dự kiến ~100 câu "assistant…", 0 câu hỏng ngoài tập ⇒ xáo không phải
   điều kiện, chỉ đổi lô nào có độ dài thuận lợi.
 - `fulla8s` (full + W4A8, không TQ): **0 câu hỏng** (backend FlashAttention).
-- `gqas` (TQ + TQGQA chưa vá; plugin chỉ thay decode): như `tqs`.
+- `gqas` (TQ + TQGQA chưa vá; plugin chỉ thay decode): như `tqs`. **Kết quả (12:36): F1 0.4564 → 0.4044, tụt 11.40 % [8.10, 14.71], 105 câu hỏng, cả 105 trong 122 câu dự đoán ⇒ đúng dự đoán.**
 - Sau khi vá (job r3m, exp riêng `quality_r3m`): TQ ± TQGQA ở đúng điều kiện r3e ⇒ dự kiến 0 câu hỏng, F1 không tụt có ý nghĩa
   so với TQ b1.
