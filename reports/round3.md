@@ -387,6 +387,7 @@ trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính 
 | **mix** (r3i): TQ 4-bit, batch 4, max_num_batched_tokens 2048 (trộn prefill chia khúc với decode liên tục, như khi phục vụ) | **0.4621** | **−1.26 % [−4.18, 1.46]: không tụt** | 75.9 % |
 | mixf (r3i): full, batch 4, max_num_batched_tokens 2048 (đối chứng của mix) | 0.4603 | so với full b1: 0.28 % [−1.69, 2.35], không tụt | 88.5 % |
 | **mixg** (r3i): TQ 4-bit + TQGQA, batch 4, max_num_batched_tokens 2048 (cấu hình đang tối ưu, chạy như khi phục vụ) | **0.4609** | **−0.98 % [−3.73, 1.72]: không tụt**; so với mix (kernel vLLM): 0.27 % [−1.91, 2.42] | 77.8 % (81.2 % so với mix) |
+| bdeca8 (r3i): 1.1 (TQ + W4A8), batch 4, max_num_batched_tokens 16384 (không chia khúc/trộn) | 0.4565 | so với 1.1 b1 (0.4643 trên 1 000 câu này): 1.67 % [−0.83, 4.17], không tụt có ý nghĩa | 78.7 % |
 | chunkf: full, max_num_batched_tokens 2048 (đối chứng) | 0.4580 | so với full b1 (0.4615): 0.76 % [−1.33, 2.88], không tụt | 89.3 % |
 
 - **Giả thuyết (a) "chia khúc prefill làm TQ mất chất lượng" BỊ BÁC BỎ** (F1). Giả thuyết ở `reports/greedy.md` §2d (khúc sau
@@ -402,3 +403,18 @@ trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính 
 - Giả thuyết (c) "W4A8 FP8 tính scale activation chung cho cả lô ⇒ request trong cùng batch làm nhiễu nhau" **bị mã nguồn
   bác bỏ**: Marlin lượng tử input theo từng token, `QuantFP8(False, GroupShape.PER_TOKEN)`
   (`vllm/model_executor/layers/quantization/utils/marlin_utils.py:713-716`, v0.31.0).
+
+### 8d. Câu trả lời hỏng ở r3e (phân tích trên laptop, 2026-11-02 ~11:25)
+
+- **508 / 5 000 câu trả lời của r3e (1.1, batch 4 xáo 1, budget 8192) bắt đầu bằng "assistant\n" và trả lời một câu hỏi
+  khác** (vd. đáp án "Martin Marietta" → "Martin Lee Ka-shing is a Hong Kong property developer…"; "1912" → "…Keller Plan
+  … University of Brasília"). Số token prompt khớp đúng từng câu với lần b1 ⇒ prompt đưa vào giống nhau; mô hình hành xử như
+  không thấy phần cuối prompt (câu hỏi + nhãn assistant).
+- Đếm trên **mọi** lần chạy 5 000 / 1 000 câu (`results/quality_r15/`): chỉ r3e có (508); mọi lần khác 0 — kể cả TQ một mình
+  có chia khúc (chunk), có trộn (mix, mixg), W4A8 batch 4 không chia khúc (bdeca8), full b4/b8.
+- ⇒ Mức tụt 12.65 % của r3e **không phải tính chất của TurboQuant** mà là một lỗi đầu ra chỉ xuất hiện khi có **W4A8 FP8 +
+  prefill chia khúc (/trộn) ở batch > 1**. *Giả thuyết*: đường Marlin W4A8 FP8 sai khi số token mỗi bước lẻ/khác (khúc
+  prefill + decode cùng bước). Kiểm bằng job r3j.
+- Hệ quả cho cấu hình đang tối ưu: không (W4A8 đã bỏ, 3ae2b2d). Hệ quả cho vòng 1: số chất lượng các cấu hình có W4A8
+  (#1.1, #1.2, #4, #5, #6) đo ở batch 1 không chia khúc ⇒ **có thể lạc quan so với phục vụ thật**.
+
