@@ -484,6 +484,8 @@ Test: `tqgqa/test_guard.py` (chạy trên máy có vLLM).
 `results/round3/r3l_predicted_flagged.json`; phát lại từ `data/quality/` khớp đúng 122 câu của r3k):
 - `a8ns` (1.1, không xáo): **123 câu gặp điều kiện** ⇒ dự kiến ~100 câu "assistant…", 0 câu hỏng ngoài tập ⇒ xáo không phải
   điều kiện, chỉ đổi lô nào có độ dài thuận lợi.
+  **Kết quả (12:45): đúng dự đoán.** F1 0.4643 → 0.4058, tụt 12.60 % [9.10, 16.17]; **99 câu hỏng, cả 99 trong 123 câu dự
+  đoán, 0 ngoài**; 123 câu gặp điều kiện F1 0.4233 → 0.0029, 877 câu không gặp 0.4700 → 0.4623.
 - `fulla8s` (full + W4A8, không TQ): **0 câu hỏng** (backend FlashAttention).
 - `gqas` (TQ + TQGQA chưa vá; plugin chỉ thay decode): như `tqs`. **Kết quả (12:36): F1 0.4564 → 0.4044, tụt 11.40 % [8.10, 14.71], 105 câu hỏng, cả 105 trong 122 câu dự đoán ⇒ đúng dự đoán.**
 - Sau khi vá (job r3m, exp riêng `quality_r3m`): TQ ± TQGQA ở đúng điều kiện r3e ⇒ dự kiến 0 câu hỏng, F1 không tụt có ý nghĩa
