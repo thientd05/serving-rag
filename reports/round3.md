@@ -422,3 +422,4 @@ trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính 
 | Job r3j (1 000 câu) | F1 | So với 1.1 b1 (0.4643) | Câu "assistant…" hỏng |
 |---|---|---|---|
 | a8chunk: 1.1, batch 1, max_num_batched_tokens 2048 (W4A8 + chia khúc, không batch) | 0.4571 | 1.54 % [−1.11, 4.10], không tụt có ý nghĩa | **0** |
+| a8mix: 1.1, batch 4, max_num_batched_tokens 2048 (W4A8 + chia khúc + trộn) | 0.4525 | 2.54 % [−0.44, 5.53], chưa có ý nghĩa | **0** |
