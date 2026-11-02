@@ -467,3 +467,22 @@ không APC, FCFS, budget mỗi bước; câu "dự đoán hỏng" = có một b�
   ngắn (khúc đầu D ≥ |C| với C ngắn bị cắt cuối bước trước). *Chưa đo* tần suất trên RAGPulse; đường lỗi bỏ phần giải nén
   KV ⇒ nếu có thì thông lượng TQ đo được có thể hơi lạc quan. Cần sửa trước khi đo tiếp (bước sau: vá qua plugin `tqgqa/`,
   kiểm lại tqs có vá ⇒ kỳ vọng 0 câu hỏng).
+
+**Upstream:** điều kiện y hệt còn trên `main` (đọc 2026-11-02). PR vLLM **#46461** "[Bugfix][TurboQuant] Add continuation guard
+to fast-path to prevent prefix K/V loss under prefix caching" (mở 2026-06-23, **chưa merge**) mô tả đúng lỗi này (qua prefix
+caching thay vì chia khúc) và sửa bằng một kiểm tra trên CPU: có request nào q_len ≠ seq_len (`query_start_loc_cpu`,
+`seq_lens_cpu`) thì bỏ đường nhanh. https://github.com/vllm-project/vllm/pull/46461
+
+**Bản vá (theo #46461, không tự nghĩ):** `tqgqa/backend.py` `TQGQAAttentionImpl._prefill_attention` — khi hai giá trị lớn
+nhất bằng nhau mà có request tiếp nối thì đặt `max_query_len = 0` để vLLM chạy vòng từng request (`:793-904`); đếm số lần
+kích hoạt (`GUARD`, in lúc thoát). Áp cho mọi chế độ `TQGQA`; thêm `TQGQA=vllm` = chỉ bản vá, giữ kernel decode của vLLM.
+Test: `tqgqa/test_guard.py` (chạy trên máy có vLLM).
+
+**Dự đoán đăng ký trước cho các bước còn lại của r3l** (`bench/r3_sched_sim.py`, tập câu gặp điều kiện:
+`results/round3/r3l_predicted_flagged.json`; phát lại từ `data/quality/` khớp đúng 122 câu của r3k):
+- `a8ns` (1.1, không xáo): **123 câu gặp điều kiện** ⇒ dự kiến ~100 câu "assistant…", 0 câu hỏng ngoài tập ⇒ xáo không phải
+  điều kiện, chỉ đổi lô nào có độ dài thuận lợi.
+- `fulla8s` (full + W4A8, không TQ): **0 câu hỏng** (backend FlashAttention).
+- `gqas` (TQ + TQGQA chưa vá; plugin chỉ thay decode): như `tqs`.
+- Sau khi vá (job r3m, exp riêng `quality_r3m`): TQ ± TQGQA ở đúng điều kiện r3e ⇒ dự kiến 0 câu hỏng, F1 không tụt có ý nghĩa
+  so với TQ b1.
