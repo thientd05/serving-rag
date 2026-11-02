@@ -493,3 +493,15 @@ Test: `tqgqa/test_guard.py` (chạy trên máy có vLLM).
   (khúc tiếp theo cùng bước với prompt mới dài ≥ nó); W4A8 và xáo đều không cần. Cấu hình đang tối ưu (TQ + TQGQA) dính.
 - Sau khi vá (job r3m, exp riêng `quality_r3m`, chạy từ 12:55): TQ ± TQGQA ở đúng điều kiện r3e ⇒ dự kiến 0 câu hỏng, F1 không tụt có ý nghĩa
   so với TQ b1.
+
+**r3m (job từ 12:55, máy 139089):** test 20 passed trên L4 (`tqgqa/test_guard.py` 8, `tqgqa/test_decode.py` 12).
+
+| Bước (1 000 câu, b4 xáo 1, budget 8192) | F1 (so với TQ b1 0.4564) | Câu hỏng | 122 câu gặp điều kiện |
+|---|---|---|---|
+| tqs (r3l, KHÔNG vá) | 0.4039: tụt 11.50 % [8.49, 14.60] | 102 | 0.4193 → 0.0071 |
+| **tqfix: TQ + bản vá** (`TQGQA=vllm`, log "[tqgqa] TURBOQUANT backend overridden (TQGQA=vllm)") | **0.4613: −1.07 % [−3.22, 1.00], không tụt** | **0** | 0.4193 → **0.4351** |
+
+- ⇒ **Bản vá #46461 sửa được lỗi**: cùng điều kiện, 0 câu hỏng, F1 về mức batch 1.
+- Ghi chú công cụ: `bench/quality.py` và `bench/serve2a.py` kết thúc bằng `os._exit` ⇒ dòng đếm `GUARD` đăng ký bằng
+  `atexit` không in ra ở tqfix. Đã đổi sang in khi bộ đếm chạm lũy thừa của 2; chép riêng `tqgqa/backend.py` lên máy lúc
+  gqafix đang chạy (gqafix đã import bản cũ, không đổi hành vi; chỉ phần in log khác) để bước goff có số lần kích hoạt.

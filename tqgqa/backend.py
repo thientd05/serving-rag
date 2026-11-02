@@ -22,8 +22,15 @@ PREC = os.environ.get("TQGQA", "fp16")
 assert PREC in ("fp16", "tf32", "ieee", "vllm"), PREC
 GUARD_ON = os.environ.get("TQGQA_GUARD", "1") != "0"
 GUARD = [0]   # prefill steps (x layers) the guard sent (or, with TQGQA_GUARD=0, would have sent) to the per-request path
-atexit.register(lambda: print(f"[tqgqa] prefill fast-path guard {'on' if GUARD_ON else 'OFF'}: continuation under the "
-                              f"fast-path test {GUARD[0]} times (steps x layers)", flush=True))
+# bench/quality.py and bench/serve2a.py end with os._exit (no atexit): also log when the count reaches a power of two
+
+
+def _report():
+    print(f"[tqgqa] prefill fast-path guard {'on' if GUARD_ON else 'OFF'}: continuation under the fast-path test "
+          f"{GUARD[0]} times (steps x layers)", flush=True)
+
+
+atexit.register(_report)
 
 
 def has_continuation(m):
@@ -41,6 +48,8 @@ class TQGQAAttentionImpl(TurboQuantAttentionImpl):
         m = attn_metadata
         if m.max_query_len == m.max_seq_len and has_continuation(m):
             GUARD[0] += 1
+            if GUARD[0] & (GUARD[0] - 1) == 0:
+                _report()
             if GUARD_ON:
                 m = dataclasses.replace(m, max_query_len=0)   # fails :740, so the per-request loop (:793-904) runs
         return super()._prefill_attention(query, key, value, kv_cache, m, Pi, centroids, PiT, layer)

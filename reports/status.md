@@ -631,3 +631,4 @@
 - 2026-11-02 12:55 — r3l ALL DONE 12:53: fulla8s (không TQ) 122 lần gặp điều kiện, 0 câu hỏng, F1 1.44 % [−0.97, 3.79] ⇒ 4/4 dự đoán đúng. r3m chạy từ 12:55 (test, tqfix, gqafix, goff A/B thông lượng có/không vá); pull_only r3m pid 2443150.
 - 2026-11-02 12:58 — r3m test: 20 passed trên L4 (tqgqa/test_guard.py 8 + test_decode.py 12). Đang tqfix.
 - 2026-11-02 13:02 — [báo thức] Chỉ phiên này làm việc (11 phiên khác idle; 1 Remote Control offline). r3m tqfix (TQ + bản vá, đúng điều kiện r3e): 656 câu, 0 câu hỏng tới giờ (không vá: 102/1 000). pull_only r3l đã kéo xong + thoát; pull_only r3m (2443150) + credit_guard + Monitor r3m sống. Credit $2.59.
+- 2026-11-02 13:08 — r3m tqfix: TQ + bản vá, đúng điều kiện r3e: 0 câu hỏng, F1 0.4613 (−1.07 % [−3.22, 1.00]) ⇒ bản vá sửa được lỗi. Bộ đếm GUARD không in (os._exit bỏ atexit) ⇒ đổi sang in ở lũy thừa của 2, chép riêng tqgqa/backend.py lên máy trước bước goff.
