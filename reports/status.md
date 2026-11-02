@@ -628,3 +628,4 @@
 - 2026-11-02 12:37 — r3l gqas (cấu hình đang tối ưu chưa vá: TQ + TQGQA) b4 xáo 1 budget 8192: F1 tụt 11.40 % [8.10, 14.71], 105 câu hỏng, cả 105 trong 122 dự đoán. Đang a8ns.
 - 2026-11-02 12:42 — [báo thức] Chỉ phiên này làm việc (11 phiên khác idle; 1 Remote Control offline). r3l: tqs, gqas xong; a8ns 960/1 000. credit_guard (1350336) + pull_only r3l (2410180) + Monitor sống. Credit $2.65.
 - 2026-11-02 12:45 — r3l a8ns (1.1 không xáo): đúng dự đoán đăng ký trước: 99 câu hỏng, cả 99 trong 123 câu dự đoán; F1 tụt 12.60 % [9.10, 16.17]. Xáo không phải điều kiện. Đang fulla8s (dự đoán 0 hỏng).
+- 2026-11-02 12:55 — r3l ALL DONE 12:53: fulla8s (không TQ) 122 lần gặp điều kiện, 0 câu hỏng, F1 1.44 % [−0.97, 3.79] ⇒ 4/4 dự đoán đúng. r3m chạy từ 12:55 (test, tqfix, gqafix, goff A/B thông lượng có/không vá); pull_only r3m pid 2443150.

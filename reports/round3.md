@@ -486,7 +486,10 @@ Test: `tqgqa/test_guard.py` (chạy trên máy có vLLM).
   điều kiện, chỉ đổi lô nào có độ dài thuận lợi.
   **Kết quả (12:45): đúng dự đoán.** F1 0.4643 → 0.4058, tụt 12.60 % [9.10, 16.17]; **99 câu hỏng, cả 99 trong 123 câu dự
   đoán, 0 ngoài**; 123 câu gặp điều kiện F1 0.4233 → 0.0029, 877 câu không gặp 0.4700 → 0.4623.
-- `fulla8s` (full + W4A8, không TQ): **0 câu hỏng** (backend FlashAttention).
+- `fulla8s` (full + W4A8, không TQ): **0 câu hỏng** (backend FlashAttention). **Kết quả (12:53): đúng dự đoán**: 122 câu gặp điều kiện,
+  **0 câu hỏng**; F1 so với full b1 0.4615 → 0.4549, tụt 1.44 % [−0.97, 3.79] (không có ý nghĩa), trùng từng chữ 84.9 %.
 - `gqas` (TQ + TQGQA chưa vá; plugin chỉ thay decode): như `tqs`. **Kết quả (12:36): F1 0.4564 → 0.4044, tụt 11.40 % [8.10, 14.71], 105 câu hỏng, cả 105 trong 122 câu dự đoán ⇒ đúng dự đoán.**
-- Sau khi vá (job r3m, exp riêng `quality_r3m`): TQ ± TQGQA ở đúng điều kiện r3e ⇒ dự kiến 0 câu hỏng, F1 không tụt có ý nghĩa
+- **Kết luận r3l (ALL DONE 12:53):** cả 4 dự đoán đúng. Câu trả lời hỏng cần **backend TURBOQUANT + điều kiện đường nhanh**
+  (khúc tiếp theo cùng bước với prompt mới dài ≥ nó); W4A8 và xáo đều không cần. Cấu hình đang tối ưu (TQ + TQGQA) dính.
+- Sau khi vá (job r3m, exp riêng `quality_r3m`, chạy từ 12:55): TQ ± TQGQA ở đúng điều kiện r3e ⇒ dự kiến 0 câu hỏng, F1 không tụt có ý nghĩa
   so với TQ b1.
