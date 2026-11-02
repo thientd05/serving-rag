@@ -382,6 +382,7 @@ trượt như nhau, giả định bậc đạt như nhau, kiểm ở đo chính 
 |---|---|---|---|
 | full b1 (vòng 1, mốc) | 0.4615 | — | — |
 | **chunk**: TQ 4-bit, max_num_batched_tokens 2048 (mọi prompt bị chia khúc), decode B = 1 | **0.4617** | **−1.17 % [−3.99, 1.47]: không tụt** | 76.8 % |
+| chunkf: full, max_num_batched_tokens 2048 (đối chứng) | 0.4580 | so với full b1 (0.4615): 0.76 % [−1.33, 2.88], không tụt | 89.3 % |
 
 - **Giả thuyết (a) "chia khúc prefill làm TQ mất chất lượng" BỊ BÁC BỎ** (F1). Giả thuyết ở `reports/greedy.md` §2d (khúc sau
   đọc KV đã lượng tử) hoặc sai, hoặc không gây hại đo được. Nguồn: ledger `results/quality_r15/` tag
