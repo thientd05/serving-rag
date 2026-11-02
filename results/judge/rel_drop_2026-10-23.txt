@@ -1,0 +1,49 @@
+# python3 bench/quality_rel.py ... (2026-10-23, judge = results/judge/out, rubric v2; ref = full_sep-sA of results/quality)
+musique full                                             n=150 acc full 32.0% sys 31.3%  rel_drop= +2.1% [ -7.7,+10.9] upper95(1-sided)= +9.5%
+wikimqa full                                             n=200 acc full 37.5% sys 38.5%  rel_drop= -2.7% [ -9.7, +3.6] upper95(1-sided)= +2.6%
+pooled  full                                             n=350 acc full 35.1% sys 35.4%  rel_drop= -0.8% [ -6.5, +4.4] upper95(1-sided)= +3.5%
+        lost/gained 5/6  upper95 seeds 0-4: +3.5% +3.3% +3.4% +3.5% +3.4%  <=3%: fail
+musique reuse-r0.0-cl0-sA-rg                             n=150 acc full 32.0% sys 23.3%  rel_drop=+27.1% [ +4.9,+45.8] upper95(1-sided)=+43.4%
+wikimqa reuse-r0.0-cl0-sA-rg                             n=200 acc full 37.5% sys 28.5%  rel_drop=+24.0% [ +9.6,+36.9] upper95(1-sided)=+34.8%
+pooled  reuse-r0.0-cl0-sA-rg                             n=350 acc full 35.1% sys 26.3%  rel_drop=+25.2% [+12.6,+36.3] upper95(1-sided)=+34.6%
+        lost/gained 49/18  upper95 seeds 0-4: +34.6% +34.4% +34.4% +34.6% +34.3%  <=3%: fail
+musique blend-r0.16-cl1-sA-rg                            n=150 acc full 32.0% sys 24.7%  rel_drop=+22.9% [ +4.5,+39.6] upper95(1-sided)=+37.0%
+wikimqa blend-r0.16-cl1-sA-rg                            n=200 acc full 37.5% sys 34.5%  rel_drop= +8.0% [ -5.5,+20.3] upper95(1-sided)=+18.3%
+pooled  blend-r0.16-cl1-sA-rg                            n=350 acc full 35.1% sys 30.3%  rel_drop=+13.8% [ +3.3,+23.5] upper95(1-sided)=+22.0%
+        lost/gained 33/16  upper95 seeds 0-4: +22.0% +22.1% +22.5% +22.3% +22.0%  <=3%: fail
+musique blend-r0.3-cl1-sA-rg                             n=150 acc full 32.0% sys 24.7%  rel_drop=+22.9% [ +4.9,+39.6] upper95(1-sided)=+37.0%
+wikimqa blend-r0.3-cl1-sA-rg                             n=200 acc full 37.5% sys 33.0%  rel_drop=+12.0% [ +0.0,+23.0] upper95(1-sided)=+21.3%
+pooled  blend-r0.3-cl1-sA-rg                             n=350 acc full 35.1% sys 29.4%  rel_drop=+16.3% [ +6.4,+26.3] upper95(1-sided)=+24.3%
+        lost/gained 32/12  upper95 seeds 0-4: +24.3% +24.4% +24.4% +24.4% +24.2%  <=3%: fail
+musique blend-r0.5-cl1-sA-rg                             n=150 acc full 32.0% sys 28.0%  rel_drop=+12.5% [ -7.5,+29.8] upper95(1-sided)=+27.3%
+wikimqa blend-r0.5-cl1-sA-rg                             n=200 acc full 37.5% sys 35.0%  rel_drop= +6.7% [ -4.5,+17.4] upper95(1-sided)=+15.8%
+pooled  blend-r0.5-cl1-sA-rg                             n=350 acc full 35.1% sys 32.0%  rel_drop= +8.9% [ -1.0,+18.8] upper95(1-sided)=+17.2%
+        lost/gained 27/16  upper95 seeds 0-4: +17.2% +17.3% +17.3% +17.3% +16.9%  <=3%: fail
+musique blend-r0.8-cl1-sA-rg                             n=150 acc full 32.0% sys 32.7%  rel_drop= -2.1% [-20.0,+13.2] upper95(1-sided)=+10.9%
+wikimqa blend-r0.8-cl1-sA-rg                             n=200 acc full 37.5% sys 38.0%  rel_drop= -1.3% [-10.4, +7.2] upper95(1-sided)= +5.7%
+pooled  blend-r0.8-cl1-sA-rg                             n=350 acc full 35.1% sys 35.7%  rel_drop= -1.6% [-10.2, +6.6] upper95(1-sided)= +5.1%
+        lost/gained 12/14  upper95 seeds 0-4: +5.1% +4.9% +5.0% +5.0% +5.1%  <=3%: fail
+musique blend-r0.5-cl1-sA-mexact-rg                      n=150 acc full 32.0% sys 28.0%  rel_drop=+12.5% [ -6.1,+28.9] upper95(1-sided)=+26.5%
+wikimqa blend-r0.5-cl1-sA-mexact-rg                      n=200 acc full 37.5% sys 37.0%  rel_drop= +1.3% [ -6.9, +9.1] upper95(1-sided)= +8.0%
+pooled  blend-r0.5-cl1-sA-mexact-rg                      n=350 acc full 35.1% sys 33.1%  rel_drop= +5.7% [ -2.8,+13.9] upper95(1-sided)=+12.7%
+        lost/gained 18/11  upper95 seeds 0-4: +12.7% +12.7% +12.8% +12.7% +12.7%  <=3%: fail
+musique blend-r0.16-cl1-sA-rg-Ehkvd0.16cl1k              n=150 acc full 32.0% sys 25.3%  rel_drop=+20.8% [ +2.2,+38.1] upper95(1-sided)=+35.1%
+wikimqa blend-r0.16-cl1-sA-rg-Ehkvd0.16cl1k              n=200 acc full 37.5% sys 36.5%  rel_drop= +2.7% [-10.4,+14.1] upper95(1-sided)=+12.3%
+pooled  blend-r0.16-cl1-sA-rg-Ehkvd0.16cl1k              n=350 acc full 35.1% sys 31.7%  rel_drop= +9.8% [ -0.9,+19.7] upper95(1-sided)=+18.0%
+        lost/gained 29/17  upper95 seeds 0-4: +18.0% +18.0% +18.3% +18.3% +17.9%  <=3%: fail
+musique blend-r0.16-cl1-sA-rg-Ehkvd0.3cl1k               n=150 acc full 32.0% sys 22.7%  rel_drop=+29.2% [ +9.6,+46.5] upper95(1-sided)=+44.0%
+wikimqa blend-r0.16-cl1-sA-rg-Ehkvd0.3cl1k               n=200 acc full 37.5% sys 35.0%  rel_drop= +6.7% [ -3.3,+16.2] upper95(1-sided)=+14.8%
+pooled  blend-r0.16-cl1-sA-rg-Ehkvd0.3cl1k               n=350 acc full 35.1% sys 29.7%  rel_drop=+15.4% [ +5.5,+25.0] upper95(1-sided)=+23.6%
+        lost/gained 31/12  upper95 seeds 0-4: +23.6% +23.1% +23.4% +23.5% +23.3%  <=3%: fail
+musique blend-r0.16-cl1-sA-rg-Ehkvd0.5cl1k               n=150 acc full 32.0% sys 28.7%  rel_drop=+10.4% [ -6.8,+25.5] upper95(1-sided)=+23.1%
+wikimqa blend-r0.16-cl1-sA-rg-Ehkvd0.5cl1k               n=200 acc full 37.5% sys 38.0%  rel_drop= -1.3% [ -9.8, +6.5] upper95(1-sided)= +5.3%
+pooled  blend-r0.16-cl1-sA-rg-Ehkvd0.5cl1k               n=350 acc full 35.1% sys 34.0%  rel_drop= +3.3% [ -5.1,+11.0] upper95(1-sided)= +9.6%
+        lost/gained 15/11  upper95 seeds 0-4: +9.6% +9.8% +10.0% +9.8% +9.8%  <=3%: fail
+musique blend-r0.16-cl1-sA-rg-Eprophet0.3                n=150 acc full 32.0% sys 28.0%  rel_drop=+12.5% [ -6.7,+28.9] upper95(1-sided)=+26.1%
+wikimqa blend-r0.16-cl1-sA-rg-Eprophet0.3                n=200 acc full 37.5% sys 34.0%  rel_drop= +9.3% [ +0.0,+18.9] upper95(1-sided)=+17.3%
+pooled  blend-r0.16-cl1-sA-rg-Eprophet0.3                n=350 acc full 35.1% sys 31.4%  rel_drop=+10.6% [ +1.6,+19.5] upper95(1-sided)=+17.9%
+        lost/gained 24/11  upper95 seeds 0-4: +17.9% +17.9% +17.9% +18.0% +17.8%  <=3%: fail
+musique blend-r0.16-cl1-sA-rg-Eprophet0.5                n=150 acc full 32.0% sys 29.3%  rel_drop= +8.3% [ -4.9,+20.9] upper95(1-sided)=+18.6%
+wikimqa blend-r0.16-cl1-sA-rg-Eprophet0.5                n=200 acc full 37.5% sys 37.0%  rel_drop= +1.3% [ -6.8, +8.9] upper95(1-sided)= +7.8%
+pooled  blend-r0.16-cl1-sA-rg-Eprophet0.5                n=350 acc full 35.1% sys 33.7%  rel_drop= +4.1% [ -2.7,+10.7] upper95(1-sided)= +9.8%
+        lost/gained 12/7  upper95 seeds 0-4: +9.8% +9.8% +9.7% +9.8% +9.6%  <=3%: fail

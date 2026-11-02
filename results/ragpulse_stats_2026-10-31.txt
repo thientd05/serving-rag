@@ -1,0 +1,22 @@
+requests 34987, passage ids missing from 2_passages: 0
+passages/request: share
+    0:   9050 ( 25.9%)
+    1:    494 (  1.4%)
+    2:    255 (  0.7%)
+    3:    246 (  0.7%)
+    4:    227 (  0.6%)
+    5:    208 (  0.6%)
+    6:  13088 ( 37.4%)
+    7:    166 (  0.5%)
+    8:    130 (  0.4%)
+    9:    138 (  0.4%)
+   10:    122 (  0.3%)
+   11:    106 (  0.3%)
+   12:  10743 ( 30.7%)
+   13:     14 (  0.0%)
+passages/request         mean      6.2  p50      6  p90     12  p99     12  max 13
+passage tokens/request   mean   1667.8  p50   1619  p90   3452  p99   3893  max 4521
+input_length             mean   3646.7  p50   3336  p90   5509  p99  11822  max 26125
+output_length            mean    358.6  p50    309  p90    674  p99   1120  max 4094
+tokens/passage           mean    242.5  p50    257  p90    339  p99    395  max 512
+requests with >=1 passage: 25937 (74.1%); among them passages mean 8.37

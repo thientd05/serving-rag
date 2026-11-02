@@ -1,0 +1,370 @@
+{"k": "528b09dd6227", "v": 0, "note": "rule 4: polarity opposite"}
+{"k": "52a1f0311246", "v": 0, "note": ""}
+{"k": "54a9e8cdf263", "v": 0, "note": ""}
+{"k": "54e5d4b3f2f5", "v": 0, "note": ""}
+{"k": "55ef8d6a24d9", "v": 0, "note": ""}
+{"k": "564732e1e88d", "v": 0, "note": ""}
+{"k": "5671aaa48df2", "v": 1, "note": "entails HP merged with Compaq"}
+{"k": "56799ec83adb", "v": 0, "note": "rule 7: truncated, no entity"}
+{"k": "573af1842598", "v": 1, "note": "same name, extra title"}
+{"k": "5797db1135b9", "v": 1, "note": ""}
+{"k": "57b8d543c2c4", "v": 1, "note": ""}
+{"k": "57ddbe7422da", "v": 0, "note": "rule 7: city, not namesake"}
+{"k": "586ee063cd35", "v": 1, "note": "Egyptian pantheon = ancient Egyptian religion"}
+{"k": "587ccc6d91dc", "v": 0, "note": ""}
+{"k": "589a18dd6571", "v": 0, "note": ""}
+{"k": "58d0f279d550", "v": 0, "note": "rule 1: city given, county asked"}
+{"k": "58de9f04ba9b", "v": 0, "note": "rule 4: polarity opposite"}
+{"k": "58f552ed56fb", "v": 0, "note": ""}
+{"k": "590687a9f6eb", "v": 1, "note": ""}
+{"k": "590cb6e718fc", "v": 0, "note": ""}
+{"k": "5a654c87e76a", "v": 0, "note": ""}
+{"k": "5aa73a16da49", "v": 1, "note": ""}
+{"k": "5ad87fbaa6b8", "v": 0, "note": ""}
+{"k": "5ada7f095406", "v": 0, "note": ""}
+{"k": "5b6c8975ec8e", "v": 0, "note": ""}
+{"k": "5bf3146ae5c0", "v": 0, "note": ""}
+{"k": "5bf9d86a4f44", "v": 0, "note": ""}
+{"k": "5c0585231ed1", "v": 0, "note": ""}
+{"k": "5c4376a6e511", "v": 0, "note": "rule 2: institution plus city, not building"}
+{"k": "5c585bd609ee", "v": 1, "note": ""}
+{"k": "5c7ab657b1ef", "v": 0, "note": ""}
+{"k": "5c8f64484e03", "v": 0, "note": ""}
+{"k": "5cf4f003a41c", "v": 1, "note": ""}
+{"k": "5cff4e398a4d", "v": 0, "note": ""}
+{"k": "5d1bffa44f7d", "v": 0, "note": "rule 3: hedge"}
+{"k": "5d38e3c6e5bf", "v": 0, "note": ""}
+{"k": "5df629028898", "v": 0, "note": ""}
+{"k": "5e21e84444c0", "v": 0, "note": ""}
+{"k": "5e56eb842476", "v": 0, "note": ""}
+{"k": "5e5f5f172646", "v": 0, "note": ""}
+{"k": "5ecbba94e138", "v": 1, "note": "rule 4: yes, both French"}
+{"k": "5ef87652808a", "v": 0, "note": ""}
+{"k": "5f2941e0a754", "v": 0, "note": ""}
+{"k": "5f38cc1b93fa", "v": 0, "note": "names Osiris, not religion"}
+{"k": "5f3d092b3b93", "v": 0, "note": ""}
+{"k": "5f92f131739c", "v": 1, "note": "rule 1: Cape Verde within central Atlantic"}
+{"k": "5f985e647586", "v": 0, "note": ""}
+{"k": "5fa8b91875ab", "v": 0, "note": ""}
+{"k": "60014f9e68cc", "v": 1, "note": ""}
+{"k": "60479cf3a751", "v": 1, "note": ""}
+{"k": "604f63ae1f21", "v": 1, "note": "commits to 12-14 with qualifier"}
+{"k": "60ce30f4905c", "v": 0, "note": ""}
+{"k": "610febe90f96", "v": 1, "note": "rule 4: yes stated"}
+{"k": "61298cff302a", "v": 0, "note": ""}
+{"k": "614646634f04", "v": 0, "note": ""}
+{"k": "616ddee4f563", "v": 0, "note": ""}
+{"k": "61975e1d3f44", "v": 0, "note": "rule 4: polarity opposite"}
+{"k": "619996498493", "v": 0, "note": ""}
+{"k": "62372a9220a3", "v": 1, "note": ""}
+{"k": "62a7768bfcd7", "v": 0, "note": ""}
+{"k": "62b16c58d772", "v": 1, "note": ""}
+{"k": "630f3739b202", "v": 0, "note": "rule 6: category only"}
+{"k": "6318ae3bed69", "v": 0, "note": ""}
+{"k": "636ea9833936", "v": 0, "note": ""}
+{"k": "63b06af27794", "v": 1, "note": ""}
+{"k": "63f68c70501f", "v": 0, "note": "rule 7: city, not namesake"}
+{"k": "64270847877e", "v": 0, "note": ""}
+{"k": "647278d5bb12", "v": 0, "note": ""}
+{"k": "64d3abd13bc2", "v": 0, "note": "different party (SPUSA)"}
+{"k": "661b31ad80cf", "v": 0, "note": ""}
+{"k": "661f61eb3293", "v": 0, "note": ""}
+{"k": "66acb650eb07", "v": 0, "note": ""}
+{"k": "678957f45909", "v": 0, "note": "award, not person"}
+{"k": "67abcc95f2ed", "v": 0, "note": ""}
+{"k": "683615a8d787", "v": 1, "note": "rule 1: Yildiz Palace within Constantinople"}
+{"k": "68c261fbfb56", "v": 0, "note": "rule 1: municipality/country, district asked"}
+{"k": "6a0f4cf43e94", "v": 1, "note": ""}
+{"k": "6a9ef5552504", "v": 0, "note": ""}
+{"k": "6aefe35e447b", "v": 1, "note": ""}
+{"k": "6af1b3c5e2ac", "v": 0, "note": ""}
+{"k": "6aff644d4411", "v": 0, "note": "rule 2: country for district"}
+{"k": "6b1e0f025d24", "v": 0, "note": ""}
+{"k": "6b293feb82a4", "v": 0, "note": ""}
+{"k": "6b39a415b262", "v": 0, "note": "rule 7: commits to Elizabeth"}
+{"k": "6b4088bfbfe2", "v": 0, "note": ""}
+{"k": "6b5dff6199e6", "v": 0, "note": ""}
+{"k": "6c671596b892", "v": 0, "note": ""}
+{"k": "6c7705b6e24b", "v": 0, "note": ""}
+{"k": "6c8465e5cc5b", "v": 1, "note": "rule 1: Eyup lies within Istanbul/Constantinople"}
+{"k": "6c9e73d9c9e6", "v": 0, "note": ""}
+{"k": "6ccef20bc700", "v": 0, "note": ""}
+{"k": "6d407005b7c0", "v": 0, "note": ""}
+{"k": "6d4690d829a9", "v": 0, "note": ""}
+{"k": "6d6526f087f0", "v": 1, "note": "rule 4: both in Romania entails yes"}
+{"k": "6d71f727accc", "v": 0, "note": ""}
+{"k": "6d9d2fd9cdf4", "v": 0, "note": ""}
+{"k": "6dee9eef1732", "v": 0, "note": "rule 2: Dorset broader than East Dorset"}
+{"k": "6e15e24da564", "v": 0, "note": ""}
+{"k": "6e5ca91f6d9a", "v": 0, "note": "rule 1: city given, county asked"}
+{"k": "6edfd9853880", "v": 1, "note": ""}
+{"k": "6f0c0e67a59f", "v": 0, "note": ""}
+{"k": "6f3d9693ff41", "v": 0, "note": ""}
+{"k": "6f430aea3289", "v": 0, "note": "rule 2: country broader"}
+{"k": "6f7af7b31f2d", "v": 1, "note": ""}
+{"k": "6fae85664db4", "v": 1, "note": ""}
+{"k": "6fefaef5d746", "v": 0, "note": ""}
+{"k": "6ff5fa3d3da1", "v": 0, "note": "rule 7: truncated, no spouse named"}
+{"k": "700ddf8ff603", "v": 0, "note": ""}
+{"k": "7019d60279e6", "v": 1, "note": ""}
+{"k": "705334d3582d", "v": 1, "note": "rule 4: both Canadian entails yes"}
+{"k": "70799a81a6e6", "v": 0, "note": ""}
+{"k": "70804258743f", "v": 0, "note": ""}
+{"k": "70ab279ceb91", "v": 0, "note": ""}
+{"k": "70d86223c654", "v": 0, "note": "rule 6: Socialist Party"}
+{"k": "70e4817561b5", "v": 1, "note": "rule 4: both in Canada entails yes"}
+{"k": "710ef69f56f0", "v": 1, "note": "extra title"}
+{"k": "711de102660f", "v": 0, "note": ""}
+{"k": "71a48938f717", "v": 1, "note": "rule 5: spelling variant"}
+{"k": "71baa3c97c13", "v": 1, "note": "only person named is Mido; others clubs"}
+{"k": "71fbe6f67c5e", "v": 0, "note": ""}
+{"k": "720e87c2da4d", "v": 0, "note": ""}
+{"k": "7251d52fe38f", "v": 0, "note": ""}
+{"k": "725ebe32aaf4", "v": 0, "note": "rule 2: Italy broader"}
+{"k": "72860d49d767", "v": 0, "note": ""}
+{"k": "72ae62e0e95b", "v": 0, "note": ""}
+{"k": "72b551c4770e", "v": 0, "note": "rule 1: city given, county asked"}
+{"k": "72b68033d9c1", "v": 1, "note": ""}
+{"k": "72db3ea693c3", "v": 0, "note": ""}
+{"k": "73319b78d2ff", "v": 0, "note": ""}
+{"k": "736bc8e5e98e", "v": 1, "note": ""}
+{"k": "737aebdc744d", "v": 0, "note": ""}
+{"k": "7384c1693d3c", "v": 0, "note": ""}
+{"k": "73cba5156567", "v": 0, "note": ""}
+{"k": "73dc2f0599c3", "v": 0, "note": ""}
+{"k": "740976f07fb5", "v": 0, "note": ""}
+{"k": "740bde572af9", "v": 0, "note": ""}
+{"k": "7493ae2d0a66", "v": 0, "note": ""}
+{"k": "74ab7c7cae82", "v": 1, "note": "rule 4: yes stated"}
+{"k": "74ae13fe6209", "v": 0, "note": ""}
+{"k": "74b47df2d643", "v": 0, "note": ""}
+{"k": "74b749598e8c", "v": 0, "note": ""}
+{"k": "74e34871d7d4", "v": 0, "note": ""}
+{"k": "751cc5346ff3", "v": 0, "note": ""}
+{"k": "75a4004cc622", "v": 0, "note": ""}
+{"k": "762e6df9a5ca", "v": 1, "note": ""}
+{"k": "76637875f578", "v": 0, "note": "rule 7: truncated, no entity"}
+{"k": "76ee7fd019e5", "v": 0, "note": ""}
+{"k": "7717ea3ccd3e", "v": 0, "note": ""}
+{"k": "772d40ec7f4e", "v": 0, "note": ""}
+{"k": "778195d50165", "v": 1, "note": "rule 1+5: Eyup Cemetery, Istanbul"}
+{"k": "77b99be9a702", "v": 0, "note": "rule 1: city given, county asked"}
+{"k": "77ed9096c685", "v": 0, "note": "rule 7: commits to Harry Hamlin, spouse as context"}
+{"k": "7802677d6686", "v": 1, "note": "rule 4: both American entails yes"}
+{"k": "781a6fe1f195", "v": 0, "note": ""}
+{"k": "78465ae764ac", "v": 0, "note": ""}
+{"k": "784fc42acb8f", "v": 0, "note": "won, not nominated"}
+{"k": "7863e3429172", "v": 0, "note": ""}
+{"k": "786ced0d0254", "v": 0, "note": ""}
+{"k": "789a7c924971", "v": 0, "note": ""}
+{"k": "78c0fd555cbc", "v": 0, "note": "rule 7: city, not namesake"}
+{"k": "78eb143c8ffa", "v": 1, "note": "rule 4: yes polarity stated"}
+{"k": "79ed5129311a", "v": 0, "note": ""}
+{"k": "7a16740aecd1", "v": 0, "note": ""}
+{"k": "7a26a3505894", "v": 0, "note": ""}
+{"k": "7b10c6c8ffb0", "v": 1, "note": ""}
+{"k": "7b2be7a4852a", "v": 0, "note": ""}
+{"k": "7b9dad27607b", "v": 0, "note": "rule 1: city given, county asked"}
+{"k": "7ba5360a3856", "v": 0, "note": ""}
+{"k": "7bcb0a2b0086", "v": 1, "note": "rule 1: Forli within Italy"}
+{"k": "7c40bde3faf5", "v": 0, "note": ""}
+{"k": "7c495af0a33b", "v": 0, "note": ""}
+{"k": "7c7f1b6a9f6c", "v": 0, "note": ""}
+{"k": "7ca7687708a8", "v": 1, "note": "rule 1: Forli within Italy"}
+{"k": "7cc8d27b4eed", "v": 1, "note": "rule 5: Holyrood"}
+{"k": "7d225a24c307", "v": 0, "note": "rule 4: polarity opposite"}
+{"k": "7d355e9b5093", "v": 0, "note": ""}
+{"k": "7dde6eb75056", "v": 0, "note": "rule 2: year for full date"}
+{"k": "7e66f68d7bcd", "v": 1, "note": ""}
+{"k": "7e84296f5997", "v": 0, "note": ""}
+{"k": "7e862008c1ac", "v": 0, "note": ""}
+{"k": "7e8ed1b8162c", "v": 0, "note": "rule 3: several candidates"}
+{"k": "7ead28b8eea4", "v": 0, "note": ""}
+{"k": "7f20ae3452b8", "v": 1, "note": "Mount Laurel NJ = Mount Laurel Township"}
+{"k": "7f63b8ca6581", "v": 0, "note": ""}
+{"k": "80c15a9389f6", "v": 1, "note": ""}
+{"k": "80e320daca64", "v": 0, "note": ""}
+{"k": "8117eb39b5e9", "v": 0, "note": ""}
+{"k": "812251e1a229", "v": 0, "note": ""}
+{"k": "81360ad7d0a8", "v": 1, "note": ""}
+{"k": "8150458578f3", "v": 0, "note": "rule 2: Edinburgh broader"}
+{"k": "81577b99b984", "v": 1, "note": ""}
+{"k": "8177a6b03ce6", "v": 0, "note": ""}
+{"k": "818e6ba9affa", "v": 0, "note": ""}
+{"k": "81b67070473c", "v": 0, "note": ""}
+{"k": "81c4bb7eb1ca", "v": 0, "note": "character, not the show"}
+{"k": "82832f95a1e1", "v": 0, "note": "rule 2: Francia broader"}
+{"k": "830ac893418e", "v": 0, "note": ""}
+{"k": "83172e1ccfac", "v": 0, "note": ""}
+{"k": "83d1724390c9", "v": 0, "note": "rule 3: two candidates"}
+{"k": "83f8d717f79d", "v": 1, "note": ""}
+{"k": "84034c4dcf17", "v": 0, "note": "rule 6: Socialist Party"}
+{"k": "8437038afe33", "v": 0, "note": ""}
+{"k": "84b28fb6f1a7", "v": 0, "note": ""}
+{"k": "84d617106232", "v": 1, "note": ""}
+{"k": "850baf2dcf02", "v": 1, "note": ""}
+{"k": "85348a077236", "v": 1, "note": ""}
+{"k": "854641ab6485", "v": 0, "note": ""}
+{"k": "856fed420d0c", "v": 0, "note": "rule 3: two candidates"}
+{"k": "85965f71f90d", "v": 1, "note": "rule 1: Cape Verde within central Atlantic"}
+{"k": "859b70558a72", "v": 0, "note": "rule 3: two candidates"}
+{"k": "859bc2ff90e8", "v": 0, "note": ""}
+{"k": "859c672a352a", "v": 0, "note": ""}
+{"k": "85d96465900b", "v": 0, "note": ""}
+{"k": "8620f6cbbc33", "v": 0, "note": ""}
+{"k": "863cd1f7a2ac", "v": 0, "note": ""}
+{"k": "867efd665796", "v": 0, "note": ""}
+{"k": "872d21f6f1e2", "v": 0, "note": ""}
+{"k": "878d0994e5d3", "v": 0, "note": ""}
+{"k": "87eaecf60e21", "v": 1, "note": ""}
+{"k": "87f192426b02", "v": 0, "note": ""}
+{"k": "880a23ebc3a1", "v": 0, "note": ""}
+{"k": "885428ece961", "v": 0, "note": "rule 2: 1960s for span"}
+{"k": "885e975270d6", "v": 0, "note": ""}
+{"k": "888c50672f96", "v": 0, "note": ""}
+{"k": "88ab1e9fcbe3", "v": 0, "note": "rule 4: polarity opposite"}
+{"k": "88b7e45d795e", "v": 0, "note": "rule 7: truncated, no entity"}
+{"k": "88bedf893019", "v": 0, "note": ""}
+{"k": "88c8d683323a", "v": 0, "note": ""}
+{"k": "88dc0d2b1462", "v": 0, "note": "rule 7: states opposite relation"}
+{"k": "8922ef277ef3", "v": 0, "note": ""}
+{"k": "895fe627e63a", "v": 0, "note": ""}
+{"k": "89700529c3ab", "v": 0, "note": ""}
+{"k": "8976ab263a2c", "v": 0, "note": ""}
+{"k": "8a870fc5c23b", "v": 1, "note": ""}
+{"k": "8aa0d79c24c8", "v": 0, "note": ""}
+{"k": "8ac783562e49", "v": 0, "note": ""}
+{"k": "8ae6af85db0e", "v": 0, "note": ""}
+{"k": "8b3ec62ac312", "v": 0, "note": "rule 2: year for full date"}
+{"k": "8b8a3d666a95", "v": 0, "note": ""}
+{"k": "8bd7178479c2", "v": 1, "note": "commits to gold title; release wording not opposite"}
+{"k": "8c7a889ba445", "v": 0, "note": ""}
+{"k": "8c94069bdf8a", "v": 0, "note": ""}
+{"k": "8cb9984dcab7", "v": 1, "note": "nomination for Best Supporting Actor"}
+{"k": "8d2e6c4e987e", "v": 0, "note": "rule 1: municipality, district asked"}
+{"k": "8d451e1a4931", "v": 1, "note": "commits to gold title; release wording not opposite"}
+{"k": "8d9b56945c57", "v": 0, "note": ""}
+{"k": "8def8027ea76", "v": 0, "note": ""}
+{"k": "8e4334effa99", "v": 0, "note": ""}
+{"k": "8ee0e7876cc4", "v": 0, "note": ""}
+{"k": "8eeddd613a4c", "v": 0, "note": "rule 1: city given, county asked"}
+{"k": "8f143e689a9a", "v": 1, "note": ""}
+{"k": "8f27b479d6c6", "v": 0, "note": ""}
+{"k": "8f2faf6e1365", "v": 1, "note": "rule 4: both French entails yes"}
+{"k": "8f67de0c6197", "v": 0, "note": "rule 2: Oxfordshire broader"}
+{"k": "8fe1a0a39d67", "v": 1, "note": ""}
+{"k": "905a68f8fc6c", "v": 1, "note": "same name, extra title"}
+{"k": "9095716aa24b", "v": 0, "note": "rule 3: hedge"}
+{"k": "90e3704a8b22", "v": 0, "note": ""}
+{"k": "9103a25644d5", "v": 0, "note": ""}
+{"k": "9159f533e481", "v": 1, "note": "commits to Mido; Barnsley is a club"}
+{"k": "91a653956e57", "v": 0, "note": ""}
+{"k": "91b1e49410c8", "v": 0, "note": "twins, not Natalie Albino"}
+{"k": "91c85a9cf74d", "v": 1, "note": ""}
+{"k": "92543b79f811", "v": 0, "note": ""}
+{"k": "9273e735afd5", "v": 0, "note": ""}
+{"k": "92b14f404553", "v": 0, "note": ""}
+{"k": "9308e8fe7529", "v": 0, "note": ""}
+{"k": "9326bdb48b20", "v": 0, "note": ""}
+{"k": "93dc20257656", "v": 0, "note": ""}
+{"k": "93f20a7b99cf", "v": 0, "note": ""}
+{"k": "94021e4240f4", "v": 0, "note": ""}
+{"k": "9407264c766d", "v": 0, "note": "rule 3: two persons"}
+{"k": "94bd6993b1f1", "v": 0, "note": ""}
+{"k": "94bec43941ec", "v": 0, "note": ""}
+{"k": "952e87f34753", "v": 1, "note": ""}
+{"k": "95c4c9256d60", "v": 0, "note": "rule 7: city, not namesake"}
+{"k": "96adcd809365", "v": 0, "note": ""}
+{"k": "96fbf239a6c6", "v": 0, "note": ""}
+{"k": "9711f21bf90f", "v": 0, "note": ""}
+{"k": "971fb4a7e9b9", "v": 1, "note": "rule 1: hospital in Dubai"}
+{"k": "97548a9dcfc3", "v": 0, "note": ""}
+{"k": "9771a93e31ea", "v": 1, "note": ""}
+{"k": "97804067fa7a", "v": 0, "note": ""}
+{"k": "97b8da635917", "v": 0, "note": ""}
+{"k": "97cf165ab149", "v": 0, "note": "restates the country, not its location"}
+{"k": "97de3d91691b", "v": 1, "note": ""}
+{"k": "984c1474726f", "v": 0, "note": ""}
+{"k": "98608139d4bb", "v": 1, "note": "rule 1: Forli within Italy"}
+{"k": "9865c6d5d86f", "v": 0, "note": ""}
+{"k": "987a3cacb21c", "v": 0, "note": ""}
+{"k": "98872fa2af8e", "v": 0, "note": ""}
+{"k": "98eac28c0880", "v": 0, "note": ""}
+{"k": "99590bdc8af0", "v": 0, "note": ""}
+{"k": "99694a417da8", "v": 1, "note": "rule 5: University of Prague = Charles University"}
+{"k": "99fb85bc666e", "v": 0, "note": "different span"}
+{"k": "9a2431b80aaa", "v": 0, "note": ""}
+{"k": "9a4954ccc559", "v": 0, "note": "rule 2: Los Angeles broader than Crenshaw"}
+{"k": "9a5ef49fa0c5", "v": 1, "note": ""}
+{"k": "9a805953f89e", "v": 0, "note": "rule 7: commits to Elisabeth"}
+{"k": "9ae9d26b0715", "v": 0, "note": ""}
+{"k": "9b6a8c08a91d", "v": 0, "note": ""}
+{"k": "9be82e7f1250", "v": 0, "note": ""}
+{"k": "9bebcef122ce", "v": 0, "note": "rule 7: gallery, not founder"}
+{"k": "9bed9facd956", "v": 1, "note": ""}
+{"k": "9c0c73319d90", "v": 0, "note": "rule 2: Scotland broader"}
+{"k": "9c1f0ede500d", "v": 0, "note": ""}
+{"k": "9c2536048eaf", "v": 0, "note": "restates county, not capital"}
+{"k": "9c2867bd8c1e", "v": 0, "note": ""}
+{"k": "9c441eb50260", "v": 0, "note": "rule 4: bare nationality"}
+{"k": "9c9151c7ad33", "v": 0, "note": "rule 3: two persons named"}
+{"k": "9d0ec54cb0f4", "v": 0, "note": ""}
+{"k": "9d612cbd7dad", "v": 1, "note": ""}
+{"k": "9d7808934a7b", "v": 0, "note": ""}
+{"k": "9dac0a700b57", "v": 1, "note": "rule 1: Cape Verde within central Atlantic"}
+{"k": "9e0a84d888f2", "v": 0, "note": "no entity named"}
+{"k": "9e155f300e98", "v": 0, "note": ""}
+{"k": "9e1ba8e30f53", "v": 0, "note": "character, not the show"}
+{"k": "9e40969fa7be", "v": 0, "note": ""}
+{"k": "9e43d92d5497", "v": 1, "note": "English = England nationality"}
+{"k": "9e5811aacce9", "v": 1, "note": "rule 1: Spoleto within Italy"}
+{"k": "9e5d73fed4cf", "v": 0, "note": ""}
+{"k": "9e786b4f7d9b", "v": 1, "note": ""}
+{"k": "9e8ded75e1c5", "v": 0, "note": ""}
+{"k": "9ed66b4e7594", "v": 0, "note": ""}
+{"k": "9eecaee69d44", "v": 1, "note": "rule 4: different countries entails no"}
+{"k": "9ef5657e64ac", "v": 0, "note": ""}
+{"k": "9f6af95a4b26", "v": 0, "note": "rule 6: family, not Jackson 5"}
+{"k": "9f93068a4004", "v": 1, "note": "pantheon = religion, as item 12"}
+{"k": "9f9a33694250", "v": 0, "note": ""}
+{"k": "a010a17ee8b9", "v": 0, "note": "broader era, different"}
+{"k": "a149f2119bbb", "v": 1, "note": ""}
+{"k": "a18c5a4d7f28", "v": 0, "note": ""}
+{"k": "a1a0e6f80c35", "v": 0, "note": ""}
+{"k": "a1b9289a8972", "v": 1, "note": ""}
+{"k": "a1cce073e90b", "v": 0, "note": "Germany not same entity as East Francia"}
+{"k": "a1f01f467ab0", "v": 0, "note": ""}
+{"k": "a250d08ace64", "v": 0, "note": ""}
+{"k": "a2e5fcda7cb6", "v": 0, "note": "rule 4: polarity opposite"}
+{"k": "a2fb714b17d7", "v": 0, "note": ""}
+{"k": "a37f19143ebf", "v": 0, "note": ""}
+{"k": "a3de3fe81510", "v": 0, "note": ""}
+{"k": "a3fc955a94e6", "v": 1, "note": "Osiris is question referent; names Egyptian pantheon"}
+{"k": "a474ac7c48ee", "v": 0, "note": ""}
+{"k": "a480a556130f", "v": 1, "note": ""}
+{"k": "a4b6810369fd", "v": 0, "note": ""}
+{"k": "a4d5c1744798", "v": 0, "note": ""}
+{"k": "a5052e0a96f9", "v": 1, "note": ""}
+{"k": "a579cbfa3ede", "v": 1, "note": "rule 1: Spoleto within Italy"}
+{"k": "a60105ae8029", "v": 0, "note": ""}
+{"k": "a642b70a1e55", "v": 1, "note": "rule 4: British directors entails both British"}
+{"k": "a66a9a3227b7", "v": 0, "note": ""}
+{"k": "a68bfcb56772", "v": 0, "note": ""}
+{"k": "a73adb60299e", "v": 0, "note": ""}
+{"k": "a75f19a52bec", "v": 0, "note": ""}
+{"k": "a7878eb0a4ae", "v": 0, "note": "rule 2: Scotland broader"}
+{"k": "a79748defe88", "v": 0, "note": ""}
+{"k": "a7a3191367c7", "v": 1, "note": "expulsion matches; agent omitted"}
+{"k": "a7bb5c8352c6", "v": 0, "note": "rule 1: city given, county asked"}
+{"k": "a7cfddcb58be", "v": 0, "note": "rule 2: state broader"}
+{"k": "a8089d772a4e", "v": 1, "note": ""}
+{"k": "a83a5c515c19", "v": 0, "note": ""}
+{"k": "a85d53960f54", "v": 1, "note": "rule 4: different countries entails no"}
+{"k": "a870a72c5acf", "v": 0, "note": "vague, not 661"}
+{"k": "a8e6bca48c42", "v": 0, "note": "rule 4: polarity opposite"}
+{"k": "a90b1584ae29", "v": 0, "note": "rule 2: county broader"}
+{"k": "a96c53e29485", "v": 1, "note": ""}
+{"k": "a993a36668f7", "v": 0, "note": ""}
+{"k": "aa438426d72d", "v": 0, "note": ""}
+{"k": "aa91886210f5", "v": 0, "note": ""}
+{"k": "aaba355dd995", "v": 0, "note": "rule 3: two candidates"}

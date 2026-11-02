@@ -1,0 +1,16 @@
+# cbe.bench_disk on the laptop (GTX 1650 Mobile 4 GB, local NVMe ~1.8 GB/s by bench/disk_bench.py: 1.64-1.76 GB/s), 2026-10-19
+# fix2a lazy (bench/lazy_bench.py --launch-ops 300, 151 MB): ram 81 / lazy 152 ms (16 threads), 76 / 104 (4), 77 / 94 (2)
+[cbe.bench_disk] 3 chunks x 450 tokens = 151 MB, layer 1 matmuls + 300 launches x 48, readers 1 + kernel readahead
+  ram   loop    81.7 ms (min 72.7), host blocked on disk    0.0 ms
+  sync  loop   177.0 ms (min 159.4), host blocked on disk   94.6 ms
+  lazy  loop   168.7 ms (min 94.9), host blocked on disk   38.2 ms
+[cbe.bench_disk] 6 chunks x 450 tokens = 302 MB, layer 1 matmuls + 300 launches x 48, readers 1 + kernel readahead
+  ram   loop    80.9 ms (min 80.5), host blocked on disk    0.0 ms
+  sync  loop   246.5 ms (min 245.9), host blocked on disk  166.0 ms
+  lazy  loop   169.0 ms (min 165.3), host blocked on disk   81.7 ms
+  ram   loop    70.1 ms (min 69.5), host blocked on disk    0.0 ms
+  sync  loop   153.8 ms (min 150.8), host blocked on disk   83.0 ms
+  lazy  loop   133.1 ms (min 116.3), host blocked on disk   39.2 ms
+  ram   loop    70.9 ms (min 69.5), host blocked on disk    0.0 ms
+  sync  loop   153.8 ms (min 151.0), host blocked on disk   82.8 ms
+  lazy  loop    97.9 ms (min 91.0), host blocked on disk   16.9 ms

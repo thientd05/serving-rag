@@ -1,0 +1,5 @@
+full-apc-kvturboquant_4bit_nc-a8fp8-gpu_memory_utilization0.98-long_prefill_token_threshol
+  wall 248 s, busy 247 s (100%); steps 3057: with prefill 154 (20% of busy time, median 316 ms, prefill tokens/step 1345), decode-only 2903 (80%, median 53 ms)
+  decode-only step ms by batch: 1:17, 2:25, 3:33, 5:48, 6:52, 7:56, 8:62, 9:71, 11:119, 12:109, 13:116, 14:119, 15:130, 16:145
+  running mean 7.5 max 16; waiting mean 0.4 max 11; KV usage mean 18%, time at >= 95 %: 0%; preemptions 0
+  while requests wait (11% of steps): KV >= 95 % in 0%, running == 16 in 99%

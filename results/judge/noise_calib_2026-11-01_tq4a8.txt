@@ -1,0 +1,8 @@
+# 5000 questions answered by all runs; judge accuracy full_sep-sA 0.4566, full_sep-sA-b4-shuf1 0.4576, full_sep-sA-b8-shuf2 0.4588
+  noise full_sep-sA vs full_sep-sA-b4-shuf1: drop -0.22 % [lower95 -1.03, upper95 +0.57]  lost/gained 59/64  flips 123 (2.46 %)
+  noise full_sep-sA vs full_sep-sA-b8-shuf2: drop -0.48 % [lower95 -1.25, upper95 +0.30]  lost/gained 53/64  flips 117 (2.34 %)
+  noise full_sep-sA-b4-shuf1 vs full_sep-sA-b8-shuf2: drop -0.26 % [lower95 -1.10, upper95 +0.57]  lost/gained 65/71  flips 136 (2.72 %)
+# m_full = 0.48 %   flip noise = 125.3 (2.51 %)
+full_sep-sA-kvturboquant_4bit_nc-a8fp8
+  drop -0.74 % [lower95 -1.92, upper95 +0.41]  worst = upper95 - m_full -0.08 %
+  lost/gained 123/140  flips 263 (5.26 %)  minus noise +137.7 (+2.75 %)  x noise 2.1

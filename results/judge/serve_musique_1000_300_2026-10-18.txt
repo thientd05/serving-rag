@@ -1,0 +1,4 @@
+musique requests [1000, 1300): system n F1 judge-acc lost gained p(McNemar) unjudged
+  full     300 0.320 0.290    0    0 1.000 0
+  prefix   300 0.310 0.273    6    1 0.125 0
+  blend    300 0.313 0.277   10    6 0.454 0

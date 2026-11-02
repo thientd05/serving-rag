@@ -1,0 +1,15 @@
+full-apc-max_num_batched_tokens2048-max_num_seqs16-slo10_0.15_0.9q0.99p300-ragpulse-p12.js
+  wall 923 s, busy 861 s (93%); steps 27732: with prefill 605 (17% of busy time, median 305 ms, prefill tokens/step 1504), decode-only 27127 (83%, median 24 ms)
+  decode-only step ms by batch: 1:13, 2:18, 3:22, 4:26, 5:29, 6:33, 7:36, 8:39, 9:42, 10:43, 11:46, 12:48
+  running mean 3.9 max 13; waiting mean 0.0 max 3; KV usage mean 35%, time at >= 95 %: 1%; preemptions 2
+  while requests wait (1% of steps): KV >= 95 % in 54%, running == 16 in 0%
+full-apc-max_num_batched_tokens2048-max_num_seqs16-slo10_0.15_0.9q0.99p300-ragpulse-p13.js
+  wall 126 s, busy 126 s (100%); steps 2953: with prefill 108 (23% of busy time, median 326 ms, prefill tokens/step 1458), decode-only 2845 (77%, median 29 ms)
+  decode-only step ms by batch: 1:13, 2:18, 3:20, 4:24, 5:28, 6:30, 7:35, 8:42, 9:45, 10:47, 11:48, 12:49
+  running mean 6.3 max 12; waiting mean 1.5 max 10; KV usage mean 52%, time at >= 95 %: 21%; preemptions 1
+  while requests wait (32% of steps): KV >= 95 % in 62%, running == 16 in 0%
+full-apc-gpu_memory_utilization0.98-long_prefill_token_threshold1536-max_num_batched_token
+  wall 160 s, busy 159 s (100%); steps 3138: with prefill 152 (26% of busy time, median 307 ms, prefill tokens/step 1447), decode-only 2986 (74%, median 31 ms)
+  decode-only step ms by batch: 1:13, 2:17, 3:20, 4:24, 5:28, 6:30, 7:34, 8:39, 9:51, 10:52, 11:53, 12:52, 13:55, 14:56, 15:58
+  running mean 7.5 max 16; waiting mean 1.2 max 11; KV usage mean 51%, time at >= 95 %: 24%; preemptions 7
+  while requests wait (29% of steps): KV >= 95 % in 77%, running == 16 in 0%

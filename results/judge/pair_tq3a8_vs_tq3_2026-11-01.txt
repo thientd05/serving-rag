@@ -1,0 +1,1 @@
+#4 (full_sep-sA-kvturboquant_3bit_nc-a8fp8) vs #3 (full_sep-sA-kvturboquant_3bit_nc), paired, n=5000: acc #3 0.4408 #4 0.4414  drop -0.14 % [lower95 -1.41, upper95 +1.14]  lost/gained 142/145

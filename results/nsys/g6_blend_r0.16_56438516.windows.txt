@@ -1,0 +1,26 @@
+g6_blend_r0.16: dropped 2 of 6 windows with no GPU op (truncated trace)
+ window ms: [470, 318, 325, 306]
+g6_blend_r0.16: 4 blend windows, mean 355 ms; GPU busy 39% of window time
+ memcpy/memset per window: {'[CUDA memcpy Host-to-Device]': '12.5 ms, 306 MB', '[CUDA memcpy Device-to-Device]': '0.0 ms, 4 MB'}
+ top kernels (ms/window):
+      57.2  void marlin_moe_wna16::Marlin<(long)1125899906909960, (long)1125899907892224, (l
+      18.2  void flash::flash_fwd_kernel<Flash_fwd_kernel_traits<(int)128, (int)64, (int)64,
+      17.8  void marlin::Marlin<(long)1125899906909960, (long)1125899907892224, (long)112589
+       6.2  void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kerne
+       3.1  void at::native::index_elementwise_kernel<(int)128, (int)4, void at::native::gpu
+       2.6  void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda
+       2.5  void at::native::elementwise_kernel<(int)128, (int)2, void at::native::gpu_kerne
+       2.4  void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, (int)8, (bool)0>(T1 *, co
+       2.3  void at::native::vectorized_elementwise_kernel<(int)4, void at::native::<unnamed
+       2.3  void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &vllm::silu_kernel<
+       2.0  void at::native::vectorized_elementwise_kernel<(int)4, at::native::bfloat16_copy
+       1.9  void at::native::vectorized_elementwise_kernel<(int)4, at::native::CUDAFunctor_a
+ top CUDA API (ms/window, CPU side):
+      61.2  cudaLaunchKernel
+      22.6  cudaStreamSynchronize
+      19.2  cuLibraryLoadData
+       8.3  cudaMemcpyAsync
+       2.3  cuKernelGetName
+       1.1  cudaMalloc
+       0.9  cudaStreamIsCapturing
+       0.5  cudaEventRecordWithFlags

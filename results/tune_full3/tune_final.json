@@ -1,0 +1,15 @@
+{
+ "cfg": {
+  "apc": "on",
+  "engine": {
+   "max_num_batched_tokens": 2048,
+   "max_num_seqs": 16
+  },
+  "env": {}
+ },
+ "converged": true,
+ "hi": 13,
+ "lo": 12,
+ "preempt": 8,
+ "sweeps": 1
+}

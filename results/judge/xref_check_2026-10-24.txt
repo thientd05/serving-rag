@@ -1,0 +1,15 @@
+threshold 1% + m_full = 3.53%   (m_full 2.53%, same-machine pairs 0.85-3.33%)
+judge-correct: 108582 full 123/350; 109442 full 122, 122, 122, 122, 124, 122
+
+# 1. full 108582 vs full 109442 (cross-machine)
+   109442 b1              vs 108582 full  lost/gained 2/3  upper95 2.24%
+   109442 -b4             vs 108582 full  lost/gained 2/3  upper95 2.21%
+   109442 -b8             vs 108582 full  lost/gained 2/3  upper95 2.26%
+   109442 -b4-shuf1       vs 108582 full  lost/gained 1/2  upper95 1.57%
+   109442 -b8-shuf2       vs 108582 full  lost/gained 2/1  upper95 3.20%
+   109442 r1b-full        vs 108582 full  lost/gained 1/2  upper95 1.57%
+   mean 2.17%  range 1.57..3.20%
+
+# 2. quant on 108582: official (vs 108582 full) and seen from 109442 (vs each 109442 full)
+   KV TurboQuant K3V4 (same machine)    official 8.11% (7/2) fail  |  from 109442 mean 7.73% (range 7.09..9.38) fail
+   KV TurboQuant 3-bit (same machine)   official 8.15% (7/2) fail  |  from 109442 mean 7.80% (range 7.09..9.40) fail

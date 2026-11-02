@@ -1,0 +1,5 @@
+{"_meta": {"host": "thienta-Nitro-AN515-45", "vast_id": null, "gpu": ["NVIDIA GeForce GTX 1650, 580.178.04, 3, 16, 4096 MiB"], "argv": ["bench/tok_per_word.py"], "start_utc": "2026-10-23T06:09:26Z", "model": "Qwen/Qwen3-30B-A3B-Instruct-2507"}}
+{"_key": "musique", "_t": 1792735766.501, "ds": "musique", "answers": 150, "words": 400, "tokens": 693, "tok_per_word": 1.7325}
+{"_key": "wikimqa", "_t": 1792735766.526, "ds": "wikimqa", "answers": 200, "words": 454, "tokens": 848, "tok_per_word": 1.8678}
+{"_key": "samsum", "_t": 1792735766.568, "ds": "samsum", "answers": 200, "words": 4167, "tokens": 5286, "tok_per_word": 1.2685}
+{"_key": "multinews", "_t": 1792735766.605, "ds": "multinews", "answers": 60, "words": 13091, "tokens": 16695, "tok_per_word": 1.2753}

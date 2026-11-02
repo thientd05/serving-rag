@@ -1,0 +1,67 @@
+[
+ {
+  "adopted": false,
+  "error": null,
+  "flag": "max_num_batched_tokens",
+  "from": 2048,
+  "hi": 8,
+  "inc_surv": 54,
+  "lo": null,
+  "round": 0,
+  "surv": 54,
+  "value": 1792,
+  "why": ""
+ },
+ {
+  "adopted": false,
+  "error": null,
+  "flag": "max_num_batched_tokens",
+  "from": 2048,
+  "hi": 8,
+  "inc_surv": 54,
+  "lo": null,
+  "round": 0,
+  "surv": 54,
+  "value": 3072,
+  "why": ""
+ },
+ {
+  "adopted": false,
+  "error": null,
+  "flag": "max_num_seqs",
+  "from": 16,
+  "hi": 8,
+  "inc_surv": 54,
+  "lo": null,
+  "round": 0,
+  "surv": 35,
+  "value": 12,
+  "why": ""
+ },
+ {
+  "adopted": false,
+  "error": null,
+  "flag": "max_num_seqs",
+  "from": 16,
+  "hi": 8,
+  "inc_surv": 54,
+  "lo": null,
+  "round": 0,
+  "surv": 41,
+  "value": 24,
+  "why": ""
+ },
+ {
+  "adopted": false,
+  "error": null,
+  "flag": "long_prefill_token_threshold",
+  "from": 1536,
+  "hi": 8,
+  "inc_surv": 54,
+  "lo": null,
+  "round": 0,
+  "surv": 54,
+  "value": 1280,
+  "why": ""
+ }
+]

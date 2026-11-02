@@ -1,0 +1,38 @@
+# Mẫu PR vLLM tạo 2026-06-01..06-14 (n=1202), trạng thái kiểm 2026-10-30. Sinh bằng scratchpad pranal.py / firsttimer.py (logic mô tả ở reports/l4_hw_upstream.md §7)
+overall n 1202 merged 43%
+## author_association
+  CONTRIBUTOR                  n= 721 merged  49%  still-open  11%  median d2merge 5
+  NONE                         n= 256 merged   0%  still-open  39%  median d2merge -
+  MEMBER                       n= 177 merged  78%  still-open   4%  median d2merge 0.0
+  COLLABORATOR                 n=  48 merged  67%  still-open  10%  median d2merge 0.0
+## title tag (PR may count in several)
+  bugfix                       n= 318 merged  45%  still-open  14%  median d2merge 2
+  (no tag)                     n= 276 merged  22%  still-open  22%  median d2merge 2.0
+  (other tag)                  n= 232 merged  53%  still-open  12%  median d2merge 3.0
+  rocm                         n=  64 merged  64%  still-open  16%  median d2merge 2
+  ci                           n=  58 merged  76%  still-open   2%  median d2merge 0.0
+  core                         n=  46 merged  39%  still-open  28%  median d2merge 8.5
+  perf                         n=  40 merged  65%  still-open  15%  median d2merge 7.5
+  xpu                          n=  38 merged  63%  still-open   3%  median d2merge 6.5
+  kernel                       n=  38 merged  29%  still-open  29%  median d2merge 1
+  frontend                     n=  34 merged  53%  still-open  18%  median d2merge 4.0
+  model                        n=  34 merged  47%  still-open  18%  median d2merge 3.0
+  doc                          n=  22 merged  32%  still-open  14%  median d2merge 2
+  spec decode                  n=  21 merged  29%  still-open  29%  median d2merge 7.5
+  feature                      n=  19 merged  32%  still-open  26%  median d2merge 32.0
+  refactor                     n=  18 merged  83%  still-open   0%  median d2merge 0
+  v1                           n=  16 merged  25%  still-open  19%  median d2merge 9.0
+  cpu                          n=  15 merged  93%  still-open   7%  median d2merge 6.5
+  misc                         n=  14 merged  43%  still-open   7%  median d2merge 2.0
+## hardware/area keyword in title
+  (none)                       n=1027 merged  42%  still-open  15%  median d2merge 2.0
+  moe                          n=  83 merged  42%  still-open  19%  median d2merge 11
+  rocm/amd                     n=  80 merged  60%  still-open  18%  median d2merge 2.5
+  sm89/ada/l4/4090/l40s        n=  17 merged  47%  still-open   6%  median d2merge 23.5
+  hopper sm90/h100/h200        n=  12 merged  33%  still-open  25%  median d2merge 1.0
+top labels [('ready', 560), ('v1', 390), ('bug', 341), ('needs-rebase', 271), ('ci/build', 185), ('nvidia', 166), ('documentation', 157), ('frontend', 136), ('stale', 128), ('rocm', 127), ('kv-connector', 118), ('tool-calling', 80), ('qwen', 76), ('rust', 76), ('verified', 67)]
+
+# Người lần đầu: lấy mẫu 45/323 tác giả CONTRIBUTOR, 18 chưa có PR merge nào trước 2026-06-01
+# => ước tính ~41 % tác giả mới có >=1 PR được merge (khoảng tin cậy thô 26-55 %, do mẫu 18/45)
+
+# PR 'tuned' trong tiêu đề 2026-03..08: 17/51 merged; 'config'+'moe': 18/67 merged

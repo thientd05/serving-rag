@@ -1,0 +1,49 @@
+# Claude Code
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+.mcp.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Build outputs (nvcc binaries, extensions)
+build/
+*.o
+*.so
+*.out
+
+# Large artifacts: model weights, datasets, precomputed KV, profiler dumps
+models/
+data/
+kv_cache/
+*.safetensors
+*.bin
+*.pt
+*.nsys-rep
+*.ncu-rep
+*.sqlite
+
+# Secrets / local env
+.env
+*.pem
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Remote job state / logs (infra/remote.py)
+jobs/
+logs/
+
+# Added 2026-11-02 (first commit): local venv for the laptop; upstream sources (vLLM v0.31.0, CacheBlend: own git
+# repos, pinned versions in docs/config.md) and downloaded datasets/papers under third_party/
+.venv-vllm/
+third_party/

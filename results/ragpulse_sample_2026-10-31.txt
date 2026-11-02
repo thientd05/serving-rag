@@ -1,0 +1,19 @@
+           whole trace n= 34987  in mean   3647 p50   3336 p90   5509 p99  11822  out mean   359 (se    1) p50   309 p90   674  passages 0.74
+--- plain shuffle, seed 0
+       0.5 req/s first n=   300  in mean   3619 p50   3321 p90   5522 p99  10534  out mean   319 (se   13) p50   269 p90   644  passages 0.76
+    0.5946 req/s first n=   357  in mean   3537 p50   3271 p90   5426 p99  10534  out mean   319 (se   12) p50   269 p90   646  passages 0.74
+    0.7071 req/s first n=   425  in mean   3568 p50   3271 p90   5445 p99  10534  out mean   326 (se   11) p50   273 p90   635  passages 0.74
+    0.8409 req/s first n=   505  in mean   3565 p50   3282 p90   5426 p99  11403  out mean   332 (se   10) p50   277 p90   651  passages 0.74
+       1.0 req/s first n=   600  in mean   3573 p50   3299 p90   5479 p99  12438  out mean   337 (se    9) p50   282 p90   664  passages 0.74
+    1.4142 req/s first n=   849  in mean   3597 p50   3323 p90   5467 p99  12335  out mean   346 (se    8) p50   296 p90   664  passages 0.75
+       2.0 req/s first n=  1200  in mean   3617 p50   3314 p90   5520 p99  12017  out mean   347 (se    7) p50   300 p90   667  passages 0.74
+       4.0 req/s first n=  2400  in mean   3611 p50   3319 p90   5501 p99  11536  out mean   356 (se    5) p50   308 p90   671  passages 0.74
+--- stratified (used), seed 0
+       0.5 req/s first n=   300  in mean   3579 p50   3335 p90   5469 p99  11869  out mean   359 (se   14) p50   310 p90   691  passages 0.76
+    0.5946 req/s first n=   357  in mean   3557 p50   3322 p90   5424 p99  10656  out mean   360 (se   13) p50   310 p90   680  passages 0.75
+    0.7071 req/s first n=   425  in mean   3564 p50   3325 p90   5446 p99  10558  out mean   359 (se   12) p50   310 p90   671  passages 0.74
+    0.8409 req/s first n=   505  in mean   3555 p50   3325 p90   5425 p99  10558  out mean   359 (se   11) p50   308 p90   671  passages 0.74
+       1.0 req/s first n=   600  in mean   3575 p50   3335 p90   5454 p99  10656  out mean   360 (se   10) p50   310 p90   680  passages 0.74
+    1.4142 req/s first n=   849  in mean   3620 p50   3361 p90   5490 p99  11080  out mean   359 (se    8) p50   310 p90   680  passages 0.74
+       2.0 req/s first n=  1200  in mean   3594 p50   3325 p90   5490 p99  10965  out mean   359 (se    7) p50   309 p90   674  passages 0.74
+       4.0 req/s first n=  2400  in mean   3597 p50   3335 p90   5508 p99  10664  out mean   359 (se    5) p50   309 p90   675  passages 0.74

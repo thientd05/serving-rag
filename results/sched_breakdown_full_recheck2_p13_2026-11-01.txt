@@ -1,0 +1,5 @@
+full-apc-gpu_memory_utilization0.98-long_prefill_token_threshold1536-max_num_batched_token
+  wall 147 s, busy 146 s (100%); steps 3049: with prefill 139 (25% of busy time, median 284 ms, prefill tokens/step 1408), decode-only 2910 (75%, median 30 ms)
+  decode-only step ms by batch: 1:13, 2:17, 3:20, 4:24, 5:28, 6:30, 7:34, 8:47, 9:50, 10:46, 11:51, 12:52, 13:54, 14:55
+  running mean 7.0 max 15; waiting mean 1.2 max 11; KV usage mean 50%, time at >= 95 %: 19%; preemptions 8
+  while requests wait (28% of steps): KV >= 95 % in 63%, running == 16 in 0%

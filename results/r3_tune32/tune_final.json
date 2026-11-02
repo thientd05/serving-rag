@@ -1,0 +1,22 @@
+{
+ "cfg": {
+  "apc": "on",
+  "engine": {
+   "gpu_memory_utilization": 0.98,
+   "long_prefill_token_threshold": 1536,
+   "max_num_batched_tokens": 2048,
+   "max_num_seqs": 32
+  },
+  "env": {
+   "TQGQA": "fp16"
+  }
+ },
+ "lo": 18,
+ "hi": 19,
+ "inc": {
+  "hi": 19,
+  "lo": 18,
+  "surv": 127
+ },
+ "from": "results/r3_tune/combo_max_num_seqs_32.json"
+}

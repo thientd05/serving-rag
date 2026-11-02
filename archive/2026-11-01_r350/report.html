@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lọc phương pháp lossy</title>
+<style>
+:root {
+  --bg: #fbfaf7; --fg: #1d1f23; --muted: #5d636e; --line: #dcd8cf; --card: #ffffff;
+  --accent: #2f5d8a; --pass: #2e7d4f; --fail: #b4473d; --soon: #8a6d1f; --soon-bg: #fbf3dc;
+  --noise: rgba(120,120,120,.16); --code: #f1eee7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #16181c; --fg: #e6e4df; --muted: #a2a7b0; --line: #343840; --card: #1e2126;
+    --accent: #7fb0e0; --pass: #5cc489; --fail: #e3776c; --soon: #e0c26a; --soon-bg: #2c2717;
+    --noise: rgba(200,200,200,.12); --code: #262a30;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #16181c; --fg: #e6e4df; --muted: #a2a7b0; --line: #343840; --card: #1e2126;
+  --accent: #7fb0e0; --pass: #5cc489; --fail: #e3776c; --soon: #e0c26a; --soon-bg: #2c2717;
+  --noise: rgba(200,200,200,.12); --code: #262a30;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 "Source Serif 4", Georgia, "Times New Roman", serif; }
+main { max-width: 860px; margin: 0 auto; padding: 40px 16px 80px; }
+h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 .4rem; }
+h2 { font-size: 1.3rem; margin: 2.6rem 0 .8rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+h3 { font-size: 1.08rem; margin: 1.8rem 0 .5rem; }
+p, li { hyphens: auto; }
+.meta { color: var(--muted); font-size: .92rem; margin-bottom: 1.6rem; }
+.abstract { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px 20px; }
+.abstract b:first-child { font-variant: small-caps; letter-spacing: .03em; }
+table { width: 100%; border-collapse: collapse; margin: .8rem 0 1.2rem; font-size: .9rem;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-weight: 600; color: var(--muted); border-bottom: 2px solid var(--line); }
+td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wrap { overflow-x: auto; }
+.pass { color: var(--pass); font-weight: 600; }
+.fail { color: var(--fail); font-weight: 600; }
+.soon { display: inline-block; background: var(--soon-bg); color: var(--soon); border: 1px solid var(--soon);
+  border-radius: 999px; padding: 0 9px; font: 600 .78rem/1.6 system-ui, sans-serif; vertical-align: middle; }
+.box { border-left: 3px solid var(--accent); background: var(--card); padding: 10px 16px; margin: 1rem 0; }
+.box.soonbox { border-left-color: var(--soon); }
+.formula { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--code); padding: 10px 14px;
+  border-radius: 6px; font-size: .9rem; overflow-x: auto; white-space: pre-wrap; }
+a { color: var(--accent); }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .86em; background: var(--code);
+  padding: 1px 4px; border-radius: 3px; }
+figure { margin: 1.2rem 0; }
+figcaption { color: var(--muted); font-size: .88rem; margin-top: .4rem; }
+figure img { width: 100%; height: auto; display: block; background: #fff; border-radius: 6px; padding: 8px; }
+ol.refs { font-size: .88rem; padding-left: 1.4rem; }
+ol.refs li { margin-bottom: .3rem; }
+.toc { font-size: .92rem; columns: 2; column-gap: 32px; }
+@media (max-width: 600px) { .toc { columns: 1; } h1 { font-size: 1.45rem; } }
+.muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Tăng thông lượng phục vụ RAG cho Qwen3-30B-A3B trên một GPU L4: lọc các phương pháp có tổn hao theo chất lượng rồi theo thông lượng</h1>
+<div class="meta">Báo cáo tạm thời · cập nhật 2026-10-31 · Các mục gắn nhãn <span class="soon">sắp có</span> chưa có số đo.</div>
+
+<div class="abstract">
+<p><b>Tóm tắt.</b> Bài toán là phục vụ hỏi đáp có truy xuất (RAG) với prompt dài (vài nghìn token) cho mô hình
+Qwen3-30B-A3B lượng tử hóa 4 bit trên một GPU NVIDIA L4 24 GB, sao cho số request mỗi giây đạt cao nhất mà vẫn giữ
+được độ trễ chấp nhận được. Nhiều kỹ thuật tăng thông lượng phải trả giá bằng chất lượng câu trả lời, ví dụ tái dùng KV
+cache không theo tiền tố (CacheBlend) hay lượng tử hóa KV cache. Chúng tôi đánh giá các kỹ thuật này qua ba vòng.
+<b>Vòng 1</b> loại mọi phương pháp có mức tụt độ đúng, tính theo cận trên của khoảng tin cậy 95 % rồi trừ đi mức dao
+động tự nhiên của chính mô hình gốc, vượt quá 1 %. Độ đúng do một giám khảo LLM chấm. Từ vòng 1 chỉ
+chọn <b>một</b> phương pháp: phương pháp có thiệt hại chất lượng xấu nhất nhỏ nhất. <b>Vòng 2</b> tinh chỉnh tối đa
+phương pháp đó và mô hình gốc (full) bằng mọi cờ không tổn hao có sẵn trong engine, cùng một ngân sách, rồi so thông
+lượng tối đa dưới SLO của hai bên. <b>Vòng 3</b> viết kernel CUDA riêng cho phương pháp đó.
+Kết quả vòng 1:
+</p>
+<ul>
+<li>CacheBlend ở r ≤ 0.5 bị loại. Ở tỉ lệ tính lại r = 0.16 mà paper khuyến nghị, cận trên mức tụt là 21 %. Chỉ r = 0.8
+đạt, sát ngưỡng (thiệt hại xấu nhất 0.2 %), nhưng ở r này TTFT một request đã chậm hơn full.</li>
+<li>Dao động của chính mô hình gốc là 2.13 %, đo từ 5 lần chạy trên cùng một máy (mục 5.1); mọi cận trên được trừ đi
+mức này rồi so với 1 %. Mọi câu trả lời quyết định kết quả được ba hội đồng giám khảo mù chấm lại, và các câu trả lời
+chỉ khác nhau về chữ hoa hay dấu câu được ép cùng điểm (mục 5.2).</li>
+<li>Trong tám kiểu lượng tử hóa KV có sẵn trong vLLM, hai biến thể TurboQuant (4-bit, K8V4) qua vòng. Chúng cho pool KV
+lớn gấp 2.3–3.1 lần, và TTFT của một request gần như không đổi. Hai biến thể 3-bit (K3V4, 3-bit) bị loại khi đo lại
+cùng máy với mô hình gốc (cận trên 7.0 % và 8.1 %).</li>
+<li>Lượng tử hóa activation sang FP8 (W4A8) qua vòng, sát ngưỡng (thiệt hại xấu nhất 0.1 %), với prefill nhanh hơn
+~12 %. Tổ hợp W4A8 FP8 + TurboQuant 4-bit cũng qua vòng (0.0 %), với prefill nhanh hơn 13 % và pool KV lớn gấp 3.1
+lần; tổ hợp với TurboQuant K8V4 trượt (1.6 %). Giảm số expert mỗi token (top-k 6, 7) bị loại; W4A8 INT8 gặp lỗi kernel.</li>
+<li>Năm cấu hình qua vòng 1: TurboQuant 4-bit, TurboQuant K8V4, W4A8 FP8 + TurboQuant 4-bit, W4A8 FP8 và CacheBlend
+r = 0.8.</li>
+<li>Các vòng 2–3 <span class="soon">sắp có</span>.</li>
+</ul>
+</div>
+
+<h3>Mục lục</h3>
+<ol class="toc">
+<li><a href="#bai-toan">Bài toán và cấu hình</a></li>
+<li><a href="#phuong-phap">Phương pháp đánh giá</a></li>
+<li><a href="#vong1">Vòng 1: lọc chất lượng</a></li>
+<li><a href="#vong2">Vòng 2 và 3: tinh chỉnh và CUDA</a></li>
+<li><a href="#phat-hien">Phát hiện chung: nhiễu, F1 và giám khảo</a></li>
+<li><a href="#tham-khao">Phụ lục tham khảo: CacheBlend</a></li>
+<li><a href="#han-che">Hạn chế</a></li>
+<li><a href="#refs">Tài liệu tham khảo</a></li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="bai-toan">1. Bài toán và cấu hình</h2>
+
+<p>Trong RAG, mỗi câu hỏi được ghép với vài đoạn văn bản truy xuất được, nên prompt dài hàng nghìn token. Phần lớn
+thời gian và bộ nhớ GPU dành cho hai việc:</p>
+<ul>
+<li><b>Prefill:</b> tính KV cache cho toàn bộ prompt. Bước này quyết định thời gian tới token đầu tiên (TTFT).</li>
+<li><b>Lưu KV cache trong lúc sinh câu trả lời.</b> Dung lượng KV quyết định số request chạy đồng thời được.</li>
+</ul>
+<p>Hai nhóm kỹ thuật nhắm vào hai việc này:</p>
+<ul>
+<li><b>Tái dùng KV</b> (CacheBlend [1]): lưu sẵn KV của từng đoạn văn, ghép lại khi đoạn văn được truy xuất lần nữa,
+chỉ tính lại một phần nhỏ token. Cách này giảm prefill.</li>
+<li><b>Nén KV</b> (lượng tử hóa KV): lưu KV ở 8 hoặc 4 bit thay vì 16 bit, nên chứa được nhiều request hơn.</li>
+</ul>
+<p>Cả hai đều có tổn hao: câu trả lời có thể khác, và sai, so với khi tính đầy đủ.</p>
+
+<div class="wrap"><table>
+<tr><th>Thành phần</th><th>Giá trị cố định</th></tr>
+<tr><td>Mô hình</td><td>Qwen3-30B-A3B-Instruct-2507 (MoE, 48 layer, 4 KV head × 128), trọng số W4A16 (RedHatAI)</td></tr>
+<tr><td>Phần cứng</td><td>1 × NVIDIA L4 24 GB (sm_89), thuê trên vast.ai. Mọi số đầu-cuối đo trên cùng một máy chuẩn.</td></tr>
+<tr><td>Engine</td><td>vLLM 0.31.0. Phần tái dùng KV là engine riêng viết bằng Python, cắm vào vLLM qua cổng KV connector chính thức (Phụ lục A).</td></tr>
+<tr><td>Mốc so sánh</td><td>"Full": vLLM tính lại toàn bộ prompt, KV BF16, không tái dùng.</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="phuong-phap">2. Phương pháp đánh giá</h2>
+
+<h3>2.1 Dữ liệu</h3>
+<p>Bộ chất lượng gồm 150 câu MuSiQue và 200 câu 2WikiMultihopQA, đúng tập con mà CacheBlend dùng [1, §7.1]. Đây đều là
+câu hỏi suy luận nhiều bước, mỗi câu kèm 6 đoạn ngữ cảnh. Hai bộ được <b>gộp thành 350 câu</b> để tăng độ chính xác
+thống kê.</p>
+<p><b>Tải đo thông lượng (từ 2026-10-31): trace RAGPulse [28]</b>, ghi từ một hệ hỏi đáp RAG thật ở một trường đại học
+(34 987 request). Tỉ lệ request có 0 / 6 / 12 đoạn tài liệu là 26 / 37 / 31 %; prompt trung bình 3 647 token, câu trả lời
+trung bình 359 token. Trace chỉ công bố độ dài và mã băm của từng thành phần (không có chữ), nên mỗi mã băm được thay bằng
+một đoạn chữ tiếng Anh thật (Wikipedia) đúng độ dài, cùng mã thì cùng chữ: chữ thật nhưng ghép lại không có nghĩa. Độ dài
+câu trả lời được ép đúng như trace. Mọi mức tải dùng chung phần đầu của một thứ tự request cố định, phân tầng theo độ dài
+prompt và câu trả lời để phần đầu nào cũng giống toàn trace; mỗi lần thử kéo dài ít nhất 600 s (như MLPerf). Trước đó
+tải là MuSiQue "extended" theo [1, §7.1]; chúng tôi đổi vì câu trả lời của nó chỉ dài ~6 token, khác xa tải thật.</p>
+
+<h3>2.2 Chấm chất lượng: giám khảo LLM, kèm F1</h3>
+<p>Mỗi cặp (câu hỏi, đáp án chuẩn, câu trả lời) được một giám khảo LLM (Claude) chấm đúng hoặc sai theo rubric cố định
+bằng văn bản. Giám khảo <b>không biết câu trả lời đến từ hệ nào</b>. Chúng tôi vẫn ghi F1 cạnh mọi kết quả để so được
+với paper. Mục 5.2 giải thích vì sao quyết định dựa trên giám khảo chứ không dựa trên F1.</p>
+
+<h3>2.3 Quy tắc đạt chất lượng</h3>
+<p>Với mỗi phương pháp, so <b>từng câu một</b> với full, ghép cặp trên 350 câu:</p>
+<div class="formula">mức tụt = (số câu full đúng − số câu phương pháp đúng) / số câu full đúng
+
+thiệt hại xấu nhất = cận trên 95 % (một phía) của mức tụt  −  nhiễu của full
+nhiễu của full = trung bình cận trên 95 % của mức tụt khi so full với chính full chạy lại,
+                 qua 10 cặp trong 5 lần chạy trên cùng một máy (batch 1, 4, 8, đổi thứ tự) = 2.13 %
+
+ĐẠT  ⇔  thiệt hại xấu nhất  ≤  1 %</div>
+<p><b>Cận trên 95 %</b> được ước lượng bằng bootstrap [9]:</p>
+<ul>
+<li>Bốc ngẫu nhiên 350 câu <i>có hoàn lại</i> từ chính 350 câu, như thể ra một "bộ đề" khác cùng loại, rồi tính mức tụt.</li>
+<li>Lặp 5000 lần và lấy giá trị mà 95 % số lần nằm dưới. Kết quả là trung vị qua 5 seed.</li>
+</ul>
+<p><b>Thiệt hại xấu nhất</b> là mức tụt xấu nhất (ở độ tin cậy 95 %) sau khi đã trừ đi phần dao động mà chính full
+cũng có khi chạy lại. Đây không phải mức tụt ước lượng: mức tụt ước lượng là cột "Tụt" trong các bảng. Một phương pháp tụt
+trung bình gần 0 nhưng làm đổi đáp án nhiều câu vẫn có thể trượt, vì khoảng tin cậy của nó rộng.</p>
+<p><b>Vì sao 1 % và vì sao trừ nhiễu:</b></p>
+<ul>
+<li>Mức 1 % theo chuẩn MLPerf Inference: hệ tối ưu phải giữ ≥ 99 % chất lượng của bản gốc [2]. Thực hành lượng tử hóa
+trọng số cũng thường nhắm ~99 % [3].</li>
+<li>Phải trừ nhiễu vì chính full chạy hai lần đã lệch nhau vài câu (mục 5.1): so full với chính nó, cận trên đã là
+0–3.9 %. Không trừ thì ngay cả full cũng trượt mức 1 %.</li>
+</ul>
+<p><b>Chọn ứng viên vào vòng 2.</b> Chỉ một cấu hình vào vòng 2: cấu hình có thiệt hại xấu nhất nhỏ nhất trên bộ đo mở
+rộng (5 000 câu). Cấu hình này vào vòng 2 kể cả khi không đạt mức mong muốn 1 %; khi đó nó được ghi rõ là dưới mức
+mong muốn, chấp nhận đánh đổi chất lượng lấy thông lượng. Mức 1 % là quy ước của MLPerf; mức chấp nhận thực tế là lựa
+chọn của người vận hành. Chúng tôi cũng báo tập con các cấu hình mà dữ liệu chưa cho phép khẳng định là kém hơn cấu hình
+tốt nhất [26, 27], để người đọc thấy cấu hình được chọn có tách bạch về mặt thống kê hay không. Mô hình gốc (full) luôn
+vào vòng 2. Luật này chốt trước vòng đo mở rộng.</p>
+
+<h3>2.4 SLO cho thông lượng</h3>
+<p>Thông lượng là số request mỗi giây cao nhất mà hệ vẫn đạt SLO, tìm bằng tìm kiếm nhị phân trên tốc độ đến Poisson
+(như kịch bản Server của MLPerf [2]), kèm sai số. SLO áp cho mọi request:</p>
+<div class="wrap"><table>
+<tr><th>Tiêu chí</th><th>Giá trị</th><th>Căn cứ</th></tr>
+<tr><td>TTFT kỳ vọng</td><td>p99 ≤ 2 s</td><td>MLPerf Llama2-70B Server [2]</td></tr>
+<tr><td>TTFT chịu đựng</td><td>p99 ≤ 10 s</td><td>Giới hạn giữ chú ý 10 s (Nielsen/Miller [4]); người dùng chatbot không đổi hành vi tới 20 s [5]</td></tr>
+<tr><td>Hạn mỗi token decode</td><td>150 ms</td><td>Bằng tốc độ đọc của người đọc nhanh: 300–320 từ/phút [6] × 1.27 token/từ (đo trên tokenizer Qwen3). Sinh nhanh hơn tốc độ đọc không cải thiện trải nghiệm [7].</td></tr>
+<tr><td>Độ mượt decode</td><td>p99 request có ≥ 90 % token đúng hạn</td><td>"Fluidity-index" của Etalon [8]: hạn tích lũy, token về sớm để dành cho token sau. Token đầu ra trước 2 s thì phần dư tới 2 s cũng để dành; ra sau 2 s thì không dư, nhưng hạn mỗi token nới tuyến tính từ 150 ms (2 s) tới 200 ms (10 s, mức TPOT của MLPerf). Cách này tránh việc TPOT trung bình che mất các lần khựng.</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="vong1">3. Vòng 1: lọc chất lượng</h2>
+
+<figure>
+<img src="figures/fig1_quality_filter.png" alt="Forest plot: mức tụt và cận trên 95% của từng phương pháp (thiệt hại xấu nhất so với 1%)">
+
+<figcaption><b>Hình 1.</b> Bộ lọc chất lượng (W4A8 INT8 không có trong hình vì chạy lỗi, xem 3.3). Với mỗi phương pháp: chấm tròn = mức tụt độ đúng đo được so với full
+(giám khảo LLM, 350 câu); đoạn ngang = khoảng tin cậy 95 % hai phía; vạch đứng = thiệt hại xấu nhất = cận trên 95 % một phía trừ nhiễu của full 2.13 % (xanh = đạt,
+đỏ = trượt; TurboQuant K3V4 và 3-bit lấy theo lần đo lại cùng máy với full). Đường đứt = ngưỡng
+1 %. Năm cấu hình có thiệt hại xấu nhất không quá 1 %: TurboQuant 4-bit, TurboQuant K8V4, W4A8 FP8 + TurboQuant
+4-bit, W4A8 FP8 và CacheBlend r = 0.8 (hai cấu hình sau sát ngưỡng).</figcaption>
+</figure>
+
+<h3>3.1 CacheBlend (tái dùng KV không theo tiền tố)</h3>
+<p>CacheBlend ghép KV đã lưu của từng đoạn văn, rồi tính lại r % token có độ lệch KV lớn nhất để khôi phục tương tác
+giữa các đoạn [1, §4]. Paper báo cáo chất lượng tụt ≤ 0.02 điểm F1 với Mistral-7B, Yi-34B và Llama-70B [1, §7.2].</p>
+<div class="wrap"><table>
+<tr><th>r (tỉ lệ token tính lại)</th><th class="n">Δ F1</th><th class="n">Tụt (giám khảo)</th><th class="n">Mất / được</th><th class="n">Cận trên 95 %</th><th class="n">Thiệt hại xấu nhất</th><th>Kết luận</th></tr>
+<tr><td>0 (tái dùng nguyên)</td><td class="n">−0.072</td><td class="n">+24.4 %</td><td class="n">48 / 18</td><td class="n">+33.3 %</td><td class="n">+31.2 %</td><td class="fail">Loại</td></tr>
+<tr><td>0.16 (khuyến nghị của paper)</td><td class="n">−0.052</td><td class="n">+13.0 %</td><td class="n">32 / 16</td><td class="n">+21.4 %</td><td class="n">+19.2 %</td><td class="fail">Loại</td></tr>
+<tr><td>0.3</td><td class="n">−0.058</td><td class="n">+13.8 %</td><td class="n">30 / 13</td><td class="n">+21.6 %</td><td class="n">+19.5 %</td><td class="fail">Loại</td></tr>
+<tr><td>0.5</td><td class="n">−0.039</td><td class="n">+6.5 %</td><td class="n">25 / 17</td><td class="n">+14.6 %</td><td class="n">+12.5 %</td><td class="fail">Loại</td></tr>
+<tr><td>0.8</td><td class="n">+0.005</td><td class="n">−4.1 %</td><td class="n">10 / 15</td><td class="n">+2.4 %</td><td class="n">+0.2 %</td><td class="pass">Đạt (sát)</td></tr>
+</table></div>
+<p class="muted">Δ F1 gộp 350 câu so với full; "mất / được" = số câu full đúng mà phương pháp sai / full sai mà phương pháp đúng.</p>
+<p><b>Nhận định.</b> Ở mọi r ≤ 0.5, mức tụt trên Qwen3 lớn hơn hẳn mức paper báo cáo. Ở r = 0.16, cận dưới khoảng tin
+cậy đã dương, nghĩa là chắc chắn có tụt. r = 0.8 giữ được độ đúng trung bình và đạt sát ngưỡng, dù đổi đáp án 25 câu.
+Tuy nhiên ở r = 0.8, TTFT một request đã chậm hơn full (0.60 s so với 0.52 s, Phụ lục B.4), nên lợi ích hiệu năng
+của nó chưa rõ; việc có đưa nó vào vòng 2 hay không <span class="soon">sắp có</span>. Phụ lục B trình bày các nỗ lực khôi phục chất lượng.</p>
+
+<h3>3.2 Lượng tử hóa KV cache</h3>
+<p>Sáu kiểu <code>kv_cache_dtype</code> có sẵn trong vLLM 0.31.0, chạy với full recompute, cùng máy, cùng job với
+mốc BF16:</p>
+<div class="wrap"><table>
+<tr><th>Kiểu KV</th><th>Backend</th><th class="n">Pool KV (token)</th><th class="n">TTFT p50</th><th class="n">Δ F1</th><th class="n">Tụt</th><th class="n">Mất / được</th><th class="n">Cận trên 95 %</th><th class="n">Thiệt hại xấu nhất</th><th>Kết luận</th></tr>
+<tr><td>BF16 (mốc)</td><td>FLASH_ATTN</td><td class="n">38 480</td><td class="n">0.51 s</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td></td></tr>
+<tr><td>TurboQuant 4-bit [10]</td><td>TURBOQUANT</td><td class="n">117 664 (3.1×)</td><td class="n">0.53 s</td><td class="n">−0.004</td><td class="n">−1.6 %</td><td class="n">1 / 3</td><td class="n">+0.8 %</td><td class="n">−1.3 %</td><td class="pass">Đạt</td></tr>
+<tr><td>TurboQuant K8V4 [10]</td><td>TURBOQUANT</td><td class="n">88 576 (2.3×)</td><td class="n">0.52 s</td><td class="n">+0.002</td><td class="n">−2.4 %</td><td class="n">3 / 6</td><td class="n">+1.6 %</td><td class="n">−0.6 %</td><td class="pass">Đạt</td></tr>
+<tr><td>FP8 (per-tensor)</td><td>FLASHINFER</td><td class="n">75 264 (2.0×)</td><td class="n">0.50 s</td><td class="n">+0.007</td><td class="n">−0.8 %</td><td class="n">5 / 6</td><td class="n">+3.4 %</td><td class="n">+1.3 %</td><td class="fail">Loại (sát)</td></tr>
+<tr><td>INT8 per-token-head</td><td>TRITON_ATTN</td><td class="n">74 624 (1.9×)</td><td class="n">0.85 s</td><td class="n">−0.004</td><td class="n">+2.4 %</td><td class="n">4 / 1</td><td class="n">+5.5 %</td><td class="n">+3.4 %</td><td class="fail">Loại</td></tr>
+<tr><td>FP8 per-token-head</td><td>TRITON_ATTN</td><td class="n">74 624 (1.9×)</td><td class="n">0.84 s</td><td class="n">−0.008</td><td class="n">+4.9 %</td><td class="n">6 / 0</td><td class="n">+8.3 %</td><td class="n">+6.1 %</td><td class="fail">Loại</td></tr>
+<tr><td>INT4 per-token-head</td><td>TRITON_ATTN</td><td class="n">144 480 (3.75×)</td><td class="n">1.00 s</td><td class="n">−0.004</td><td class="n">+1.6 %</td><td class="n">15 / 13</td><td class="n">+8.5 %</td><td class="n">+6.3 %</td><td class="fail">Loại</td></tr>
+</table></div>
+<p class="muted">TTFT p50: một request, không tải (batch 1), 350 câu. Pool KV: số token vLLM cấp được với
+<code>gpu_memory_utilization</code> 0.92.</p>
+<p><b>Nhận định.</b></p>
+<ul>
+<li><b>Hai bản TurboQuant</b> không làm mất câu đúng nào một cách có ý nghĩa, đồng thời tăng dung lượng KV 2.3–3.1 lần.</li>
+<li><b>FP8 per-tensor</b> không tụt trung bình nhưng làm đổi đáp án 11 câu, nên cận trên vượt ngưỡng. Lưu ý
+checkpoint không kèm hệ số scale hiệu chỉnh cho KV, nên vLLM dùng scale mặc định 1.0
+(<code>model_executor/layers/attention/attention.py:136</code>).</li>
+<li><b>Ba kiểu per-token-head</b> bị loại vì mất câu đúng và còn làm prefill chậm hơn 1.7–2× (backend Triton). Riêng
+FP8 per-token-head chỉ mất mà không được câu nào (6/0, McNemar p = 0.031), dù Δ F1 chỉ −0.008. Đây là ví dụ F1 che
+mất một tổn hao thật (mục 5.2).</li>
+</ul>
+
+<figure>
+<img src="figures/fig2_tradeoff.png" alt="Đánh đổi tốc độ prefill và chất lượng">
+<figcaption><b>Hình 2.</b> Đánh đổi giữa tốc độ prefill (TTFT một request, không tải, so với full trên cùng máy) và
+thiệt hại xấu nhất về chất lượng (cận trên 95 % trừ nhiễu của full). W4A8 FP8 (TTFT −12 %) và tổ hợp W4A8 FP8 +
+TurboQuant 4-bit (TTFT −13 %) vừa nhanh hơn full vừa nằm trong vùng đạt, cả hai sát ngưỡng. CacheBlend r = 0.16
+nhanh 2.5× nhưng tụt quá xa; hai bản TurboQuant giữ chất lượng với tốc độ prefill gần như bằng full. Lợi ích kỳ vọng
+của chúng nằm ở dung lượng KV (Hình 3), không ở prefill.</figcaption>
+</figure>
+
+<h3>3.3 Đợt ứng viên thứ hai: W4A8, giảm top-k, TurboQuant 3-bit</h3>
+<p>Chọn theo nút thắt hiện tại là prefill. Ước tính FLOP mỗi token prompt (prompt 5 500 token, tham số lấy từ config của
+mô hình): MoE chiếm 48 %, các phép chiếu Q/K/V/O 24 %, attention lõi 28 %.</p>
+<div class="wrap"><table>
+<tr><th>Đợt</th><th>Ứng viên</th><th>Cơ chế</th><th>Nguồn</th><th>Trạng thái</th></tr>
+<tr><td rowspan="3">A</td><td>TurboQuant 3-bit (K3V4, 3-bit)</td><td>Pool KV lớn hơn nữa</td><td>vLLM 0.31.0 [10]</td><td>Đã đo, bảng dưới</td></tr>
+<tr><td>W4A8: activation FP8 hoặc INT8 cho Marlin</td><td>GEMM trên tensor core 8 bit (L4: 242 TFLOPS FP8 so với 121 TFLOPS BF16, dense); trần ước tính ~1.5× prefill</td><td>vLLM PR #24722 [18]; datasheet L4 [19]</td><td>Đã đo, bảng dưới</td></tr>
+<tr><td>Giảm số expert mỗi token 8 → 6 / 7</td><td>Bớt FLOP của MoE; trần ước tính ~1.13× prefill</td><td>Lu et al., ACL 2024 [20]</td><td>Đã đo, bảng dưới</td></tr>
+</table></div>
+<div class="wrap"><table>
+<tr><th>Cấu hình</th><th class="n">Δ F1</th><th class="n">Tụt</th><th class="n">Mất / được</th><th class="n">Cận trên 95 %</th><th class="n">Thiệt hại xấu nhất</th><th>Kết luận</th><th>Ghi chú</th></tr>
+<tr><td>W4A8 FP8</td><td class="n">−0.003</td><td class="n">−1.6 %</td><td class="n">3 / 5</td><td class="n">+2.3 %</td><td class="n">+0.1 %</td><td class="pass">Đạt (sát)</td><td>TTFT 0.458 s so với 0.522 s (cùng máy): nhanh hơn ~12 %</td></tr>
+<tr><td>KV TurboQuant K3V4</td><td class="n">−0.004</td><td class="n">+3.2 %</td><td class="n">6 / 2</td><td class="n">+7.0 %</td><td class="n">+4.8 %</td><td class="fail">Loại</td><td>Pool KV 3.4×. Đo cùng máy, cùng job với full; lần đo đầu (khác máy): mất / được 4 / 6, cận trên +2.5 %</td></tr>
+<tr><td>KV TurboQuant 3-bit</td><td class="n">−0.003</td><td class="n">+4.0 %</td><td class="n">7 / 2</td><td class="n">+8.1 %</td><td class="n">+5.9 %</td><td class="fail">Loại</td><td>Pool KV 3.7×. Đo cùng máy, cùng job với full; lần đo đầu (khác máy): mất / được 4 / 4, cận trên +3.8 %</td></tr>
+<tr><td>MoE top-k 6</td><td class="n">−0.011</td><td class="n">−0.8 %</td><td class="n">9 / 10</td><td class="n">+4.9 %</td><td class="n">+2.8 %</td><td class="fail">Loại</td><td></td></tr>
+<tr><td>MoE top-k 7</td><td class="n">−0.024</td><td class="n">+4.9 %</td><td class="n">7 / 1</td><td class="n">+8.8 %</td><td class="n">+6.6 %</td><td class="fail">Loại</td><td></td></tr>
+<tr><td>W4A8 INT8</td><td class="n">−0.364</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="fail">Chạy lỗi</td><td>Đầu ra là ký tự rác ở mọi câu: <b>lỗi của kernel Marlin W4A8-INT8</b> trong vLLM 0.31 với checkpoint này trên sm_89, không phải tổn hao chất lượng. Cùng phép làm tròn INT8 theo token, chạy bằng kernel BF16 trên chính mô hình 30B, cho đầu ra mạch lạc (17/20 câu trùng full); kernel INT8 thật cho 0/20.</td></tr>
+</table></div>
+<p class="muted">Tài liệu của vLLM ghi hai bản TurboQuant 3-bit làm perplexity tăng 10.6 % và 20.6 %. Ở đợt này, full và
+W4A8 FP8 đo trên một máy L4, năm cấu hình còn lại đo trên một máy L4 khác. Nhiễu của full được đo trong cùng một
+máy, nên hai bản 3-bit được đo lại trong cùng một job với full trên một máy (quy tắc chốt trước khi đo). Kết quả đo lại
+là cơ sở kết luận và là số trong bảng; lần đo đầu (khác máy) ghi ở cột ghi chú. Lần đo lại tụt +3.2 % và +4.0 %, thiệt
+hại xấu nhất 4.8 % và 5.9 %, nên cả hai bị loại. Máy đo lại và máy đo nhiễu cùng hệ quy chiếu: full của hai máy lệch nhau với cận trên 0.85–3.17 %, nằm trong dải
+dao động của full trên cùng một máy (0–3.88 %). Nhìn từ máy đo nhiễu, cận trên của hai bản 3-bit là 6.5 % và 7.5 %, cùng kết luận.
+Giữa lần đo đầu và lần đo lại, chính hai cấu hình này đúng 124 / 122 rồi 120 / 119 câu: một lần đo 350 câu có
+thể dao động vài câu. Top-k 7 tụt nhiều hơn top-k 6, nhưng hai khoảng tin cậy chồng nhau nên đây là dao động mẫu.</p>
+<h3>3.4 Đợt ứng viên thứ ba: tổ hợp W4A8 FP8 × TurboQuant</h3>
+<p>W4A8 FP8 tăng tốc prefill, còn TurboQuant tăng dung lượng KV, nên ghép hai kỹ thuật có thể được cả hai lợi ích. Tổn hao
+có thể cộng dồn, nên mỗi tổ hợp phải qua lại vòng 1.</p>
+<div class="wrap"><table>
+<tr><th>Tổ hợp</th><th class="n">Δ F1</th><th class="n">Tụt</th><th class="n">Mất / được</th><th class="n">Cận trên 95 %</th><th class="n">Thiệt hại xấu nhất</th><th>Kết luận</th><th class="n">TTFT p50</th><th class="n">Pool KV</th></tr>
+<tr><td>W4A8 FP8 + TurboQuant 4-bit</td><td class="n">+0.004</td><td class="n">−1.6 %</td><td class="n">3 / 5</td><td class="n">+2.1 %</td><td class="n">+0.0 %</td><td class="pass">Đạt</td><td class="n">−13 %</td><td class="n">3.1×</td></tr>
+<tr><td>W4A8 FP8 + TurboQuant K8V4</td><td class="n">+0.002</td><td class="n">+0.0 %</td><td class="n">4 / 4</td><td class="n">+3.7 %</td><td class="n">+1.6 %</td><td class="fail">Loại (sát)</td><td class="n">−14 %</td><td class="n">2.3×</td></tr>
+<tr><td>W4A8 FP8 + TurboQuant 3-bit</td><td class="n">+0.008</td><td class="n">−0.8 %</td><td class="n">6 / 7</td><td class="n">+3.9 %</td><td class="n">+1.8 %</td><td class="fail">Loại</td><td class="n">−12 %</td><td class="n">3.8×</td></tr>
+<tr><td>W4A8 FP8 + TurboQuant K3V4</td><td class="n">+0.002</td><td class="n">+0.8 %</td><td class="n">7 / 6</td><td class="n">+5.5 %</td><td class="n">+3.3 %</td><td class="fail">Loại</td><td class="n">−13 %</td><td class="n">3.4×</td></tr>
+</table></div>
+<p class="muted">Hai bản TurboQuant 3-bit đạt khi đứng riêng nhưng trượt khi ghép với W4A8: số câu lật tăng lên 13. Đây là
+ví dụ cụ thể cho việc tổn hao cộng dồn. Tổ hợp với K8V4 có thiệt hại xấu nhất 1.6 % (cùng máy với full). TTFT so với
+full chạy trên cùng máy.</p>
+<p class="muted"><b>Ngoài phạm vi:</b> nén hoặc tỉa prompt, ví dụ LLMLingua-2 [21] và Provence [22]. Đây là việc của
+tầng ứng dụng RAG chứ không phải của hệ thống phục vụ. Chúng thay đổi chính đầu vào, tức là thay đổi đề bài, và ứng
+dụng nào cũng có thể tự làm trước khi gửi prompt tới bất kỳ engine nào. Báo cáo này chỉ xét các kỹ thuật thay đổi cách
+engine tính toán hoặc lưu trữ cho cùng một prompt.</p>
+<p class="muted">Để sau: tỉa expert (REAP [23]; chưa có checkpoint cho bản Instruct-2507) và nén KV sau prefill
+(SnapKV [24]; vLLM chưa có điểm cắm). Loại trước: attention thưa cho prefill (thiết kế cho ngữ cảnh 100K+ token; ở
+5 500 token attention lõi chỉ chiếm 28 % FLOP).</p>
+
+<h3>3.5 Cách làm từ trên xuống: cấu hình "super" trên bộ 5 000 câu</h3>
+<p>Từ 2026-10-31 dự án đổi cách chọn: xuất phát từ cấu hình gộp biến thể mạnh nhất của mọi loại kỹ thuật lossy, đo chất
+lượng, rồi bớt dần (thay thế trước, bỏ hẳn sau, bắt đầu từ kỹ thuật gây tổn thất lớn nhất). Bộ đo: 2 417 câu MuSiQue +
+2 583 câu 2WikiMQA (5 000 câu), so ghép cặp từng câu với full BF16 cùng máy, cùng job.</p>
+<table>
+<tr><th>Cấu hình</th><th>Độ đúng (giám khảo)</th><th>Tụt so với full</th><th>Cận dưới / trên 95 %</th><th>Mất / được</th><th>F1 (tụt)</th></tr>
+<tr><td>Full BF16 (mốc)</td><td>45.66 %</td><td>—</td><td>—</td><td>—</td><td>0.4523</td></tr>
+<tr><td>TurboQuant 3-bit + top-k 6 + W4A8 FP8 (super chưa có CacheBlend)</td><td>41.50 %</td><td>9.11 %</td><td>7.40 % / 10.78 %</td><td>404 / 196</td><td>0.4239 (6.28 %)</td></tr>
+<tr><td>TQ 3-bit (một mình)</td><td>44.08 %</td><td>3.46 %</td><td>2.30 % / 4.61 %</td><td>172 / 93</td><td>0.4521 (0.05 %)</td></tr>
+<tr><td>Super đầy đủ (+ CacheBlend r = 0.16)</td><td colspan="5">không đo hết: bỏ CacheBlend vì riêng ba kỹ thuật kia đã tụt 9.11 %</td></tr>
+</table>
+<p class="muted">Giám khảo: lượt chấm đầu (chưa chấm lại mù ba hội đồng các câu quyết định mất/được). Ngưỡng chấp nhận
+chưa chốt. Sau super, các cấu hình được đo theo một dãy mạnh dần, tìm nhị phân (dòng "TQ 3-bit một mình" là bước giữa
+của dãy, 2026-11-01). Chi tiết: <code>reports/greedy.md</code>.</p>
+<p><b>Hiệu chỉnh theo nhiễu (2026-11-01).</b> Chạy full thêm hai lần trên cùng máy (gộp 4 và 8 yêu cầu một lượt, xáo
+thứ tự câu) để đo xem riêng mô hình gốc dao động bao nhiêu trên bộ 5 000 câu. Ngoài mức tụt, bảng dưới đếm số câu
+<i>lật</i> (đổi đúng/sai so với full), thước đo mà Dutta et al. (<i>Accuracy is Not All You Need</i>, NeurIPS 2024)
+đề xuất vì độ đúng trung bình che mất những câu được và mất bù trừ nhau.</p>
+<table>
+<tr><th>So sánh</th><th>Tụt</th><th>Cận trên 95 %</th><th>Thiệt hại xấu nhất (cận trên − nhiễu)</th><th>Câu lật</th><th>Lật so với nhiễu</th></tr>
+<tr><td>Full vs full (trung bình 3 cặp)</td><td>−0.3 %</td><td>0.48 % (= nhiễu)</td><td>—</td><td>125 (2.51 %)</td><td>1×</td></tr>
+<tr><td>TQ 3-bit (một mình)</td><td>3.46 %</td><td>4.61 %</td><td>4.13 %</td><td>265 (5.30 %)</td><td>2.1×</td></tr>
+<tr><td>TurboQuant 3-bit + top-k 6 + W4A8 FP8</td><td>9.11 %</td><td>10.78 %</td><td>10.30 %</td><td>600 (12.00 %)</td><td>4.8×</td></tr>
+</table>
+<p class="muted">Với 5 000 câu, nhiễu cận trên của full chỉ còn 0.48 % (350 câu: 2.13 %). Hai lần full đo nhiễu gộp 4 / 8
+yêu cầu, còn các cấu hình chạy từng yêu cầu một, nên nhiễu này gồm cả ảnh hưởng của cách gộp. Chi tiết:
+<code>reports/greedy.md</code> §2b.</p>
+
+<!-- ============================================================ -->
+<h2 id="vong2">4. Vòng 2 và 3: tinh chỉnh không tổn hao, rồi CUDA <span class="soon">sắp có</span></h2>
+<p><b>Vòng 2.</b> Phương pháp được chọn ở vòng 1 (xác định sau vòng đo mở rộng 5 000 câu) và mốc full
+BF16 được tinh chỉnh tối đa bằng các kỹ thuật không tổn hao có sẵn trong vLLM. Ví dụ: kích thước khúc prefill, số request chạy
+đồng thời, CUDA graph, lập lịch bất đồng bộ, backend attention, speculative decoding. Quy trình:</p>
+<ol>
+<li><b>Không gian tìm kiếm cố định và như nhau cho cả hai bên:</b> cùng danh sách cờ, cùng ngân sách số lần thử. Nhờ
+vậy phương pháp không được tinh chỉnh kỹ hơn mô hình gốc; tinh chỉnh không đều tay có thể làm đảo kết luận.</li>
+<li><b>Chỉnh lần lượt từng cờ:</b> đổi một cờ, giữ các cờ khác; thử hết các giá trị của cờ đó rồi sang cờ tiếp theo.
+Mỗi giá trị mới chỉ được thử ở tốc độ mà cấu hình đang dẫn đầu vừa trượt (lưới tốc độ bậc ~9 %), trên đúng các request
+và thời điểm đến đó: đạt thì thắng và tìm điểm gãy mới, trượt thì giữ cấu hình cũ. Nhiễu đo được coi là một tính chất
+của môi trường phục vụ thật, không bị khử; cấu hình thắng nhờ may vẫn phải trụ qua các lần thách đấu sau. Sau khi hội tụ,
+các cờ có giá trị liên tục được tinh chỉnh thêm bằng chia đôi quanh giá trị thắng.</li>
+<li><b>Quét lại cả danh sách</b> vì các cờ ảnh hưởng lẫn nhau. Dừng khi một lượt quét trọn không còn cờ nào cải thiện
+vượt sai số đo ("hội tụ trong vùng nhiễu").</li>
+<li><b>Kiểm bằng profiler:</b> nếu GPU còn lúc rỗi hoặc request bị đẩy khỏi bộ nhớ thì cấu hình chưa xong. Nếu GPU bận
+liên tục và thời gian dồn vào các kernel tính toán thì phần còn lại thuộc về vòng 3. Thông lượng đạt được được báo
+dưới dạng % của trần roofline của L4.</li>
+<li><b>Đo chính thức:</b> cấu hình cuối của phương pháp và của full được tìm nhị phân đầy đủ trên cùng một máy, kèm
+sai số. <span class="soon">sắp có</span></li>
+</ol>
+<p><b>Chẩn đoán thăm dò mô hình gốc (2026-10-31).</b> Trước khi tinh chỉnh, chúng tôi đo mô hình gốc ở cấu hình
+khởi điểm (mỗi bước xử lý tối đa 2048 token, mặc định của API server vLLM cho GPU dưới 70 GiB). Đây là số thăm dò:
+một máy L4 khác máy chuẩn, 300 request mỗi lần thử, tìm nhị phân thô.</p>
+<div class="wrap"><table>
+<tr><th>Workload (prompt TB)</th><th>Token / bước</th><th>Thông lượng, TTFT ≤ 2 s</th><th>Thông lượng, TTFT ≤ 10 s</th><th>Tiêu chí trượt</th></tr>
+<tr><td>MuSiQue top-6 (2.8K)</td><td class="n">2048</td><td class="n">&lt; 0.125 req/s</td><td class="n">–</td><td>hạn decode</td></tr>
+<tr><td>2WikiMQA top-6 (1.7K)</td><td class="n">2048</td><td class="n">&lt; 0.125 req/s</td><td class="n">–</td><td>hạn decode</td></tr>
+<tr><td>MuSiQue top-12 (5.4K)</td><td class="n">2048</td><td class="n">&lt; 0.125 req/s</td><td class="n">–</td><td>hạn decode</td></tr>
+<tr><td>MuSiQue top-6 (2.8K)</td><td class="n">512</td><td class="n">0.5–0.75 req/s</td><td class="n">1.5–2.0 req/s</td><td>TTFT</td></tr>
+</table></div>
+<p>Ba quan sát định hướng vòng 2:</p>
+<ul>
+<li><b>Với cấu hình khởi điểm, nút nghẽn đầu tiên là lập lịch, không phải bộ nhớ.</b> Bước có khúc prefill 2048 token
+mất khoảng 250 ms, vượt hạn 150 ms của token decode. Câu trả lời QA chỉ dài khoảng 6–7 token, nên trễ một token là
+request trượt.</li>
+<li><b>Giảm token mỗi bước xuống 512 làm hết lỗi decode</b>, thông lượng tăng ít nhất 4 lần (TTFT 2 s) và 12 lần
+(TTFT 10 s). Kết quả này khớp cách chọn token budget theo SLO của Sarathi-Serve.</li>
+<li><b>Sau khi sửa, hệ bão hòa vì tính toán prefill</b> (trên MuSiQue, câu trả lời ~6 token) (100 % số bước có prefill, hàng đợi tới 21 request). Bộ nhớ KV
+chỉ dùng tối đa 22 % ở cấu hình này, và tối đa 40 % ở mọi cấu hình. Như vậy các phương pháp giảm tính toán prefill có
+cơ sở hơn các phương pháp tăng dung lượng KV cho workload này. Kết luận phải được kiểm lại ở cấu hình đã tinh chỉnh.
+<span class="soon">sắp có</span></li>
+</ul>
+<p><b>Trên tải thật RAGPulse, nút nghẽn đổi sang bộ nhớ KV (thăm dò 2026-10-31).</b> Với câu trả lời dài thật
+(trung bình ~360 token), mỗi request giữ KV lâu hơn nhiều. Ở cấu hình khởi điểm (2048 token/bước, 16 request), khi tải
+vượt ngưỡng thì bộ nhớ KV đầy 100 %, request bị đẩy ra (preemption) và hàng đợi dài tới 9–21 request; chỉ 2–6 % số bước có
+prefill. Đây là số thăm dò trên mẫu request chưa phân tầng (đã bỏ), nhưng nó đảo kết luận ở trên: các phương pháp tăng dung
+lượng KV (lượng tử hóa KV) giờ có cơ sở giúp thông lượng.</p>
+<p><b>Điểm xuất phát của vòng 2 trên RAGPulse (2026-10-31, một máy L4 Hong Kong).</b> Cấu hình khởi điểm
+(2048 token/bước, tối đa 16 request, prefix caching bật) đạt SLO mức TTFT 10 s ở <b>0.354 req/s</b> và trượt ở
+<b>0.386 req/s</b>. Mọi lần trượt đều do TTFT; bộ nhớ KV đầy 100 % ngay ở mức đạt. Hai cách gửi request (cùng tiến trình
+với vLLM, và tiến trình riêng như <code>vllm serve</code>) cho kết quả trùng khớp ở cả 5 mức tốc độ, nên việc tinh chỉnh
+dùng cách thứ nhất (có log chi tiết của bộ lập lịch). Nhật ký từng lần thử: <code>reports/tune_full.md</code>.</p>
+<p><b>Lượt tinh chỉnh đầu tiên không cải thiện được điểm xuất phát (2026-10-31).</b> 28 giá trị của 12 cờ (kích thước
+khúc prefill, số request đồng thời, ngưỡng prefill dài, prefix caching, backend attention và MoE, CUDA graph, kích thước
+khối KV, tỉ lệ bộ nhớ GPU…) đều trượt ở 0.386 req/s, mức mà cấu hình khởi điểm trượt. Tăng bộ nhớ GPU cho KV (0.92 → 0.98)
+giúp hệ trụ lâu hơn nhưng chưa đủ một bậc lưới (~9 %). Backend MoE bằng Triton làm decode quá chậm (trượt hạn decode ngay),
+backend Humming không khởi động được. Theo luật phân xử khi hòa (giữ giá trị trụ được nhiều request hơn trên cùng lần
+thử), cấu hình cuối là 2048 token/bước, 16 request, prefix caching, <b>bộ nhớ GPU 0.98</b> và <b>ngưỡng prefill dài 1536</b>:
+trụ được 58 request ở 0.386 req/s so với 45 của điểm xuất phát, nhưng điểm gãy trên lưới vẫn là đạt 0.354, trượt 0.386
+req/s. Số đo chính thức với mẫu lớn <span class="soon">sắp có</span>. Kết luận tạm: với tải KV-bound này, các cờ lập lịch có sẵn của vLLM không cho thêm
+thông lượng đo được; hướng có cơ sở là giảm dung lượng KV mỗi token (lượng tử hóa KV).</p>
+<p><b>Nút thắt của full đã tinh chỉnh (log bộ lập lịch, 2026-10-31).</b> Ở điểm gãy GPU bận gần 100 %; khoảng 75 % thời gian là các bước chỉ decode, 20–25 % là bước có khúc prefill. Một bước decode mất 13 ms với 1 request và dài thêm khoảng 3.2 ms cho mỗi request chạy cùng lúc (48 ms với 12 request); ước tính khoảng một nửa phần thêm đó là đọc KV của request (~3 800 token × 96 KiB ở 231 GB/s). Như vậy decode bị giới hạn bởi băng thông bộ nhớ (trọng số và KV); dung lượng KV chỉ là nút thắt phụ trong các đợt request dồn. Hệ quả: lượng tử hóa KV tác động vào cả hai (ít byte KV phải đọc hơn, chứa nhiều request hơn) và có cơ sở lớn nhất trong các ứng viên đã qua vòng 1, với điều kiện kernel attention của nó giải nén đủ nhanh (chưa đo); W4A8 FP8 chỉ tác động vào phần prefill.</p>
+<p><b>Chữ ngẫu nhiên làm sai tốc độ.</b> Cách thay chữ của chính tác giả RAGPulse là token ngẫu nhiên. Trên cùng độ dài,
+prefill bằng token ngẫu nhiên nhanh như chữ thật (tỉ số 0.995), nhưng prefill + 256 token decode chỉ mất 0.84 lần thời
+gian (phần decode ước tính ~0.76 lần). Vì vậy chúng tôi điền chữ tiếng Anh thật. Chữ tiếng Anh ghép (vô nghĩa) cho prefill như chữ có nghĩa
+(0.994) và prefill + 256 token decode chậm hơn 4 % (phần decode ước tính chậm ~7 %): số đo hơi thận trọng, thay vì lạc
+quan ~24 % như token ngẫu nhiên.</p>
+<p><b>Vòng 3.</b> Chỉ phương pháp được chọn được viết lại bằng CUDA ở những kernel còn nghẽn, đăng ký qua điểm cắm chính
+thức của vLLM, để vắt kiệt hiệu năng GPU. <span class="soon">sắp có</span></p>
+<figure>
+<img src="figures/fig3_kv_capacity.png" alt="Dung lượng pool KV theo kiểu lượng tử hóa">
+<figcaption><b>Hình 3.</b> Dung lượng pool KV mà vLLM cấp được trên L4 24 GB (<code>gpu_memory_utilization</code> 0.92)
+với từng kiểu KV. TurboQuant 4-bit và K8V4 (qua vòng 1) chứa được gấp 2.3–3.1× số token so với BF16. K3V4 và 3-bit
+chứa nhiều hơn (3.4–3.7×) nhưng bị loại ở vòng 1.</figcaption>
+</figure>
+<div class="box"><b>Chỉ báo sớm (chưa phải kết quả thông lượng).</b>
+<ul>
+<li>Pool KV lớn hơn chỉ giúp khi số request chạy đồng thời đang bị giới hạn bởi bộ nhớ KV. Với prompt ~5 500 token,
+pool BF16 38 480 token chứa được khoảng 7 request. Pool TurboQuant 4-bit chứa được khoảng 21 (ước tính = số token
+được cấp / 5 500).</li>
+<li>Prefill của TurboQuant không chậm hơn đáng kể (0.53 s so với 0.51 s).</li>
+<li>Thông lượng có tăng hay không phải chờ đo. Đây là giả thuyết.</li>
+<li>Smoke test bộ đo SLO mới (full, cấu hình mặc định của vLLM, 0.25 req/s): khi một request mới đến, vLLM prefill cả
+prompt ~3 000 token trong một bước, làm các request đang sinh chữ khựng ~0.38 s, vượt hạn 150 ms/token. Như vậy với cấu
+hình mặc định, tiêu chí độ mượt bị vi phạm ngay ở tải thấp. Cắt prefill thành khúc nhỏ (<code>max_num_batched_tokens</code>) là
+một trong những cờ đầu tiên phải chỉnh ở vòng 2.</li>
+</ul></div>
+
+<!-- ============================================================ -->
+<h2 id="phat-hien">5. Phát hiện chung</h2>
+
+<h3>5.1 Độ nhiễu: chính mô hình gốc cũng không cho kết quả lặp lại</h3>
+<p><b>Hiện tượng.</b> Chạy full hai lần với cùng mô hình, cùng prompt, decoding tham lam (greedy), cùng phiên bản vLLM
+0.31.0, nhưng trên hai máy L4 khác nhau (driver 595.91.07 và 595.84), cách nhau 7 ngày:</p>
+<ul>
+<li>Có 3 câu đúng thành sai và 3 câu sai thành đúng.</li>
+<li>Mức tụt ròng là 0, nhưng <b>cận trên 95 % là 3.2 %</b>.</li>
+</ul>
+<p>Hai quan sát độc lập khác:</p>
+<ul>
+<li>Bỏ dấu phân cách giữa các đoạn, một thay đổi vô hại, làm lật 5/6 câu, cận trên 3.5 %.</li>
+<li>Khi phục vụ dưới tải, bộ đệm tiền tố của vLLM (về toán học cho KV giống hệt full) vẫn lệch full 6/1 câu trên
+300 request.</li>
+</ul>
+<p><b>Đo lại trên cùng một máy.</b> Để có mức nhiễu chắc hơn, chúng tôi chạy full 5 lần trên cùng một máy L4: batch
+1, 4, 8 và hai lần đổi thứ tự câu hỏi (batch 4, 8). Mười cặp lần chạy lật 1–3 câu (mất) và 2–5 câu (được); cận trên 95 %
+từ 0 % đến 3.88 %, trung bình <b>2.13 %</b>. Số câu đúng của 5 lần là 123, 122, 122, 123, 125 trên 350. Ngay cả hai lần chạy giống hệt
+nhau (cùng máy, cùng batch 1, cùng phiên bản, hai lần thuê máy cách nhau ~2.5 giờ) vẫn cho đầu ra khác nhau ở 34/350 câu,
+lật 3/3. Nguyên nhân của dao động ở batch cố định chưa xác định (giả thuyết: kernel dùng cộng nguyên tử hoặc tự chọn
+cấu hình theo thời gian đo).</p>
+<p><b>Nguyên nhân.</b> Decoding tham lam chọn token có xác suất cao nhất. Khi hai token gần bằng điểm nhau, chênh lệch số
+học rất nhỏ cũng đủ đổi lựa chọn, và một token khác ở đầu câu trả lời kéo theo cả câu trả lời khác. Các chênh lệch đó
+đến từ phần cứng hoặc driver khác nhau, kernel khác nhau, hoặc hình dạng batch khác nhau. Tài liệu vLLM xác nhận
+engine không bảo đảm kết quả lặp lại theo mặc định, và chỉ lặp lại được trên cùng phần cứng và cùng phiên bản [11].</p>
+<p><b>Hệ quả và cách hiệu chỉnh.</b> Với 350 câu, một phương pháp làm đổi khoảng 10 đáp án đã có cận trên ~3.5 % dù
+không tụt thật. Chúng tôi xử lý bằng bốn cách:</p>
+<ol>
+<li>So <b>ghép cặp theo từng câu</b> thay vì so hai tỉ lệ đúng độc lập [12].</li>
+<li>Báo <b>khoảng tin cậy bootstrap</b> cho mọi mức tụt.</li>
+<li><b>Trừ nhiễu</b> đo được (2.13 %, 10 cặp cùng máy) khỏi cận trên trước khi so với 1 %.</li>
+<li>So A/B <b>trên cùng máy, trong cùng job</b>.</li>
+</ol>
+<figure>
+<img src="figures/fig4_bootstrap.png" alt="Phân phối bootstrap của mức tụt">
+<figcaption><b>Hình 4.</b> Phân phối mức tụt trong 5000 lần bốc lại có hoàn lại (bootstrap) cho bốn phép so. Vạch màu =
+cận trên 95 % một phía; đường đứt = 1 % + nhiễu của full (3.13 %), tức là vị trí mà thiệt hại xấu nhất bằng 1 %. (a) Ngay
+cả full so với chính nó (cùng máy, chỉ đổi batch 1 → 4) cũng có cận trên ~3.9 %; trung bình 10 cặp như vậy (2.13 %) là
+mức nhiễu được trừ đi. (c) FP8 có mức tụt trung bình gần 0 nhưng lật 11 câu nên phân phối rộng và cận trên vượt
+ngưỡng. (d) CacheBlend r = 0.16 lệch hẳn sang phải: tụt thật, không phải do nhiễu.</figcaption>
+</figure>
+<p>Hướng cải thiện về sau: bật chế độ batch-invariant của vLLM [11] để giảm chính nguồn nhiễu.</p>
+
+<h3>5.2 F1 và giám khảo LLM</h3>
+<p><b>F1</b> đo mức trùng từ giữa câu trả lời và đáp án chuẩn. Nó không đo câu trả lời có <i>đúng nghĩa</i> hay không.
+Ngay trên chính full (350 câu), hai thước đo bất đồng ở 44 câu (13 %):</p>
+<ul>
+<li>19 câu đúng theo giám khảo nhưng F1 &lt; 0.5. Ví dụ: hỏi nơi mất, đáp án chuẩn "Constantinople", mô hình trả lời
+"Eyüp Cemetery, Istanbul". Câu trả lời đúng và cụ thể hơn, nhưng F1 = 0.</li>
+<li>25 câu sai theo giám khảo nhưng F1 ≥ 0.5. Ví dụ: đáp án chuẩn "Archibald Acheson, 2nd Earl of Gosford", mô hình trả
+lời "Arthur Acheson, 1st Earl of Gosford". Đây là người khác, nhưng F1 = 0.69.</li>
+</ul>
+<p>Hai thước đo cũng có thể dẫn tới kết luận ngược nhau về một phương pháp:</p>
+<ul>
+<li>FP8 per-token-head có Δ F1 = −0.008, trông như không đáng kể, nhưng giám khảo cho thấy nó làm mất 6 câu đúng và
+không được câu nào (p = 0.031).</li>
+<li>Ngược lại, CacheBlend trên 2Wiki có Δ F1 = −0.029 trong khi giám khảo chỉ thấy mất ròng 2/200 câu.</li>
+</ul>
+<figure>
+<img src="figures/fig5_f1_vs_judge.png" alt="F1 so với giám khảo LLM">
+<figcaption><b>Hình 5.</b> (a) Mỗi chấm là một phương pháp: Δ F1 (trục ngang) và mức tụt theo giám khảo (trục dọc).
+Hai thước đo cùng chiều ở các tổn hao lớn, nhưng tách nhau ở vùng nhỏ: FP8 per-token-head gần như không đổi F1 mà mất
+7 câu đúng. (b) Phân bố F1 của 350 câu trả lời của full, tách theo kết luận của giám khảo: có câu đúng mà F1 = 0 và có
+câu sai mà F1 cao.</figcaption>
+</figure>
+<p><b>Vì sao tin giám khảo hơn.</b></p>
+<ul>
+<li>Quyết định triển khai quan tâm câu trả lời đúng hay sai, không quan tâm có trùng chữ hay không.</li>
+<li>Giám khảo chấm theo rubric viết sẵn với các quy tắc cụ thể cho bí danh, địa danh rộng hay hẹp hơn, câu trả lời
+nhiều ứng viên và yes/no. Giám khảo không biết tên hệ.</li>
+<li>Lượt chấm đầu có 2 787 cặp do 8 giám khảo song song. Sau đó 1 110 ca ranh giới được 3 trọng tài chấm lại theo
+rubric bổ sung, và 4.2 % số ca đổi kết luận.</li>
+<li><b>Chấm lại mù.</b> Mọi câu trả lời quyết định số câu mất / được (1 590 câu trả lời, ở mọi phép so kể cả các cặp
+full–full) được ba hội đồng giám khảo độc lập chấm lại, thứ tự xáo trộn, không biết hệ nào; lấy đa số. Ba hội đồng
+đồng thuận ở 1 589 / 1 590 câu; điểm mới khác điểm cũ ở 5 câu (0.3 %). Mọi số trong báo cáo dùng điểm sau khi chấm lại.
+Ba hội đồng cùng là một mô hình (Claude), nên mức đồng thuận cho thấy tính nhất quán, chưa phải độ đúng so với người chấm.</li>
+<li><b>Luật nhất quán.</b> Hai câu trả lời cho cùng một câu hỏi mà giống nhau sau chuẩn hóa kiểu SQuAD (chữ thường, bỏ
+dấu câu và mạo từ) phải cùng điểm. Luật được chốt trước khi dò. Dò 4 453 nhóm, chỉ một nhóm vi phạm: "National Cycle
+Network" bị chấm sai trong khi "national cycle network" được chấm đúng. Nhóm này được ba hội đồng mù chấm lại dưới dạng
+chuẩn hóa, cả ba cho đúng. Câu trả lời này xuất hiện ở nhiều cấu hình, nên mỗi cấu hình đó bớt một câu mất; nhiễu của
+full không đổi. W4A8 FP8 và CacheBlend r = 0.8 chuyển từ trượt sát sang đạt sát. Một câu lật đổi cận trên ~0.8–1 điểm,
+nên các kết luận sát ngưỡng là mong manh (mục 7).</li>
+<li>Nghiên cứu về LLM làm giám khảo cho thấy mức đồng thuận với người chấm tương đương mức đồng thuận giữa hai người
+chấm [13].</li>
+</ul>
+<p>F1 vẫn được giữ trong mọi bảng để so với paper.</p>
+
+<!-- ============================================================ -->
+<h2 id="tham-khao">6. Phụ lục tham khảo: CacheBlend</h2>
+<p class="muted">CacheBlend ở r ≤ 0.5 bị loại ở vòng 1; r = 0.8 đạt sát ngưỡng nhưng chậm hơn full (B.4). Phần này chỉ để tham khảo. Nó ghi lại công sức triển khai và các bằng
+chứng giải thích vì sao phương pháp không dùng được trên Qwen3.</p>
+
+<h3>A. Engine CacheBlend viết riêng cho vLLM 0.31 và Qwen3-MoE</h3>
+<p>Không có bản triển khai sẵn nào chạy được cấu hình này. Mã gốc của CacheBlend là fork vLLM 0.4.1. LMCache 0.5.6 không
+hỗ trợ Qwen3-MoE và không chạy với vLLM 0.31 nếu không vá. Chúng tôi viết engine riêng bằng Python, cắm vào vLLM qua
+cổng KV connector chính thức, không sửa mã nguồn vLLM. Các điểm kỹ thuật chính:</p>
+<ul>
+<li><b>Lưu K trước RoPE</b>, như mã gốc của CacheBlend. Khi ghép, K được xoay tới vị trí mới bằng một kernel
+<code>rotary_embedding</code> của vLLM mỗi layer, thay cho ~15 phép tính.</li>
+<li><b>Nạp KV bằng chính các op của vLLM:</b> <code>swap_blocks_batch</code> cho mọi chunk trong một lời gọi, và
+<code>reshape_and_cache_flash</code> mỗi layer. Số lệnh nạp mỗi request giảm từ ~1 500 xuống ~240.</li>
+<li><b>Kho KV hai tầng</b> RAM và đĩa ở chế độ loại trừ (mỗi chunk chỉ nằm ở một tầng). Đĩa được đọc theo từng layer
+để chồng với tính toán. Bộ nhớ ghim được cấp đúng kích thước; trước đó bộ cấp phát của PyTorch làm tròn lên lũy thừa
+2 và gây tràn bộ nhớ.</li>
+<li><b>Bỏ qua blend</b> khi phần nạp được quá ít (&lt; 1 500 token), vì khi đó tính lại toàn bộ còn rẻ hơn.</li>
+<li>98 test tự động, trong đó có test chứng minh phép blend cho kết quả bằng nhau tuyệt đối với bản tham chiếu.</li>
+</ul>
+<p>Engine đạt TTFT một request <b>0.210 s so với 0.522 s của full (nhanh 2.5×)</b> ở r = 0.16, trên máy chuẩn. Mức tăng
+tốc này nằm trong khoảng 2.2–3.3× mà paper báo cáo [1, Fig. 12]. Nhưng r = 0.16 bị loại ở vòng 1 về chất lượng; chỉ r = 0.8 qua vòng 1, và ở r đó engine chậm hơn full.</p>
+
+<h3>B. Các nỗ lực khôi phục chất lượng</h3>
+
+<p><b>B.1 So sánh giữa các mô hình: tổn hao gắn với họ Qwen3.</b> Cùng harness, cùng r = 0.16 (giám khảo: độ đúng full
+→ CacheBlend, mất ròng, p của McNemar):</p>
+<div class="wrap"><table>
+<tr><th>Mô hình</th><th>MuSiQue</th><th>2Wiki</th><th class="n">Δ F1 (MuSiQue / 2Wiki)</th></tr>
+<tr><td>Mistral-7B-Instruct-v0.2 (mô hình của paper)</td><td>26.0 % → 23.3 % (+4, p 0.45)</td><td>34.5 % → 34.5 % (0)</td><td class="n">−0.009 / +0.016</td></tr>
+<tr><td>Qwen3-4B (dense)</td><td>24.0 % → 16.0 % (+12, p 0.008)</td><td>32.0 % → 28.0 % (+8, p 0.19)</td><td class="n">−0.060 / −0.063</td></tr>
+<tr><td>Qwen3-30B-A3B (cấu hình chính)</td><td>31.3 % → 24.0 % (+11, p 0.035)</td><td>38.0 % → 35.0 % (+6, p 0.33)</td><td class="n">−0.067 / −0.040</td></tr>
+</table></div>
+<figure>
+<img src="figures/fig6_models.png" alt="CacheBlend trên ba mô hình">
+<figcaption><b>Hình 6.</b> Độ đúng theo giám khảo của full và CacheBlend r = 0.16 trên ba mô hình, cùng harness. Số
+trên cột cam = chênh lệch điểm %. Mistral-7B gần như không mất; hai mô hình Qwen3 mất rõ, nhất là trên MuSiQue.</figcaption>
+</figure>
+<p>Harness tái tạo được kết quả của paper trên Mistral-7B (Δ F1 trong khoảng ±0.02, không mất câu đúng có ý nghĩa). Vì
+vậy tổn hao trên Qwen3 không đến từ lỗi triển khai. Hai mô hình Qwen3 ở hai cỡ, dense và MoE, đều tụt. Một nghiên cứu
+độc lập cũng báo CacheBlend làm Qwen3-8B mất 5.2 F1 trên MuSiQue (số của tác giả) [14]. Chúng tôi chưa thử CacheBlend
+trên họ mô hình nào khác ngoài Mistral và Qwen3.</p>
+<p>Đổi mô hình cũng đã được cân nhắc. Gemma 4 26B-A4B, ứng viên MoE cùng cỡ, ở chế độ full (chưa CacheBlend) có F1
+thấp hơn Qwen3 (0.312 / 0.318 so với 0.345 / 0.381; trên 2Wiki khoảng tin cậy không chứa 0) và TTFT chậm hơn
+1.27–1.34×. Vì vậy Gemma 4 bị loại trước khi thử CacheBlend.</p>
+
+<p><b>B.2 Các kỹ thuật cứu CacheBlend từ những paper mới hơn, trên cùng mô hình.</b> Mất ròng (% số câu, giám khảo):</p>
+<div class="wrap"><table>
+<tr><th>Kỹ thuật</th><th class="n">MuSiQue</th><th class="n">2Wiki</th></tr>
+<tr><td>HKVD gốc, r = 0.16</td><td class="n">+7.3 %</td><td class="n">+3.0 %</td></tr>
+<tr><td>HKVD với mask attention chính xác, r = 0.16</td><td class="n">+6.7 %</td><td class="n">+1.0 %</td></tr>
+<tr><td>EPIC (tính lại token đầu mỗi chunk) [15], r = 0.16 / k = 32</td><td class="n">+10.0 % / +8.0 %</td><td class="n">+2.0 % / +1.0 %</td></tr>
+<tr><td>Lọc dần nhiều layer (CacheBlend §4.3)</td><td class="n">+7.3 %</td><td class="n">+2.0 %</td></tr>
+<tr><td>ProphetKV (chọn token theo câu hỏi) [16], r = 0.16 / 0.3 / 0.5</td><td class="n">+7.3 / +4.0 / +2.7 %</td><td class="n">+5.0 / +3.5 / +0.5 %</td></tr>
+<tr><td>Khử "sink giả" đầu chunk trước khi chọn token</td><td class="n">+8.1 %</td><td class="n">+3.1 %</td></tr>
+<tr><td>APE (chỉnh nhiệt độ attention) [17]</td><td colspan="2">Không có tác dụng: trên 74 câu giữ lại, kết quả trùng đối chứng (mất / được 8/3 so với 8/3)</td></tr>
+</table></div>
+<figure>
+<img src="figures/fig7_rescue.png" alt="Các kỹ thuật cứu CacheBlend">
+<figcaption><b>Hình 7.</b> Mất ròng (giám khảo) của các kỹ thuật cứu CacheBlend trên Qwen3-30B-A3B. Ở r = 0.16, mọi
+kỹ thuật đều mất 6–10 % số câu trên MuSiQue. Chỉ khi tăng r lên 0.3–0.5 mức mất mới giảm, nhưng khi đó lợi thế tốc độ
+đã gần hết.</figcaption>
+</figure>
+<p>Không kỹ thuật nào tốt hơn HKVD với mask chính xác ở cùng r. Ở r = 0.5, cận trên gộp của HKVD với mask chính xác là
+7.3 % và của ProphetKV là 7.9 % (thiệt hại xấu nhất: 5.2 % và 5.7 %), đều vượt xa 1 %, trong khi ở r này lợi thế tốc độ đã gần hết. Bảng B.2 tính
+bằng điểm giám khảo trước lượt chấm lại mù và luật nhất quán (mục 5.2); hai lượt này chỉ đổi 6 câu trả lời nên sai khác tối đa vài câu.</p>
+
+<p><b>B.3 Chẩn đoán trên mô hình nhỏ: Qwen3 nhạy với sai lệch của K.</b> Trên Qwen3-0.6B so với Qwen2.5-0.5B (đo KL của
+phân phối token đầu ra):</p>
+<ul>
+<li><b>Không phải do chọn sai token:</b> chọn token "lý tưởng" (oracle) không tốt hơn HKVD.</li>
+<li><b>Không phải do attention thiếu thưa:</b> 15 % key quan trọng nhất giữ 97 % khối lượng attention.</li>
+<li><b>"Sink giả"</b> ở đầu mỗi chunk tính riêng có thật, nhưng HKVD ở r ≥ 0.16 đã tự sửa được.</li>
+<li><b>Mask căn góc dưới-phải</b> chiếm ~37 % KL của Qwen3 ở r = 0.16. Trên 30B, sửa mask chỉ giúp ~0.02 F1.</li>
+<li><b>Phần còn lại phù hợp với giả thuyết Qwen3 nhạy hơn với sai lệch của K.</b> Cùng mức nhiễu 30 % lên K làm KL
+của Qwen3 tăng tới 15, so với 3 ở Qwen2.5, phù hợp với attention "sắc" hơn. Đây là giả thuyết phù hợp với dữ liệu,
+chưa phải cơ chế đã chứng minh.</li>
+</ul>
+
+<p><b>B.4 TTFT một request.</b> Trên máy chuẩn, 2Wiki, 60 request, batch 1:</p>
+<div class="wrap"><table>
+<tr><th>Hệ</th><th class="n">TTFT p50</th><th class="n">So với full</th></tr>
+<tr><td>Full</td><td class="n">0.522 s</td><td class="n">1.00×</td></tr>
+<tr><td>CacheBlend r = 0.16</td><td class="n">0.210 s</td><td class="n">2.5× nhanh hơn</td></tr>
+<tr><td>CacheBlend r = 0.8</td><td class="n">0.601 s</td><td class="n">1.15× chậm hơn</td></tr>
+</table></div>
+
+<p><b>B.5 Thông lượng: vì sao CacheBlend chưa thắng full dưới tải.</b> TTFT một request nhanh 2.5× nhưng chưa chuyển
+thành thông lượng. Trong lượt đo SLO cũ (TTFT 2 s / TPOT 200 ms p99), với tải MuSiQue 12 đoạn (~5 500 token), cả
+CacheBlend lẫn full đều trượt ngay ở 0.25 req/s (TTFT p99 lần lượt 3.31 s và 2.01 s). Phân rã phía CacheBlend:</p>
+<ul>
+<li><b>Đọc KV từ đĩa nằm trên đường găng:</b> chờ đĩa trung vị 0.21 s, có lúc tới 1.4 s. Mỗi chunk đọc từ đĩa thêm
+30–50 ms. Phần CPU của bước blend có trung vị 0.56 s mỗi request.</li>
+<li><b>Trúng cache không trọn vẹn</b> (81–86 % chunk), nên có request phải tính lại tới ~3 000 token.</li>
+<li><b>Giả thuyết chưa kiểm:</b> lịch async của vLLM làm bước blend đồng bộ của một request chặn token đầu của request khác.</li>
+</ul>
+<p>Các tối ưu đã làm: kho loại trừ, đọc song song theo layer, cấp bộ nhớ ghim đúng kích thước, bỏ qua blend khi nạp ít.
+Một lỗi đo trong harness cũ đã được phát hiện và sửa: TTFT của hệ có làm nóng bị ghi bằng thời điểm token cuối, nên các
+số Fig. 14 cũ bị loại. Với SLO mới (mục 2.4), thông lượng của CacheBlend ở r = 0.16 không đo nữa vì cấu hình này đã
+bị loại ở vòng 1; r = 0.8 qua vòng 1 nhưng chậm hơn full; nó chỉ được đo ở vòng 2 nếu là cấu hình được chọn sau vòng đo mở rộng <span class="soon">sắp có</span>.</p>
+
+<!-- ============================================================ -->
+<h2 id="han-che">7. Hạn chế</h2>
+<ul>
+<li><b>Cỡ mẫu.</b> 350 câu chỉ đủ phân biệt các mức tụt trên ~4 %. Muốn phân biệt chắc các ca sát ngưỡng (FP8, r = 0.8)
+cần ước tính 1 500–4 000 câu.</li>
+<li><b>Nhiễu</b> đo trên một máy (10 cặp từ 5 lần chạy full). Áp nó cho các phép so trên máy khác dựa trên giả thuyết
+dao động nội bộ của các máy L4 cùng phiên bản phần mềm là như nhau; giả thuyết này chưa được kiểm.</li>
+<li><b>Ca sát ngưỡng.</b> W4A8 FP8 (thiệt hại xấu nhất 0.1 %), CacheBlend r = 0.8 (0.2 %) và W4A8 FP8 + TurboQuant
+4-bit (0.0 %) đạt sát ngưỡng; KV FP8 (1.3 %) trượt sát. W4A8 FP8 và CacheBlend r = 0.8 đổi từ trượt sang đạt chỉ nhờ
+một câu trả lời được chấm lại (mục 5.2). Với 350 câu, các chênh lệch này nhỏ hơn độ rộng khoảng tin cậy. TurboQuant
+K3V4 / 3-bit cho 2.5–3.8 % ở lần đo đầu (khác máy) và 7.0–8.1 % ở lần đo lại (cùng máy): một lần đo 350 câu có thể
+dao động đáng kể.</li>
+<li><b>Trượt chưa chắc là tụt.</b> Theo khung kiểm định không thua kém [25], một phương pháp
+chỉ <i>chắc chắn</i> trượt khi cả khoảng tin cậy 95 % nằm trên ngưỡng. Với 350 câu, chỉ CacheBlend r = 0, 0.16 và 0.3 thỏa
+điều này. 15 cấu hình còn lại bị ghi "loại" thực ra là <i>chưa kết luận được</i>: khoảng tin cậy của chúng chứa ngưỡng.
+Một vòng đo trên bộ câu hỏi lớn hơn <span class="soon">sắp có</span>.</li>
+<li><b>Giám khảo LLM</b> chưa được đối chiếu với người chấm trên chính bộ dữ liệu này.</li>
+<li><b>Bộ chất lượng khác tải thông lượng.</b> Bộ chất lượng dùng 6 đoạn, mỗi đoạn tính riêng; tải thông lượng dùng
+12 đoạn. Chất lượng của các phương pháp trên tải 12 đoạn chưa được chấm.</li>
+<li><b>Backend khác nhau.</b> Các kiểu KV chạy trên các backend attention khác nhau (FLASH_ATTN, FLASHINFER, TRITON,
+TURBOQUANT), nên mức tụt đo được gồm cả sai khác số học giữa các backend.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="refs">8. Tài liệu tham khảo</h2>
+<ol class="refs">
+<li>J. Yao et al. CacheBlend: Fast Large Language Model Serving for RAG with Cached Knowledge Fusion. EuroSys 2025. arXiv:2405.16444.</li>
+<li>MLCommons. MLPerf Inference rules, <code>inference_rules.adoc</code> (Llama2-70B: TTFT 2 000 ms / TPOT 200 ms; độ chính xác ≥ 99 % bản gốc). github.com/mlcommons/inference_policies; <code>loadgen/mlperf.conf</code> @ 3fbc329.</li>
+<li>E. Kurtić et al. "Give Me BF16 or Give Me Death"? Accuracy-Performance Trade-Offs in LLM Quantization. ACL 2025. arXiv:2411.02355.</li>
+<li>J. Nielsen. Usability Engineering, ch. 5, 1993; R. B. Miller, Response time in man-computer conversational transactions, AFIPS 1968.</li>
+<li>F. F.-Y. Tan, O. Nov. CHI 2026. doi:10.1145/3772318.3790716.</li>
+<li>M. Brysbaert. How many words do we read per minute? A review and meta-analysis of reading rate. Journal of Memory and Language 109, 104047, 2019.</li>
+<li>J. Liu et al. Andes: Defining and Enhancing Quality-of-Experience in LLM-Based Text Streaming Services. arXiv:2404.16283.</li>
+<li>A. Agrawal et al. Etalon: Holistic Performance Evaluation Framework for LLM Inference Systems. arXiv:2407.07000.</li>
+<li>B. Efron. Bootstrap methods: another look at the jackknife. Annals of Statistics 7(1), 1979.</li>
+<li>TurboQuant KV cache, <code>kv_cache_dtype = turboquant_*</code>, vLLM 0.31.0 (<code>vllm/config/cache.py</code>, <code>v1/attention/backends/turboquant_attn.py</code>).</li>
+<li>vLLM documentation. Reproducibility. docs.vllm.ai/en/latest/usage/reproducibility.html.</li>
+<li>E. Miller. Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations. arXiv:2411.00640.</li>
+<li>L. Zheng et al. Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena. NeurIPS 2023 Datasets and Benchmarks. arXiv:2306.05685.</li>
+<li>Attuner. arXiv:2609.36722, Bảng 2.</li>
+<li>EPIC: Efficient Position-Independent Context Caching for Serving Large Language Models. arXiv:2410.15332.</li>
+<li>S. Wang et al. ProphetKV: User-Query-Driven Selective Recomputation for Efficient KV Cache Reuse in RAG. arXiv:2602.02579.</li>
+<li>APE: Faster and Longer Context-Augmented Generation via Adaptive Parallel Encoding. arXiv:2502.05431.</li>
+<li>vLLM PR #24722: Marlin W4A8 (INT8/FP8) cho dense và MoE; <code>VLLM_MARLIN_INPUT_DTYPE</code>, vLLM 0.31.0 <code>model_executor/layers/quantization/utils/marlin_utils.py</code>.</li>
+<li>NVIDIA L4 Tensor Core GPU datasheet. nvidia.com/en-us/data-center/l4.</li>
+<li>X. Lu et al. Not All Experts are Equal: Efficient Expert Pruning and Skipping for Mixture-of-Experts Large Language Models. ACL 2024. arXiv:2402.14800.</li>
+<li>Z. Pan et al. LLMLingua-2: Data Distillation for Efficient and Faithful Task-Agnostic Prompt Compression. Findings of ACL 2024. arXiv:2403.12968.</li>
+<li>N. Chirkova et al. Provence: Efficient and Robust Context Pruning for Retrieval-Augmented Generation. ICLR 2025. arXiv:2501.16214.</li>
+<li>REAP the Experts: Why Pruning Prevails for One-Shot MoE Compression. ICLR 2026. arXiv:2510.13999.</li>
+<li>Y. Li et al. SnapKV: LLM Knows What You are Looking for Before Generation. NeurIPS 2024. arXiv:2404.14469.</li>
+<li>G. Piaggio, D. R. Elbourne, S. J. Pocock, S. J. W. Evans, D. G. Altman; CONSORT Group. Reporting of noninferiority and equivalence randomized trials: extension of the CONSORT 2010 statement. JAMA 308(24):2594–2604, 2012.</li>
+<li>S. S. Gupta. On some multiple decision (selection and ranking) rules. Technometrics 7:225–245, 1965.</li>
+<li>J. C. Hsu. Constrained simultaneous confidence intervals for multiple comparisons with the best. Annals of Statistics 12(3):1136–1144, 1984. doi:10.1214/aos/1176346732.</li>
+<li>Z. Wang et al. RAGPulse: A Real-World RAG Workload Capturing Authentic Temporal Reuse Patterns for Efficient Serving. Findings of EMNLP 2026; arXiv:2511.12979. Dữ liệu: github.com/flashserve/RAGPulse @ 7da286b.</li>
+</ol>
+
+</main>
+</body>
+</html>

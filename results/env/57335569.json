@@ -1,0 +1,42 @@
+{
+ "host": "b5b94f3c5e6d",
+ "vast_id": "57335569",
+ "gpu": [
+  "NVIDIA L4, 595.84, 4, 16, 23034 MiB"
+ ],
+ "argv": [
+  "-",
+  "\"probe\": 16,\"nsys_tool\": 24,\"uv_venv\": 3,\"model\": 227,\"packages\": 74,"
+ ],
+ "start_utc": "2026-10-23T07:04:59Z",
+ "packages": {
+  "vllm": "0.31.0",
+  "lmcache": "0.5.6",
+  "torch": "2.13.0",
+  "transformers": "5.17.0",
+  "flashinfer-python": "0.7.0.post1",
+  "triton": "3.7.1",
+  "cupy-cuda13x": "14.2.0"
+ },
+ "nvidia_smi": "NVIDIA L4, 595.84, 4, 8, 72.00 W, 2040 MHz",
+ "nsys": "NVIDIA Nsight Systems version 2026.3.2.476-263238834031v0",
+ "probe": {
+  "gpu": "NVIDIA L4",
+  "sm": "89",
+  "sms": 58,
+  "h2d_gbps": 13.01,
+  "d2h_gbps": 13.22,
+  "vram_copy_gbps": 232.5,
+  "max_sm_clk_mhz": 2040,
+  "mem_clk_mhz": 6251,
+  "bus_bits": 192,
+  "host_gib": 8
+ },
+ "setup_seconds": {
+  "probe": 16,
+  "nsys_tool": 24,
+  "uv_venv": 3,
+  "model": 227,
+  "packages": 74
+ }
+}

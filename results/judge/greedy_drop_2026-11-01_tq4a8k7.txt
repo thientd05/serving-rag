@@ -1,0 +1,5 @@
+full_sep-sA-kvturboquant_4bit_nc-a8fp8-topk7
+  n=5000  judge acc full 0.4566  cfg 0.4412  drop +3.37 % [lower95 +1.98, upper95 +4.75]  lost/gained 231/154
+  F1 full 0.4523  cfg 0.4358  drop +3.64 %
+  musique_r15: n=2417 judge acc full 0.4084 cfg 0.3906
+  wikimqa_r15: n=2583 judge acc full 0.5017 cfg 0.4886

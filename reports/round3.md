@@ -1,0 +1,304 @@
+# Vòng 3: profile và kernel riêng cho cấu hình 1.1 (nhật ký, cập nhật ngay khi có số)
+
+Quyết định: `docs/decisions.md` (2026-11-02): thứ tự cờ chưa quét → op vLLM → CUDA graph → kernel riêng; giai đoạn
+không cần quyền host (ncu bị chặn trên vast, `docs/environment.md`); làm liền sau vòng 2 (`reports/tune_c11.md`).
+
+## 0. Điểm xuất phát (từ vòng 2)
+
+- 1.1 (TQ 4-bit + W4A8 FP8) với cấu hình cuối vòng 0 đạt 0.229 req/s, trượt 0.25; full đạt 0.354 (`reports/tune_c11.md` §2).
+- Bước chỉ-decode (log scheduler, *ước tính*): độ dốc ≈ 7.8 ms/request so với 3.2 của full; 16 request ≈ 145 ms.
+- Nghi phạm từ mã nguồn (chưa đo): kernel decode TurboQuant của vLLM v0.31.0 trên CUDA chạy lưới (B, Hq, splits),
+  BLOCK_KV = 4, num_warps = 1 (`vllm/v1/attention/ops/triton_turboquant_decode.py:552-588`) ⇒ mỗi KV head giải nén 8 lần
+  (32 Q / 4 KV head). vLLM đã có bản gom nhóm GQA cho ROCm (FlyDSL, `turboquant_attn.py:1129-1166`), CUDA thì chưa.
+
+## 1. Chuẩn bị trên laptop (2026-11-02 ~01:00–01:40, không dùng GPU thuê)
+
+- `tqgqa/decode.py`: stage 1 gom nhóm GQA (lưới B × Hk × splits, một chương trình giải nén mỗi ô KV một lần rồi nhân với
+  cả nhóm 8 Q head bằng `tl.dot`; tùy chọn ieee / tf32 / fp16), cùng bố cục `mid_o` để dùng lại stage 2 của vLLM.
+- `tqgqa/test_decode.py`: so với `triton_turboquant_decode_attention` của vLLM 0.31 trên cache TQ thật (ghi bằng
+  `triton_turboquant_store` của vLLM), 3 kiểu (4bit_nc, k3v4_nc, 3bit_nc) × 4 bộ độ dài (1; 33; 17/3001/64/950; 16 × 2900).
+  Trên laptop chạy qua shim chỉ chứa các file kernel v0.31.0 (vLLM bản cài trên laptop đòi CUDA 13, không import được):
+  **12/12 qua**, sai số tuyệt đối tối đa ≤ 1.5e-3 (fp16), ≤ 5e-4 (ieee).
+- Đo sơ bộ trên **GTX 1650 (sm_75) của laptop, KHÔNG phải L4**, 1 layer, ngữ cảnh 2 900 token:
+
+| B | vLLM | GQA ieee ô 16 | GQA fp16 tốt nhất |
+|---|---|---|---|
+| 1 | 0.41–0.49 ms | 0.46 ms | 0.46–0.48 ms |
+| 8 | 3.01 ms | 3.29 ms | 2.61 ms |
+| 16 | 4.74–6.09 ms | 5.20 ms | 4.2–5.1 ms |
+
+  Băng thông hiệu dụng (KV nén đọc / thời gian) chỉ ~3–6 GB/s ở cả hai, rất xa đỉnh ⇒ trên GPU này giả thuyết "giải nén 8
+  lần là nút thắt" **chưa được ủng hộ**; *giả thuyết* thay thế: kernel bị giới hạn độ trễ (load byte rời + gather centroid
+  phụ thuộc nhau, vòng lặp tuần tự). Chỉ kết luận được trên L4.
+- Script cho L4: `tqgqa/bench_decode.py` (microbench 1 layer, batch 1–16), `bench/profile_decode.py` (thời gian GPU mỗi
+  bước decode theo nhóm kernel, torch.profiler/CUPTI, full vs 1.1 vs chỉ TQ, có và không CUDA graph),
+  `bench/run_round3.sh` (job `r3`, chạy sau t11 trên cùng máy).
+
+## 2. Cờ chưa quét ở vòng 2 (bậc 1 của thứ tự vòng 3), tìm từ mã nguồn v0.31.0 (2026-11-02 ~03:10)
+
+- **`attention_config.tq_max_kv_splits_for_cuda_graph`** (mặc định 32, `vllm/config/attention.py:64`): số lần chia KV
+  `NUM_KV_SPLITS` của kernel decode TurboQuant, cố định để CUDA graph có lưới không đổi
+  (`v1/attention/backends/turboquant_attn.py:354-358`). Lưới stage 1 = (B, Hq = 32, NUM_KV_SPLITS), `num_warps=1`,
+  `BLOCK_KV=4` (`v1/attention/ops/triton_turboquant_decode.py:552-588`); stage 2 gộp các split. Truyền được qua
+  `LLM(attention_config={...})` (`entrypoints/llm.py:217,281`) ⇒ thử bằng `--engine` của `serve2a`/`tune.py` (tag tên
+  file đã sửa để làm phẳng giá trị dict, `bench/serve2a.py:193-194`; tag cũ không đổi).
+- `tqgqa/bench_decode.py` thêm `--splits 4,8,16,32,64`: đo kernel vLLM ở mỗi số split (cùng cache, sai số so với 32).
+  *Giả thuyết* (chưa đo): ở B = 16, ngữ cảnh ~2 900 token, 32 split × BLOCK_KV 4 cho mỗi chương trình ~23 vòng lặp; ít
+  split hơn giảm ghi `mid_o` + stage 2 nhưng giảm song song; nhiều hơn thì ngược lại. Chỉ thử end-to-end (thách đấu j = 8)
+  nếu microbench thấy giá trị khác 32 nhanh rõ.
+- `performance_mode interactivity` (đổi `cudagraph_capture_sizes` thành 1–32 dày đặc) đã quét ở vòng 2: hòa
+  (`reports/tune_c11.md` §3) ⇒ không cần quét `cudagraph_capture_sizes` riêng.
+
+## 3. Kết quả trên L4 (job r3, instance 58622084, máy 139089; 2026-11-02 03:31–03:33)
+
+**Kiểm tính đúng** `tqgqa/test_decode.py` trên vLLM 0.31 thật: **12/12 qua** (`logs/r3/test.log` trên máy).
+
+**Microbench 1 layer** (`tqgqa/bench_decode.py`, `results/round3/bench_decode_turboquant_4bit_nc.json`; GPU "NVIDIA L4";
+KV `turboquant_4bit_nc`, ngữ cảnh 2 900 token mỗi request, 32 Q / 4 KV head, D 128, block 32; trung vị 50 lần, CUDA
+event). Băng thông hiệu dụng = byte KV nén đọc (B × 2 900 × 4 head × 134 B/slot) / thời gian.
+
+| B | vLLM (32 split) | GQA fp16 ô 16, 4 warp | GQA tf32 | GQA ieee | Nhanh hơn (fp16) | Băng thông vLLM → GQA fp16 |
+|---|---|---|---|---|---|---|
+| 1 | 0.189 ms | 0.126 ms | 0.247 | 0.162 | 1.5× | 8.2 → 12.3 GB/s |
+| 4 | 0.353 | 0.168 | 0.179 | 0.285 | 2.1× | 17.6 → 37.0 |
+| 8 | 0.597 | 0.213 | 0.237 | 0.553 | 2.8× | 20.8 → 58.5 |
+| 12 | 0.843 | 0.245 (0.231 ở 2 warp) | 0.300 | 0.725 | 3.4× | 22.1 → 80.6 |
+| 16 | 1.149 | **0.291** | 0.379 | 0.920 | **3.9×** | 21.7 → 85.4 |
+
+- Sai số tuyệt đối tối đa so với kernel vLLM: GQA fp16 ≤ 1.5e-3, tf32 ≤ 3.9e-3, ieee ≤ 2.4e-4; chính kernel vLLM khi
+  đổi số split lệch ≤ 2.4e-4 (chỉ do thứ tự cộng). Mô hình chạy BF16 (độ phân giải tương đối 2^-8 ≈ 3.9e-3), nên sai số
+  fp16 *có thể* nhỏ hơn làm tròn đầu ra; phải kiểm end-to-end (greedy 16 câu, như `serve2a`) trước khi dùng.
+- **Kernel vLLM chỉ đạt ~22 GB/s** khi B ≥ 8, tức ~7 % đỉnh băng thông L4 (300 GB/s, datasheet NVIDIA L4) và ~9 % băng
+  thông copy VRAM đo được (231 GB/s, `docs/environment.md`) ⇒ **không bị giới hạn băng thông**; thời gian tăng gần tuyến
+  tính theo B (≈ 0.065 ms/request/layer). Bản gom nhóm GQA đạt 85 GB/s ở B = 16, khớp giả thuyết "giải nén mỗi KV head 8
+  lần" (§0): trên GTX 1650 (§1) chưa thấy, trên L4 thấy rõ.
+- **Cờ `tq_max_kv_splits_for_cuda_graph` (bậc 1): không giúp.** Kernel vLLM ở 4 / 8 / 16 / 32 / 64 split, B = 16: 1.26 /
+  1.25 / 1.25 / 1.24 / 1.29 ms ⇒ 32 (mặc định) đã tốt nhất trong nhiễu đo (~8 %: cùng cấu hình 32 split đo 1.149 và 1.239
+  ms trong cùng job). Không thách đấu end-to-end.
+- **Bậc 2 (op có sẵn của vLLM): không có.** Trên CUDA, backend TURBOQUANT chỉ có `triton_turboquant_decode_attention`;
+  bản gom nhóm GQA của vLLM (FlyDSL) chỉ chạy trên ROCm gfx950 (`turboquant_attn.py:1129-1166`). Bậc 3 (CUDA graph):
+  đã bật sẵn (FULL_AND_PIECEWISE, log engine vòng 2).
+- *Ước tính* lợi ích ở bước decode (công thức: 48 layer × (t_vLLM − t_GQA), 48 layer: `docs/config.md`; t ở B = 16,
+  ngữ cảnh 2 900 từ bảng trên): 48 × (1.149 − 0.291) ≈ **41 ms/bước** ở 16 request, so với bước đo được ≈ 145 ms
+  (`reports/tune_c11.md` §2) ⇒ còn ~104 ms, vẫn cao hơn full (~58 ms ở 15 request). Ngữ cảnh thật trung bình ~3.8 K
+  token (`reports/tune_full.md` §6) nên phần tiết kiệm thật có thể lớn hơn. Phần còn lại (W4A8 FP8? store TQ?) chờ profile.
+
+## 4. Profile bước decode trên L4 (job r3, `bench/profile_decode.py`, CUDA graph bật; 2026-11-02 ~03:35–03:45)
+
+Batch 16 request × ngữ cảnh 2 900 token văn bản thật (MuSiQue r15), 128 bước decode; thời gian kernel mỗi bước = (lần
+chạy prefill + 128 token − lần chạy chỉ prefill) / 128, torch.profiler (CUPTI) ⇒ *ước tính* (bước đầu trộn với prefill
+còn dở do chunked prefill). Nguồn: `logs/r3/pfull.log`, `logs/r3/pc11.log` (máy), `results/round3/profile_{full,c11}.json`.
+
+| Nhóm kernel (ms/bước) | full (BF16 KV, W4A16) | 1.1 (TQ 4-bit + W4A8 FP8) | chênh |
+|---|---|---|---|
+| attention decode | 22.6 (FlashAttention split-KV) | **59.5** (`_tq_decode_stage1` 58.8 + stage 2 0.7) | **+36.9** |
+| MoE Marlin | 25.2 (W4A16) | 27.1 (W4A8 FP8) | +1.9 |
+| GEMM Marlin (dense) | 3.4 | 3.5 | |
+| GEMM khác (cuBLAS/cutlass) | 2.5 | 3.4 (thêm `q @ Pi^T` của TQ, sgemm 0.65) | +0.9 |
+| lượng tử activation FP8 + khác | 0.5 | 2.7 (triton `..._abs_clamp_max_mul_reciprocal` 0.84 + 0.29, copy DtoD 0.48) | +2.2 |
+| **tổng kernel / wall** | **55.1 / 55.1** | **99.7 / 103.1** | **+44.6 / +48.0** |
+
+- **Nút thắt của 1.1 là kernel attention decode TurboQuant: ~83 % phần chậm thêm** (36.9 / 44.6 ms). Khớp microbench
+  (§3): 1.149 ms/layer × 48 layer = 55 ms.
+- **W4A8 FP8 không giúp decode:** MoE chậm hơn W4A16 ~8 % (27.1 so với 25.2 ms) và thêm ~1–2 ms lượng tử activation.
+  Ở decode, Marlin W4A8 vẫn đọc trọng số 4-bit như W4A16 (`reports/tune_full.md` §6), nên không kỳ vọng nhanh hơn; lợi
+  ích (nếu có) chỉ ở prefill — chưa đo ở đây.
+- Băng thông (*ước tính*, công thức: byte KV đọc mỗi bước / thời gian attention): full đọc 16 × 2 900 × 96 KiB
+  (`docs/config.md`) = 4.56 GB trong 22.6 ms ≈ **202 GB/s** (~87 % băng thông copy đo được 231 GB/s,
+  `docs/environment.md`); 1.1 đọc 16 × 2 900 × 4 head × 134 B × 48 layer = 1.19 GB trong 59.5 ms ≈ **20 GB/s**. TQ đọc ít
+  hơn 3.8× nhưng chậm hơn 2.6×.
+- *Ước tính* với kernel gom nhóm GQA (§3: 0.291 thay 1.149 ms/layer): attention 59.5 × 0.291 / 1.149 ≈ 15 ms ⇒ bước ≈
+  103 − 44.4 ≈ **59 ms ≈ full (55 ms)** ở cùng batch, mà KV vẫn nhỏ hơn ~3.1× (dung lượng). Trần nếu đạt băng thông của
+  full (202 GB/s): 1.19 GB / 202 GB/s ≈ 5.9 ms.
+- **Chỉ TQ 4-bit, không W4A8** (`logs/r3/pc11tq.log`, cùng job): 101.6 ms/bước wall (kernel 98.6): attention TQ 60.1,
+  MoE Marlin W4A16 26.4. ⇒ W4A8 FP8 chỉ thêm ~1.5 ms/bước ở decode (103.1 so với 101.6); MoE W4A16 đo 25.2 (full) và
+  26.4 (chỉ TQ) cho cùng kernel ⇒ nhiễu phép đo nhóm MoE ~1 ms. **Toàn bộ phần chậm của 1.1 ở decode là do kernel
+  attention TQ**, không phải W4A8.
+- **Không CUDA graph (eager), full** (`logs/r3/pfulle.log`): wall 124.1 ms/bước, kernel 54.7 ⇒ ~69 ms là chi phí
+  launch/CPU; với CUDA graph wall = kernel (55.1 / 55.1) ⇒ **bậc 3 (CUDA graph) đã gỡ hết chi phí launch**, không còn gì
+  để lấy ở bậc này.
+- **Không CUDA graph, 1.1** (`results/round3/profile_c11_eager.json`): wall 176.0 ms, kernel 87.3 (attention TQ 49.0,
+  MoE 26.7). Attention TQ ở eager thấp hơn ở CUDA graph (49.0 so với 59.5 ms/bước) — **chưa giải thích được** (*giả
+  thuyết*: đệm batch tới kích thước graph hoặc khác metadata ở các bước đầu còn trộn prefill; chưa kiểm). Kết luận nút
+  thắt không đổi.
+- Bậc tiếp: kiểm tính đúng end-to-end của kernel gom nhóm (job r3b: `tqgqa/e2e_check.py`), profile 1.1 với kernel đó, rồi
+  thách đấu thông lượng ở j = 8 cùng máy.
+
+## 5. Kiểm end-to-end kernel gom nhóm (job r3b, 2026-11-02 từ 03:59)
+
+- Cắm vào vLLM: `tqgqa/plugin.py` (`register()` → `register_backend(AttentionBackendEnum.TURBOQUANT,
+  "tqgqa.backend.TQGQAAttentionBackend")`, `vllm/v1/attention/backends/registry.py:273-307`) + `tqgqa/backend.py` (lớp
+  con của `TurboQuantAttentionBackend/Impl`, chỉ thay `_decode_attention`; store, prefill, metadata, buffer CUDA graph,
+  stage 2 vẫn của vLLM). Bật bằng biến môi trường `TQGQA=fp16` (hook trong `bench/common.py` `make_llm`, `bench/serve2a.py`).
+- `e2e_base` (kernel vLLM, 200 câu MuSiQue): F1 0.3792.
+- **`e2e_gqa` LỖI lần 1** (04:04): `ModuleNotFoundError: No module named 'tqgqa.plugin._classes'` — vLLM resolve backend
+  theo `__module__` + `__qualname__` (`vllm/v1/attention/backend.py:97`), mà bản đầu dựng lớp bên trong một hàm. Đã sửa:
+  lớp chuyển ra module cấp cao nhất `tqgqa/backend.py`; chạy lại sau khi r3b xong (job không chạy song song trên GPU).
+- **Chạy lại (job r3b2, 04:11–04:18): QUA.** Override thật sự chạy: `_decode_attention` của tqgqa được gọi 1 804 lần
+  phía Python (bắt CUDA graph + bước eager), có kernel `_tq_decode_stage1_gqa` trong profile.
+
+**Tính đúng end-to-end** (`results/round3/e2e_{base,base_b4,gqa,compare}.json`; 1.1 cuối vòng 2, prefix cache tắt, greedy;
+200 câu MuSiQue r15 trả lời ngắn + 16 prompt sinh 256 token bỏ EOS):
+
+| Biến thể | F1 (200 câu) | Câu trả lời ngắn trùng base | Token lệch đầu tiên so với base (trung vị / 256) |
+|---|---|---|---|
+| base (kernel vLLM) | 0.3792 | — | — |
+| base_b4 (kernel vLLM, max_num_seqs 4: chỉ đổi cách gộp batch) | 0.3889 | 72.5 % | 17 |
+| gqa (TQGQA=fp16) | 0.3821 | 67.5 % | 16 |
+
+- Lệch của kernel gom nhóm so với base **cùng cỡ với lệch do chỉ đổi cách gộp batch** (nhiễu số học mà mọi đổi cấu hình
+  đều có, `reports/tune_full.md` §2): F1 nằm giữa hai lần chạy kernel vLLM; tỉ lệ trùng 67.5 % so với 72.5 % (200 câu: sai
+  số chuẩn ≈ √(0.7 × 0.3 / 200) ≈ 3.2 điểm ⇒ chênh ~1.5 sai số chuẩn); chuỗi dài lệch ở cùng vị trí (16 so với 17). ⇒ Không
+  thấy dấu hiệu sai; *chưa* đo chất lượng trên bộ 5 000 câu + giám khảo (vòng 1) cho biến thể này.
+
+**Profile bước decode với kernel gom nhóm** (`results/round3/profile_c11_gqa.json`, cùng cách đo §4, batch 16 × 2 900):
+
+| ms/bước | full | 1.1 kernel vLLM | **1.1 kernel gom nhóm** |
+|---|---|---|---|
+| attention decode | 22.6 | 59.5 | **12.6** (`_tq_decode_stage1_gqa` 11.3) |
+| MoE Marlin | 25.1 | 27.1 | 26.3 |
+| **wall** | **55.1** | **103.1** | **51.7** |
+
+- Bước decode của 1.1 giảm **2.0×** (103.1 → 51.7 ms), giờ **nhanh hơn full ~6 %** ở cùng batch, trong khi KV nhỏ hơn
+  ~3.1× (dung lượng). Attention đạt 1.19 GB / 12.6 ms ≈ **94 GB/s** (*ước tính*, công thức §4) — vẫn ~½ băng thông của
+  FlashAttention BF16 ở full (202 GB/s) ⇒ còn dư địa nhưng phần lớn thời gian bước giờ là MoE (26.3 ms, ~51 %).
+- Bước tiếp: thách đấu thông lượng (job r3c, từ 04:20): mốc 1.1 kernel vLLM đo lại ở j = 7/8 rồi 1.1 + TQGQA ở j = 7/8
+  và dò tăng dần, cùng job (`bench/run_round3c.sh`, exp `r3_tqgqa`).
+
+## 6. Thách đấu thông lượng (job r3c, exp `r3_tqgqa`, cùng máy 139089, từ 04:20; quy trình vòng 2)
+
+| Cấu hình (1.1 cuối vòng 2) | Kết quả ở j = 8 (0.25 req/s) | Ghi chú |
+|---|---|---|
+| kernel vLLM (mốc, đo lại trong job này) | TRƯỢT, n = 54 | 4 trượt decode (q01 0.28), TTFT q99 9.2 s; lặp lại đúng n = 54 của vòng 2 (`logs/tune/r3c_base.log`) |
+| **kernel gom nhóm (TQGQA=fp16)** | **ĐẠT**, n = 300 | TTFT q99 3.34 s, 0 trượt decode (fluidity q01 0.995), kiểm 16 câu F1 0.328; đang dò tăng dần (`logs/tune/r3c_chal.log`) |
+| kernel gom nhóm, j = 9 (0.273 req/s) | **ĐẠT**, n = 300 | TTFT q99 3.06 s, 0 trượt decode (q01 1.00); dò tiếp j = 10 |
+| kernel gom nhóm, j = 11 (0.324 req/s) | **ĐẠT**, n = 300 | TTFT q99 4.30 s, 0 trượt decode (q01 0.985); dò tiếp |
+| kernel gom nhóm, j = 15 (0.459 req/s) | **ĐẠT**, n = 300 | TTFT q99 5.02 s, 0 trượt decode (q01 0.985) |
+| kernel gom nhóm, j = 16 (0.500 req/s) | TRƯỢT, n = 74 | TTFT q99 11.2 s (4 request > 10 s); hạn decode đạt (q01 0.987) |
+| kernel gom nhóm, j = 17 / 19 / 23 | TRƯỢT, n = 49 / 48 / 49 | TTFT q99 12.4 / 19.7 / 26.5 s; hạn decode đạt |
+
+Job r3c ALL DONE 2026-11-02 05:42 (rc 0). Nguồn: `logs/tune/r3c_chal.log`, `results/r3_tqgqa/combo_final.json`
+(`why: win`, lo 15, hi 16), `results/r3_tqgqa/cfg/`.
+
+**Kết quả: 1.1 + kernel gom nhóm GQA đạt 0.459 req/s, trượt 0.500** (bậc 15/16), so với:
+- 1.1 kernel vLLM (cùng job): trượt 0.25 ⇒ **+8 bậc lưới, 0.459 / 0.229 ≈ 2.0×** thông lượng dưới SLO;
+- full cuối vòng 0 (đạt 0.354, trượt 0.386; kiểm lại trên cùng lần thuê, job t11, §1 `reports/tune_c11.md`) ⇒ **+3 bậc,
+  0.459 / 0.354 ≈ +30 %**.
+- Ở điểm gãy mới, mọi lần trượt là do **TTFT** (xếp hàng/prefill), hạn decode đạt hết ⇒ nút thắt chuyển từ decode sang
+  prefill + dung lượng xếp hàng.
+
+Giới hạn của phép so (*chưa kiểm*): (1) full không chạy trong cùng job r3c (cùng máy, cùng lần thuê); (2) lượt dò bỏ qua
+j = 10, 12, 13, 14 (tìm nhị phân giả định đạt/trượt đơn điệu theo tốc độ, như mọi vòng); j = 13 có một đợt request dồn đã
+làm full trượt (`reports/tune_full.md` §3). (3) Chất lượng của biến thể này mới kiểm 200 câu (§5), chưa đo trên bộ 5 000 câu.
+
+
+## 7. Kiểm cùng job (job r3d, exp `r3_ab`, từ 05:45; một probe mỗi dòng: `--grid J --challenge J-1,J --max-probes 1`)
+
+| Cấu hình | j (req/s) | Kết quả | Ghi chú |
+|---|---|---|---|
+| full cuối vòng 0 | 15 (0.459) | **TRƯỢT**, n = 61 | TTFT q99 15.6 s (4 request > 10 s), 1 trượt decode; ở đây 1.1 + TQGQA đạt (r3c) |
+| 1.1 + TQGQA | 13 (0.386) | **ĐẠT**, n = 300 | TTFT q99 3.35 s, 0 trượt decode (q01 0.994); kiểm 16 câu F1 0.267; ở đây full trượt (vòng 0, t11) |
+| 1.1 + TQGQA | 14 (0.420), 12 (0.354) | **KHÔNG ĐO ĐƯỢC** | lỗi script của mình: `serve2a` trả lại kết quả tìm đã cache của cùng cấu hình trong exp `r3_ab` (`results/r3_ab/gqa_j14.json`, `gqa_j12.json` = bản sao kết quả j = 13, `probes: 1`, chỉ có probe 13). Sẽ đo lại bằng exp riêng sau r3d |
+
+- Kiểm 16 câu ở probe j = 13 cho F1 0.267 (r3c: 0.328, base 1.1: 0.324–0.411 qua các lần trong vòng 2). 16 câu dao động
+  rộng giữa các lần (vòng 0: 0.345–0.441); chất lượng thật của biến thể này đang đo trên 5 000 câu (bước `quality`).
+
+## 8. Chất lượng 1.1 + TQGQA trên bộ 5 000 câu (job r3d bước `quality`, 06:07–06:50; F1, giám khảo CHƯA chấm)
+
+`bench/run_greedy.sh G_PARTS=q` (tag `full_sep-sA-kvturboquant_4bit_nc-a8fp8-tqgqafp16`, ledger `results/quality_r15/`,
+batch 1, cùng máy 139089 với mọi cấu hình vòng 1; log xác nhận `[tqgqa] TURBOQUANT backend overridden`). F1 trung bình,
+mức tụt tương đối ghép cặp, khoảng 95 % bootstrap (2 000 lần, seed 0) trên 5 000 câu chung:
+
+| Cấu hình | F1 | Tụt so với full b1 | Câu trả lời trùng từng chữ |
+|---|---|---|---|
+| full b1 (mốc) | 0.4523 | — | — |
+| full b4 xáo 1 / b8 xáo 2 (nhiễu) | 0.4537 / 0.4557 | — | b4 so với b1: **89.9 %** |
+| 1.1, kernel vLLM (vòng 1) | 0.4573 | −1.12 % [−2.16, −0.08] | — |
+| **1.1 + TQGQA** | **0.4524** | **−0.03 % [−1.15, 1.07]** | so với 1.1 kernel vLLM: **76.0 %** |
+
+- So với full: 1.1 + TQGQA **không tụt F1 đo được** (khoảng tin cậy chứa 0).
+- So với 1.1 dùng kernel vLLM: F1 thấp hơn 1.07 % [−0.02, 2.19] — sát biên có ý nghĩa; và chỉ 76 % câu trả lời trùng từng
+  chữ, thấp hơn mức trùng giữa hai lần full chỉ khác cách gộp batch (89.9 %). ⇒ kernel fp16 **có đổi đầu ra nhiều hơn nhiễu
+  gộp batch của full**. Chưa có mốc nhiễu tương ứng cho cấu hình TQ (hai lần TQ cùng kernel khác batch) nên chưa biết phần
+  nào do số học fp16 của tl.dot, phần nào do TQ khuếch đại nhiễu (§5: 200 câu, đổi batch với kernel vLLM chỉ trùng 72.5 %).
+- Chỉ số chính của dự án là giám khảo LLM (mất/được, `reports/quality_accept.md`); **chưa chấm** (chấm tốn giới hạn 5 h
+  của người dùng — memory judge-batch-cost) ⇒ để người dùng quyết. Nếu cần giảm lệch: biến thể `tf32` (sai số 3.4e-3 thay
+  vì ~1e-3 của fp16 nhưng toán hạng fp32, chậm hơn 30 % ở B = 16: 0.379 so với 0.291 ms/layer, §3) hoặc `ieee`.
+
+## 9. Cờ ở điểm gãy mới (job r3d, exp `r3_tune`; mốc 1.1 + TQGQA: trượt ở j = 16 sau 74 request, r3c; mỗi giá trị thách đấu riêng từ mốc)
+
+| Cờ | Giá trị | Kết quả ở j = 16 (0.5 req/s) | Luật hòa |
+|---|---|---|---|
+| max_num_seqs | 24 | TRƯỢT, n = **202**, TTFT q99 10.2 s (4 > 10 s), 1 trượt decode | 202 > 74 ⇒ tốt hơn (hòa nhưng trụ lâu hơn nhiều) |
+| max_num_seqs | 32 | **ĐẠT** j = 16 (0.500, TTFT q99 8.3 s) và j = 17 (0.545, TTFT q99 3.8 s, 1 trượt decode, pass_prob 0.978); TRƯỢT j = 19 (0.648, n = 127, **4 trượt decode**, q01 0.74); j = 18 (0.595) **ĐẠT nhưng KHÔNG CHẮC** (n = 357, 3 trượt decode, q01 0.91, pass_prob 0.64, `uncertain: [18]`) | **thắng** (vượt bậc): lo 18 / hi 19 (`logs/tune/r3d_flag_max_num_seqs_32.log`) |
+| max_num_batched_tokens | 3072 (mốc max_num_seqs 16) | TRƯỢT j = 16, n = 74, TTFT q99 11.2 s | 74 = 74: không giữ |
+| max_num_batched_tokens | 4096 (mốc max_num_seqs 16) | TRƯỢT j = 16, n = 74, TTFT q99 11.0 s | 74 = 74: không giữ |
+| max_num_batched_tokens | 1536 (mốc max_num_seqs 16) | TRƯỢT j = 16, n = 74, TTFT q99 11.8 s | 74 = 74: không giữ |
+| long_prefill_token_threshold | 1024 (mốc max_num_seqs 16) | TRƯỢT j = 16, n = 57, TTFT q99 12.2 s | 57 < 74: không giữ |
+
+- **max_num_seqs 32 trên 1.1 + TQGQA: đạt chắc 0.545 req/s (j = 17), j = 18 (0.595) đạt sát biên (pass_prob 0.64)**,
+  trượt 0.648. So với full cuối vòng 0 (đạt 0.354): **+54 %** ở mức đạt chắc. Ở vòng 2 (kernel vLLM) max_num_seqs 32 chỉ
+  làm tệ hơn (n 41 < 54, `reports/tune_c11.md` §3) vì mỗi request thêm ~7.8 ms/bước; với kernel gom nhóm bước decode rẻ
+  hơn nên cho thêm request chạy cùng lúc lại có lợi. Ở mức trượt mới, lý do lại là **hạn decode** (4 request < 90 % token
+  đúng hạn) ⇒ nút thắt quay về decode khi batch lớn (MoE + attention theo số request).
+- Các giá trị sau (mnbt 3072 / 4096 / 1536, lptt 1024) vẫn thách đấu từ mốc max_num_seqs 16 (script r3d); gộp với 32 là
+  việc của job sau.
+- Job r3d ALL DONE 2026-11-02 07:52 (rc 0). Trên mốc max_num_seqs 16 chỉ max_num_seqs đổi được kết quả (24: trụ 202;
+  32: vượt bậc); max_num_batched_tokens 1536 / 3072 / 4096 trụ đúng 74 như mốc, lptt 1024 tệ hơn (57).
+- Job r3f (từ 07:54): các cờ thách đấu mốc mới **1.1 + TQGQA + max_num_seqs 32** ở j 18/19 (exp `r3_tune32`):
+  max_num_seqs 48 / 40 / 24, max_num_batched_tokens 3072 / 1536, lptt 1024.
+
+
+### 9b. Cờ trên mốc 1.1 + TQGQA + max_num_seqs 32 (job r3f, exp `r3_tune32`; mốc: trượt j = 19 sau 127 request, hạn decode)
+
+| Cờ | Giá trị | Kết quả ở j = 19 (0.648 req/s) | Luật hòa |
+|---|---|---|---|
+| max_num_seqs | 48 | TRƯỢT, n = 127, 4 trượt decode (q01 0.69), TTFT q99 5.2 s | 127 = 127: không giữ |
+| max_num_seqs | 40 | TRƯỢT, n = 124, 4 trượt decode (q01 0.68), TTFT q99 5.1 s | 124 < 127: không giữ |
+| max_num_seqs | 24 | TRƯỢT, n = 55, TTFT q99 15.8 s (4 > 10 s), decode đạt | 55 < 127: không giữ |
+| max_num_batched_tokens | 3072 | TRƯỢT, n = 124, 4 trượt decode (q01 0.74), TTFT q99 7.2 s | 124 < 127: không giữ |
+| max_num_batched_tokens | 1536 | TRƯỢT, n = 124, 4 trượt decode (q01 0.68), TTFT q99 7.5 s | 124 < 127: không giữ |
+| long_prefill_token_threshold | 1024 | TRƯỢT, n = 124, 4 trượt decode (q01 0.64), TTFT q99 8.2 s | 124 < 127: không giữ |
+
+Job r3f ALL DONE 2026-11-02 08:32 (rc 0). **Không giá trị nào hơn mốc** ⇒ max_num_seqs 32 là tốt nhất quanh điểm gãy mới:
+24 thì xếp hàng (trượt TTFT), 40 / 48 thì batch decode quá lớn (trượt hạn decode), max_num_batched_tokens 1536 / 3072 và
+lptt 1024 không giúp.
+
+## 10. Kết luận vòng 3 (giai đoạn không cần host, 2026-11-02 08:35)
+
+**Cấu hình cuối:** 1.1 (KV TurboQuant 4-bit + W4A8 FP8) + kernel decode TQ gom nhóm GQA (`tqgqa/`, `TQGQA=fp16`, cắm qua
+`register_backend`) + `max_num_seqs` **32**; các cờ khác như cuối vòng 0 (`max_num_batched_tokens` 2048, prefix cache
+bật, `gpu_memory_utilization` 0.98, `long_prefill_token_threshold` 1536). Cùng máy 139089, trace RAGPulse, SLO mức 10 s:
+
+| Cấu hình | Đạt (req/s) | Trượt (req/s) | So với full |
+|---|---|---|---|
+| full cuối vòng 0 | 0.354 | 0.386 | — |
+| 1.1 cuối vòng 2 (kernel vLLM) | 0.229 | 0.250 | −35 % |
+| 1.1 + TQGQA (max_num_seqs 16) | 0.459 | 0.500 | +30 % |
+| **1.1 + TQGQA + max_num_seqs 32** | **0.545** (0.595 đạt sát biên, pass_prob 0.64) | 0.648 | **+54 %** (+68 % nếu tính 0.595) |
+
+- Theo thứ tự đã duyệt: bậc 1 (cờ `tq_max_kv_splits`) không giúp; bậc 2 (op có sẵn) không có cho CUDA; bậc 3 (CUDA graph)
+  đã bật và gỡ hết chi phí launch; **bậc 4 (kernel riêng, gom nhóm GQA) gỡ được nút thắt**: attention 59.5 → 12.6 ms/bước;
+  sau đó cờ `max_num_seqs` (bậc 1 lần hai, trên nút thắt mới) thêm một bậc lưới.
+- Chất lượng (§8): F1 trên 5 000 câu = full; so với 1.1 kernel vLLM thấp hơn 1.07 % [−0.02, 2.19], 76 % câu trả lời trùng
+  từng chữ (full đổi batch: 89.9 %). Giám khảo chưa chấm; mốc nhiễu TQ đang đo (job r3e).
+- **Phần còn lại cần gì:** ở điểm gãy mới, bước decode bị giới hạn bởi MoE Marlin (~26 ms, ~51 % bước ở batch 16) và
+  attention TQ (12.6 ms, ~94 GB/s ≈ 41 % băng thông copy đo được). Marlin MoE nằm ngoài phạm vi sửa (memory
+  stand-on-shoulders). Tối ưu tiếp kernel attention (số warp/ô, độ chiếm dụng, truy cập bộ nhớ) cần số đo phần cứng
+  (ncu: occupancy, băng thông DRAM, stall), **bị chặn trên vast** (`docs/environment.md`) ⇒ **điều kiện dừng "cần máy có
+  quyền host để dùng ncu" đã đạt** (`docs/decisions.md` 2026-11-02).
+- Giới hạn: một lượt tìm trên lưới ~9 %/bậc cho mỗi cấu hình, chưa đo chính thức kèm sai số (mẫu lớn, cả mức TTFT 2 s);
+  j = 18 không chắc; full ở j ≥ 15 chỉ đo một probe (j = 15, trượt) trong cùng lần thuê.
+
+## 11. Tối ưu tiếp trên vast, không ncu (người dùng 2026-11-02 ~09:15: "tối ưu cực hạn"; job r3g, `bench/run_round3g.sh`)
+
+- **Kernel:** `tqgqa/decode.py` thêm đường đọc khóa 4-bit một lần load (nibble không vắt qua hai byte ⇒ cùng bit với đường
+  tổng quát hai byte; chỉ bớt lệnh) và tham số `num_stages`; `tqgqa/plugin.py` đọc `TQGQA_KV / _WARPS / _STAGES / _SPLITS`
+  (mặc định = cấu hình đang dùng kv16 / w4 / st1 / 32 split). Kiểm lại `tqgqa/test_decode.py` trên L4 trước mọi đo.
+- **Quét** (`tqgqa/bench_decode.py --sweep`): BLOCK_KV {8, 16, 32} × warp {2, 4, 8} × stage {1, 2, 3} × split {8, 16, 32}
+  ở B 8 / 16 / 24 / 32. Thách đấu bộ tốt nhất (tổng ms ở B 16 / 24 / 32, sai số ≤ 2e-3) chỉ khi nhanh hơn mặc định ≥ 10 %
+  (nhiễu đo hai lần cùng kernel ~8 %, §3).
+- **W4A8 FP8:** A/B cùng job có / không W4A8 trên mốc 1.1 + TQGQA + max_num_seqs 32; theo quy tắc mới
+  (`docs/decisions.md` 2026-11-02 ~09:15), không có W4A8 mà không thua thì bỏ W4A8.
+- **performance_mode interactivity** (CUDA graph cho mọi batch 1–32) trên mốc.
+- Mốc đo lại trong cùng job (`r3_g_base`); mỗi thách đấu một exp riêng (§7).

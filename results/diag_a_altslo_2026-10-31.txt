@@ -1,0 +1,26 @@
+== musique top6 {"max_num_batched_tokens": 2048} TTFT2s
+  rate 0.0625: n= 40  decode-miss: Etalon@t_first=  0  TPOT-mean>150ms=  0  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.33s  viol(new)=  0
+  rate 0.125: n= 97  decode-miss: Etalon@t_first=  4  TPOT-mean>150ms=  1  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.35s  viol(new)=  0
+  rate  0.25: n= 34  decode-miss: Etalon@t_first=  4  TPOT-mean>150ms=  2  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.33s  viol(new)=  0
+  rate   0.5: n= 11  decode-miss: Etalon@t_first=  4  TPOT-mean>150ms=  1  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.34s  viol(new)=  0
+== musique top6 {"max_num_batched_tokens": 512} TTFT2s
+  rate   0.5: n=300  decode-miss: Etalon@t_first=  0  TPOT-mean>150ms=  0  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.13s  viol(new)=  0
+  rate  0.75: n= 89  decode-miss: Etalon@t_first=  0  TPOT-mean>150ms=  0  Etalon@D_p=  0  new=  0  | TTFT miss=  4  max gap=0.14s  viol(new)=  4
+  rate   1.0: n= 61  decode-miss: Etalon@t_first=  0  TPOT-mean>150ms=  0  Etalon@D_p=  0  new=  0  | TTFT miss=  4  max gap=0.14s  viol(new)=  4
+== wikimqa top6 {"max_num_batched_tokens": 2048} TTFT2s
+  rate 0.125: n=141  decode-miss: Etalon@t_first=  4  TPOT-mean>150ms=  2  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.32s  viol(new)=  0
+  rate  0.25: n= 59  decode-miss: Etalon@t_first=  4  TPOT-mean>150ms=  0  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.32s  viol(new)=  0
+  rate   0.5: n= 67  decode-miss: Etalon@t_first=  4  TPOT-mean>150ms=  0  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.27s  viol(new)=  0
+== musique top12 {"max_num_batched_tokens": 2048} TTFT2s
+  rate 0.125: n= 45  decode-miss: Etalon@t_first=  4  TPOT-mean>150ms=  3  Etalon@D_p=  2  new=  2  | TTFT miss=  0  max gap=0.47s  viol(new)=  2
+  rate  0.25: n= 15  decode-miss: Etalon@t_first=  4  TPOT-mean>150ms=  3  Etalon@D_p=  1  new=  1  | TTFT miss=  0  max gap=0.47s  viol(new)=  1
+  rate   0.5: n= 11  decode-miss: Etalon@t_first=  4  TPOT-mean>150ms=  4  Etalon@D_p=  2  new=  2  | TTFT miss=  3  max gap=0.42s  viol(new)=  3
+== musique top6 {"max_num_batched_tokens": 2048} TTFT2s
+  rate 0.125: n= 97  decode-miss: Etalon@t_first=  4  TPOT-mean>150ms=  1  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.35s  viol(new)=  0
+  rate  0.25: n= 34  decode-miss: Etalon@t_first=  4  TPOT-mean>150ms=  2  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.33s  viol(new)=  0
+  rate   0.5: n= 11  decode-miss: Etalon@t_first=  4  TPOT-mean>150ms=  2  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.34s  viol(new)=  0
+== musique top6 {"max_num_batched_tokens": 512} TTFT10s
+  rate   0.5: n=300  decode-miss: Etalon@t_first=  0  TPOT-mean>150ms=  0  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.15s  viol(new)=  0
+  rate   1.0: n=300  decode-miss: Etalon@t_first=  0  TPOT-mean>150ms=  0  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.14s  viol(new)=  0
+  rate   1.5: n=300  decode-miss: Etalon@t_first=  0  TPOT-mean>150ms=  0  Etalon@D_p=  0  new=  0  | TTFT miss=  0  max gap=0.14s  viol(new)=  0
+  rate   2.0: n= 57  decode-miss: Etalon@t_first=  0  TPOT-mean>150ms=  0  Etalon@D_p=  0  new=  0  | TTFT miss=  4  max gap=0.14s  viol(new)=  4

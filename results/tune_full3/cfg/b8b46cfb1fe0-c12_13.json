@@ -1,0 +1,1 @@
+{"cfg": {"apc": "on", "engine": {"max_num_batched_tokens": 2048, "max_num_seqs": 16, "moe_backend": "humming"}, "env": {}}, "challenge": [12, 13], "error": 1, "hi": null, "lo": null}

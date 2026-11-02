@@ -1,0 +1,38 @@
+{
+ "cfg": {
+  "apc": "on",
+  "engine": {
+   "max_num_batched_tokens": 2048,
+   "max_num_seqs": 16
+  },
+  "env": {}
+ },
+ "from_tune": {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": 1,
+  "hi": 13,
+  "lo": 12,
+  "tried": {
+   "apc": "on",
+   "engine": {
+    "gpu_memory_utilization": 0.98,
+    "long_prefill_token_threshold": 1024,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "tried_hi": null,
+  "tried_lo": null,
+  "won": false
+ },
+ "hi": 13,
+ "lo": 12
+}

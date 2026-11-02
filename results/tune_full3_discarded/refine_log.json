@@ -1,0 +1,42 @@
+[
+ {
+  "error": null,
+  "flag": "max_num_batched_tokens",
+  "from": 2048,
+  "hi": 13,
+  "lo": null,
+  "round": 0,
+  "value": 1792,
+  "won": false
+ },
+ {
+  "error": null,
+  "flag": "max_num_batched_tokens",
+  "from": 2048,
+  "hi": 13,
+  "lo": null,
+  "round": 0,
+  "value": 3072,
+  "won": false
+ },
+ {
+  "error": null,
+  "flag": "max_num_seqs",
+  "from": 16,
+  "hi": 13,
+  "lo": null,
+  "round": 0,
+  "value": 12,
+  "won": false
+ },
+ {
+  "error": 1,
+  "flag": "max_num_seqs",
+  "from": 16,
+  "hi": null,
+  "lo": null,
+  "round": 0,
+  "value": 24,
+  "won": false
+ }
+]

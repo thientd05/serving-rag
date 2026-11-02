@@ -1,0 +1,93 @@
+[
+ {
+  "adopted": false,
+  "error": null,
+  "flag": "max_num_batched_tokens",
+  "from": 2048,
+  "hi": 13,
+  "inc_surv": 57,
+  "lo": null,
+  "round": 0,
+  "surv": 53,
+  "value": 1792,
+  "why": ""
+ },
+ {
+  "adopted": false,
+  "error": null,
+  "flag": "max_num_batched_tokens",
+  "from": 2048,
+  "hi": 13,
+  "inc_surv": 57,
+  "lo": null,
+  "round": 0,
+  "surv": 50,
+  "value": 3072,
+  "why": ""
+ },
+ {
+  "adopted": false,
+  "error": null,
+  "flag": "max_num_seqs",
+  "from": 16,
+  "hi": 13,
+  "inc_surv": 57,
+  "lo": null,
+  "round": 0,
+  "surv": 46,
+  "value": 12,
+  "why": ""
+ },
+ {
+  "adopted": false,
+  "error": null,
+  "flag": "max_num_seqs",
+  "from": 16,
+  "hi": 13,
+  "inc_surv": 57,
+  "lo": null,
+  "round": 0,
+  "surv": 47,
+  "value": 24,
+  "why": ""
+ },
+ {
+  "adopted": false,
+  "error": null,
+  "flag": "long_prefill_token_threshold",
+  "from": 1024,
+  "hi": 13,
+  "inc_surv": 57,
+  "lo": null,
+  "round": 0,
+  "surv": 56,
+  "value": 768,
+  "why": ""
+ },
+ {
+  "adopted": true,
+  "error": null,
+  "flag": "long_prefill_token_threshold",
+  "from": 1024,
+  "hi": 13,
+  "inc_surv": 57,
+  "lo": null,
+  "round": 0,
+  "surv": 58,
+  "value": 1536,
+  "why": "tie-break 57->58"
+ },
+ {
+  "adopted": false,
+  "error": null,
+  "flag": "long_prefill_token_threshold",
+  "from": 1536,
+  "hi": 13,
+  "inc_surv": 58,
+  "lo": null,
+  "round": 1,
+  "surv": 57,
+  "value": 1280,
+  "why": ""
+ }
+]

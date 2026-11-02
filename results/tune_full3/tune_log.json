@@ -1,0 +1,481 @@
+[
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "flag": "start",
+  "hi": 13,
+  "lo": 12
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 512,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "max_num_batched_tokens",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 768,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "max_num_batched_tokens",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 1024,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "max_num_batched_tokens",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 1536,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "max_num_batched_tokens",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 4096,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "max_num_batched_tokens",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 8
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "max_num_seqs",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 32
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "max_num_seqs",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 64
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "max_num_seqs",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 128
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "max_num_seqs",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 256
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "max_num_seqs",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_active_seqs": 8,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "max_num_active_seqs",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "long_prefill_token_threshold": 128,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "long_prefill_token_threshold",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "long_prefill_token_threshold": 256,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "long_prefill_token_threshold",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "long_prefill_token_threshold": 512,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "long_prefill_token_threshold",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "long_prefill_token_threshold": 1024,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "long_prefill_token_threshold",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "off",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "enable_prefix_caching",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "attention_backend": "FLASH_ATTN",
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "attention_backend",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "attention_backend": "FLASHINFER",
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "attention_backend",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "attention_backend": "TRITON_ATTN",
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "attention_backend",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16,
+    "moe_backend": "triton"
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "moe_backend",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16,
+    "moe_backend": "marlin"
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "moe_backend",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16,
+    "moe_backend": "humming"
+   },
+   "env": {}
+  },
+  "error": 1,
+  "flag": "moe_backend",
+  "hi": null,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16,
+    "performance_mode": "interactivity"
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "performance_mode",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "block_size": 32,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "block_size",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "block_size": 64,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "block_size",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {
+    "VLLM_MARLIN_USE_ATOMIC_ADD": "1"
+   }
+  },
+  "error": null,
+  "flag": "VLLM_MARLIN_USE_ATOMIC_ADD",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "gpu_memory_utilization": 0.95,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "gpu_memory_utilization",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ },
+ {
+  "cfg": {
+   "apc": "on",
+   "engine": {
+    "gpu_memory_utilization": 0.98,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 16
+   },
+   "env": {}
+  },
+  "error": null,
+  "flag": "gpu_memory_utilization",
+  "hi": 13,
+  "lo": null,
+  "sweep": 0,
+  "won": false
+ }
+]

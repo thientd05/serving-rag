@@ -1,0 +1,38 @@
+{
+ "adopted": false,
+ "cfg": {
+  "apc": "on",
+  "engine": {
+   "gpu_memory_utilization": 0.98,
+   "long_prefill_token_threshold": 1536,
+   "max_num_batched_tokens": 2048,
+   "max_num_seqs": 32
+  },
+  "env": {
+   "TQGQA": "fp16"
+  }
+ },
+ "hi": 19,
+ "inc": {
+  "hi": 19,
+  "lo": 18,
+  "surv": 127
+ },
+ "lo": 18,
+ "tried": {
+  "apc": "on",
+  "engine": {
+   "gpu_memory_utilization": 0.98,
+   "long_prefill_token_threshold": 1536,
+   "max_num_batched_tokens": 2048,
+   "max_num_seqs": 24
+  },
+  "env": {
+   "TQGQA": "fp16"
+  }
+ },
+ "tried_hi": 19,
+ "tried_lo": null,
+ "tried_surv": 55,
+ "why": ""
+}

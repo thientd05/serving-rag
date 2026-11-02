@@ -1,0 +1,3 @@
+full_sep-sA-kvturboquant_3bit_nc-a8fp8
+  drop +3.33 % [lower95 +1.99, upper95 +4.66]  worst = upper95 - m_full +4.18 %
+  lost/gained 212/136  flips 348 (6.96 %)  minus noise +222.7 (+4.45 %)  x noise 2.8

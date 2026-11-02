@@ -1,0 +1,12 @@
+# vast.ai search, 2026-10-15T08:25:06Z, infra/rent.py search (interruptible, price = min_bid*1.05)
+## dev
+  54285092 L4           $0.210/h  pcie  11.6 GB/s  ram   63 GB  disk  2053 MB/s  rel 0.993  Czechia, CZ
+  49883396 L4           $0.308/h  pcie  23.9 GB/s  ram   25 GB  disk  2255 MB/s  rel 0.995  Utah, US
+## pcie
+  49883396 L4           $0.308/h  pcie  23.9 GB/s  ram   25 GB  disk  2255 MB/s  rel 0.995  Utah, US
+# same command 1 minute earlier (2026-10-15T08:24:27Z), copied from terminal:
+## dev
+  45699407 L4           $0.140/h  pcie   8.0 GB/s  ram   63 GB  disk  2278 MB/s  rel 0.998  Czechia, CZ
+  49883396 L4           $0.308/h  pcie  23.9 GB/s  ram   25 GB  disk  2255 MB/s  rel 0.995  Utah, US
+## pcie
+  49883396 L4           $0.308/h  pcie  23.9 GB/s  ram   25 GB  disk  2255 MB/s  rel 0.995  Utah, US
