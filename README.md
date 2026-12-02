@@ -52,23 +52,23 @@ All A/B comparisons run on the same machine in the same job.
 
 ## What was done
 
-The project runs in four rounds ([PLAN.md](PLAN.md)).
+The project runs in four rounds.
 
 **Round 0: tune the lossless baseline.** Coordinate-descent search over vLLM scheduler/memory flags, each candidate
 challenging the incumbent at the rate it just failed. Knee: 0.354 req/s pass / 0.386 fail. No flag moved it a full
 grid step. Scheduler logs show the GPU is ~100 % busy at the knee, ~75 % of it in decode, and each decode step grows
-by ~3.4 ms per request in the batch: decode is memory-bandwidth bound (weights + KV). → [reports/tune_full.md](reports/tune_full.md)
+by ~3.4 ms per request in the batch: decode is memory-bandwidth bound (weights + KV).
 
 **Round 1: pick a lossy technique, with statistics.** A ladder of published techniques available in vLLM:
 TurboQuant KV quantization (4-bit / K3V4 / 3-bit), Marlin W4A8-FP8, and expert top-k reduction (8 → 7 → 6). Each
 configuration is scored on the 5 000-question set against the baseline's own noise floor (0.48 % accuracy drop,
 2.5 % answer flips between reruns). TurboQuant 4-bit KV (+ W4A8 FP8) shows no measurable accuracy drop; 3-bit KV and
-expert pruning show real losses (2.3 % to 9.1 % accuracy drop). → [reports/greedy.md](reports/greedy.md)
+expert pruning show real losses (2.3 % to 9.1 % accuracy drop).
 
 **Round 2: tune the winner.** TurboQuant 4-bit + W4A8 FP8 was **35 % slower** than the baseline (0.229 req/s): each
-request adds ~7.8 ms to a decode step vs ~3.2 ms for BF16 KV. No flag fixed it, pointing at a kernel. → [reports/tune_c11.md](reports/tune_c11.md)
+request adds ~7.8 ms to a decode step vs ~3.2 ms for BF16 KV. No flag fixed it, pointing at a kernel.
 
-**Round 3: fix the bottleneck kernel.** → [reports/round3.md](reports/round3.md)
+**Round 3: fix the bottleneck kernel.** Details: [src/tqgqa/](src/tqgqa/)
 
 ![Decode attention kernel and decode-step breakdown](docs/img/decode_kernel.png)
 
@@ -102,14 +102,14 @@ backend takes its "every request is a first chunk" prefill fast path by comparin
 longer new prompt, that chunk attends only to itself and loses its cached prefix. A replay of the scheduler's decisions
 predicted the broken set exactly (every broken answer inside the predicted set, none outside). The fix from open vLLM
 PR #46461 is applied through the same registered backend subclass; after it, zero broken answers under the triggering
-conditions. → [reports/round3.md](reports/round3.md) §8c–8e, §13
+conditions.
 
 ### Extension: CacheBlend does not transfer to Qwen3
 
 Before the four rounds, [CacheBlend](https://arxiv.org/abs/2405.16444) (non-prefix KV reuse for RAG) was implemented as
 a vLLM KV connector ([src/cbe/](src/cbe/)). On Qwen3-30B-A3B it is 1.6× faster on TTFT at r = 0.16 but loses 0.04–0.07
 F1, and every fix within the paper's scope recovers only ~0.02. The same harness keeps quality on Mistral-7B, the
-paper's model, so the loss is a property of Qwen3 (QK-norm is a suspect, not isolated). → [reports/cacheblend.md](reports/cacheblend.md)
+paper's model, so the loss is a property of Qwen3 (QK-norm is a suspect, not isolated).
 
 ## Repository layout
 
@@ -122,13 +122,12 @@ bench/
   serving/    load generator on the RAGPulse trace, SLO binary search, coordinate-descent tuner
   quality/    5 000-question quality runs, LLM-judge batching, paired bootstrap, flip/noise analysis
   profiling/  decode-step profiler (CUPTI groups), scheduler-log breakdown
-  analysis/   figure generation (report.html, README)
+  analysis/   figure generation
 tests/        pytest (117 tests: kernel vs vLLM reference, SLO logic, tuner decisions, CacheBlend)
 infra/        rent / run / pull / destroy on vast.ai; crash-safe, resumable result ledger (ckpt.py)
 scripts/jobs/ one shell script per GPU job
 results/      raw measurements with machine metadata (append-only JSONL ledgers)
-reports/      analysis per round
-figures/      figures of report.html
+docs/img/     README figures
 ```
 
 ## Reproducing
@@ -150,7 +149,7 @@ python bench/serving/tune.py --exp r3_tqgqa --sys "$SYS" --combo '{"_env": {"TQG
 python -m pytest -q
 
 # figures
-python bench/analysis/readme_figures.py && python bench/analysis/make_figures.py
+python bench/analysis/readme_figures.py
 ```
 
 Experiments are crash-safe: every script writes through `infra/ckpt.py` with keys derived from the config, so a rerun
@@ -175,11 +174,10 @@ instance when done. Datasets under `data/` are not committed; build scripts are 
   profiler access.
 - The quality set uses ≤ 32-token answers; the throughput trace has ~359-token answers.
 
-## Documentation
+## Repository guide
 
-The detailed lab notebook is written in Vietnamese: [report.html](report.html) (paper-style report with all figures),
-[reports/](reports/) (per-round analysis), [docs/](docs/) (decisions, verified facts with `file:line` sources,
-environment notes).
+Each part has its own README: [src/tqgqa/](src/tqgqa/) (the kernel), [src/cbe/](src/cbe/) (CacheBlend connector),
+[bench/](bench/) (measurement harness), [infra/](infra/) (rented-GPU runs), [results/](results/) (raw data).
 Development started in October 2026; the git history starts from a snapshot on 2026-11-02.
 
 ## References
