@@ -1,12 +1,28 @@
 # serving-rag
 
-**Maximizing RAG serving throughput under a latency SLO for Qwen3-30B-A3B (INT4 MoE) on a single NVIDIA L4, on top of vLLM.**
+**LLM inference optimization: Qwen3-30B-A3B (INT4 MoE) on a single NVIDIA L4, on top of vLLM.** The target is the
+highest request rate that still meets a latency SLO on a production RAG workload.
 
-A systems-engineering project: no new algorithms, only published methods and vLLM's official extension points, with
-every decision backed by a measurement, a source line or a paper section. The workflow is profile → find the actual
-bottleneck → fix the cheapest layer that removes it (engine flags → built-in ops → CUDA graphs → custom kernel).
+> **Status: active.** Round 3 of 4 (kernel work); latest results 2026-11-02. Next steps in the [Roadmap](#roadmap).
+
+Profile-driven optimization: measure where GPU time goes, find the actual bottleneck, then fix the cheapest layer that
+removes it (engine flags → built-in ops → CUDA graphs → custom kernel). No new algorithms; only published methods and
+vLLM's official extension points, with every decision backed by a measurement, a source line or a paper section.
 
 ![Max throughput under SLO](docs/img/throughput_under_slo.png)
+
+## Optimization log
+
+| Step | Change | Throughput under SLO | vs. baseline | Decode step | of which attention |
+|---|---|---|---|---|---|
+| 0 | BF16 KV cache, vLLM flags tuned (round 0) | 0.354 req/s | — | 55.1 ms | 22.6 ms |
+| 1 | TurboQuant 4-bit KV + W4A8 FP8, stock vLLM kernel (rounds 1–2) | 0.229 req/s | −35 % | 103.1 ms | 59.5 ms |
+| 2 | + GQA-grouped Triton decode-attention kernel (round 3) | 0.459 req/s | +30 % | 51.7 ms | 12.6 ms |
+| 3 | + `max_num_seqs` 16 → 32, re-tuned after the kernel | **0.545 req/s** | **+54 %** | | |
+
+Throughput: highest passing step of a ~9 % arrival-rate grid, same L4 machine. Decode step: wall time per step at a
+fixed 16 requests × 2 900 tokens, CUDA graphs on (`results/round3/profile_*.json`). Step 1 shrinks the KV cache 3.1×
+but is slower, because vLLM's TurboQuant decode kernel is inefficient on this GPU; step 2 fixes that kernel.
 
 ## Highlights
 
@@ -55,6 +71,8 @@ request adds ~7.8 ms to a decode step vs ~3.2 ms for BF16 KV. No flag fixed it, 
 **Round 3: fix the bottleneck kernel.** → [reports/round3.md](reports/round3.md)
 
 ![Decode attention kernel and decode-step breakdown](docs/img/decode_kernel.png)
+
+![GQA grouping](docs/img/gqa_grouping.svg)
 
 1. *Locate.* A torch.profiler (CUPTI) breakdown of one decode step (16 requests × 2 900 tokens, CUDA graphs on)
    attributes 37 of the extra 48 ms to TurboQuant decode attention; W4A8 FP8 contributes ~1.5 ms.
@@ -139,6 +157,14 @@ Experiments are crash-safe: every script writes through `infra/ckpt.py` with key
 does only the missing work. On vast.ai, jobs run via `infra/remote.py run`, which pulls results and destroys the
 instance when done. Datasets under `data/` are not committed; build scripts are in `bench/quality/` and `bench/serving/`.
 
+## Roadmap
+
+- [ ] Nsight Compute analysis of the grouped kernel (occupancy, DRAM throughput, stall reasons) on a host with
+  profiler access
+- [ ] Marlin MoE tiles at decode shapes: MoE is now ~51 % of the decode step
+- [ ] Repeated final measurement with error bars, and the LLM-judge score of the final configuration
+- [ ] Rerun on the latest vLLM release
+
 ## Limitations
 
 - Knees come from one search on a ~9 % grid, not yet a repeated measurement with error bars; the 0.595 req/s step of
@@ -154,6 +180,7 @@ instance when done. Datasets under `data/` are not committed; build scripts are 
 The detailed lab notebook is written in Vietnamese: [report.html](report.html) (paper-style report with all figures),
 [reports/](reports/) (per-round analysis), [docs/](docs/) (decisions, verified facts with `file:line` sources,
 environment notes).
+Development started in October 2026; the git history starts from a snapshot on 2026-11-02.
 
 ## References
 

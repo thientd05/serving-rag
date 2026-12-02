@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="330" viewBox="0 0 860 330" font-family="DejaVu Sans, Arial, sans-serif">
+  <rect width="860" height="330" fill="#ffffff"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52514e"/>
+    </marker>
+  </defs>
+
+  <!-- left: vLLM -->
+  <text x="20" y="28" font-size="14" font-weight="bold" fill="#0b0b0b">vLLM 0.31: grid (batch, 32 query heads, splits)</text>
+  <text x="20" y="48" font-size="12" fill="#52514e">one program per query head → the same KV tile is decoded 8×</text>
+  <rect x="20" y="150" width="96" height="44" rx="4" fill="#ecebe7" stroke="#52514e"/>
+  <text x="68" y="168" font-size="11" text-anchor="middle" fill="#0b0b0b">packed KV tile</text>
+  <text x="68" y="184" font-size="11" text-anchor="middle" fill="#0b0b0b">(1 KV head)</text>
+  <g font-size="11" fill="#0b0b0b">
+    <g id="row">
+      <rect x="160" y="66" width="122" height="22" rx="3" fill="#eb6834"/>
+      <text x="221" y="81" text-anchor="middle" fill="#ffffff">unpack + dequant</text>
+      <rect x="300" y="66" width="70" height="22" rx="3" fill="#ffffff" stroke="#52514e"/>
+      <text x="335" y="81" text-anchor="middle">q · K, P · V</text>
+      <line x1="282" y1="77" x2="298" y2="77" stroke="#52514e" marker-end="url(#a)"/>
+    </g>
+    <use href="#row" y="30"/><use href="#row" y="60"/><use href="#row" y="90"/>
+    <use href="#row" y="120"/><use href="#row" y="150"/><use href="#row" y="180"/><use href="#row" y="210"/>
+  </g>
+  <g stroke="#52514e" fill="none">
+    <path d="M116,172 C138,172 138,77 158,77" marker-end="url(#a)"/>
+    <path d="M116,172 C138,172 138,107 158,107" marker-end="url(#a)"/>
+    <path d="M116,172 C138,172 138,137 158,137" marker-end="url(#a)"/>
+    <path d="M116,172 C138,172 138,167 158,167" marker-end="url(#a)"/>
+    <path d="M116,172 C138,172 138,197 158,197" marker-end="url(#a)"/>
+    <path d="M116,172 C138,172 138,227 158,227" marker-end="url(#a)"/>
+    <path d="M116,172 C138,172 138,257 158,257" marker-end="url(#a)"/>
+    <path d="M116,172 C138,172 138,287 158,287" marker-end="url(#a)"/>
+  </g>
+  <text x="380" y="81" font-size="11" fill="#52514e">head 0</text>
+  <text x="380" y="291" font-size="11" fill="#52514e">head 7</text>
+  <text x="20" y="320" font-size="12" fill="#d03b3b">~22 GB/s at batch 16 (~7 % of L4 peak): not bandwidth bound</text>
+
+  <line x1="440" y1="20" x2="440" y2="310" stroke="#dcdad4"/>
+
+  <!-- right: GQA-grouped -->
+  <text x="460" y="28" font-size="14" font-weight="bold" fill="#0b0b0b">GQA-grouped: grid (batch, 4 KV heads, splits)</text>
+  <text x="460" y="48" font-size="12" fill="#52514e">one program per KV head → decode once, score all 8 heads</text>
+  <rect x="460" y="150" width="96" height="44" rx="4" fill="#ecebe7" stroke="#52514e"/>
+  <text x="508" y="168" font-size="11" text-anchor="middle" fill="#0b0b0b">packed KV tile</text>
+  <text x="508" y="184" font-size="11" text-anchor="middle" fill="#0b0b0b">(1 KV head)</text>
+  <line x1="556" y1="172" x2="572" y2="172" stroke="#52514e" marker-end="url(#a)"/>
+  <rect x="574" y="160" width="124" height="24" rx="3" fill="#2a78d6"/>
+  <text x="636" y="176" font-size="11" text-anchor="middle" fill="#ffffff">unpack + dequant</text>
+  <line x1="698" y1="172" x2="716" y2="172" stroke="#52514e" marker-end="url(#a)"/>
+  <rect x="718" y="108" width="120" height="128" rx="3" fill="#ffffff" stroke="#52514e"/>
+  <text x="778" y="150" font-size="11" text-anchor="middle" fill="#0b0b0b">tl.dot</text>
+  <text x="778" y="168" font-size="11" text-anchor="middle" fill="#0b0b0b">Q[8 heads] · Kᵀ</text>
+  <text x="778" y="186" font-size="11" text-anchor="middle" fill="#0b0b0b">P · V</text>
+  <text x="778" y="210" font-size="10" text-anchor="middle" fill="#52514e">fp16 in, fp32 acc</text>
+  <text x="460" y="260" font-size="11" fill="#52514e">same output layout → vLLM's own stage-2 reduction</text>
+  <text x="460" y="278" font-size="11" fill="#52514e">registered via vLLM's attention backend registry</text>
+  <text x="460" y="320" font-size="12" fill="#1baf7a">~85 GB/s at batch 16: 3.9× faster per layer</text>
+</svg>

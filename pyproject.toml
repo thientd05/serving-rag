@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "serving-rag"
 version = "0.0.0"
-description = "Max RAG serving throughput under SLO for Qwen3-30B-A3B W4A16 on one L4, on top of vLLM 0.31"
+description = "LLM inference optimization for Qwen3-30B-A3B W4A16 on one L4: max throughput under SLO, on top of vLLM 0.31"
 requires-python = ">=3.12"
 
 [tool.setuptools]
