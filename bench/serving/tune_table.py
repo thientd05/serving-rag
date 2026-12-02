@@ -6,7 +6,7 @@ import os
 import sys
 
 EXP = sys.argv[1] if len(sys.argv) > 1 else "tune_c11"   # usage: .venv/bin/python bench/serving/tune_table.py tune_c11
-base = f"/home/thienta/code/serving-rag/results/{EXP}/cfg"
+base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../results", EXP, "cfg")
 start = json.load(open(glob.glob(f"{base}/*-full.json")[0]))["cfg"]
 fs = sorted((f for f in glob.glob(f"{base}/*-c*.json") if not f.endswith(".search.json")), key=os.path.getmtime)
 for f in fs:

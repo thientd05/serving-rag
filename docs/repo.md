@@ -5,6 +5,8 @@ Chuyển từ CLAUDE.md ngày 2026-10-23. **Sắp xếp lại 2026-11-02** (ngư
 
 ```
 CLAUDE.md        quy tắc + bảng chỉ đường (không ghi kết quả; không có trong git, .gitignore)
+README.md        trang giới thiệu tiếng Anh cho người ngoài (GitHub); hình ở docs/img/ (bench/analysis/readme_figures.py)
+LICENSE          Apache-2.0 (thêm 2026-12-02)
 PLAN.md          kế hoạch hiện hành (bốn vòng 0–3, ở đầu file) + lịch sử các phase của nhánh CacheBlend
 report.html      báo cáo kiểu paper cho người ngoài cuộc; hình ở figures/ (sinh bằng bench/analysis/make_figures.py)
 pyproject.toml   khai báo gói (bench, cbe, tqgqa, ref) + cấu hình pytest; không ghi phụ thuộc (ghim ở infra/setup_remote.sh)
@@ -35,6 +37,7 @@ bench/           harness đo (gói Python)
     r3_broken.py, r3_sched_sim.py   vòng 3: đếm câu trả lời hỏng; dự đoán câu dính lỗi đường nhanh prefill
   analysis/        phân tích offline (không GPU)
     make_figures.py  hình của report.html (tự thêm cấu hình mới đo + chấm đủ); CHÚ Ý: xóa hình cũ ngay khi nạp
+    readme_figures.py  hình tiếng Anh của README.md (docs/img/), đọc từ results/; không import make_figures
     analyze.py       rows, judge_verdicts, judge_todo, flips (thư viện chung của các bảng)
     sim_store.py     mô phỏng LRU kho chunk (guard I5 của cbe khi phục vụ)
   profiling/       đo nút thắt: profile_decode.py (nsys, vòng 3), sched_breakdown.py (log scheduler của serve2a)

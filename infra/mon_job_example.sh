@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Monitor events of jobs gx + gcb on 58622084: prints each new matching status line once; exits when gcb is done or the
 # instance is gone.
-cd /home/thienta/code/serving-rag
+cd "$(dirname "$0")/.."
 SEEN=/tmp/claude-1000/-home-thienta-code-serving-rag/b74ae23f-b668-4a80-962d-431caa222359/scratchpad/mon_t11.seen
 touch "$SEEN"; fails=0
 while true; do
