@@ -1,7 +1,7 @@
 # serving-rag
 
 **LLM inference optimization: Qwen3-30B-A3B (INT4 MoE) on a single NVIDIA L4, on top of vLLM.** The target is the
-highest request rate that still meets a latency SLO on a production RAG workload.
+highest request rate that still meets a latency SLO, replaying a production RAG trace.
 
 > **Status: active.** Round 3 of 4 (kernel work); latest results 2026-11-02. Next steps in the [Roadmap](#roadmap).
 
@@ -32,7 +32,7 @@ but is slower, because vLLM's TurboQuant decode kernel is inefficient on this GP
 | KV cache footprint | **3.1× smaller** (TurboQuant 4-bit KV); KV capacity is no longer a limit (≤ 48 % used at the knee) |
 | Custom kernel | GQA-grouped TurboQuant decode attention in Triton: **up to 3.9× faster per layer**, effective bandwidth **22 → 85 GB/s**; full-model decode step **103 → 52 ms** at 16 requests |
 | Quality | F1 on 5 000 multi-hop QA questions **unchanged vs baseline** (0.4524 vs 0.4523; drop −0.03 %, one-sided 95 % bounds [−1.15, 1.07]) |
-| Correctness bug in vLLM | Root-caused a TurboQuant prefill fast-path bug that silently corrupts ~10 % of answers under chunked prefill; predicted every corrupted answer from a scheduler simulation; fixed via a backend subclass |
+| Correctness bug in vLLM | Root-caused a TurboQuant prefill fast-path bug that silently corrupted ~10 % of answers in batched chunked-prefill runs; predicted every corrupted answer from a scheduler simulation; fixed via a backend subclass carrying the guard of vLLM PR #46461 |
 | Integration | Zero changes to vLLM source: the kernel plugs in through `register_backend` (attention backend registry) |
 
 ## Setup
@@ -42,7 +42,7 @@ but is slower, because vLLM's TurboQuant decode kernel is inefficient on this GP
 | Model | Qwen3-30B-A3B-Instruct-2507: MoE, 128 experts / top-8, 48 layers, GQA 32 Q / 4 KV heads × 128; weights W4A16 g128 (RedHatAI) |
 | Hardware | 1 × NVIDIA L4 24 GB (Ada, sm_89, 300 GB/s DRAM; 231 GB/s measured copy bandwidth), rented on vast.ai |
 | Software | vLLM 0.31.0, PyTorch 2.13, Triton 3.7.1 (pinned in `infra/setup_remote.sh`, recorded per run in `results/env/`) |
-| Workload | [RAGPulse](https://arxiv.org/abs/2511.12979) trace from a production university RAG system: mean prompt 3 647 tokens, mean answer 359 tokens, 0/6/12 retrieved chunks |
+| Workload | [RAGPulse](https://arxiv.org/abs/2511.12979) trace from a production university RAG system: mean prompt 3 647 tokens, mean answer 359 tokens, 0/6/12 retrieved chunks. The trace publishes lengths and content hashes only, so each hash is replaced by real English text of the same length; arrivals are Poisson |
 | Throughput metric | Highest Poisson arrival rate that meets the SLO, searched on a 0.125 × 2^(j/8) req/s grid (~9 % steps), ≥ 600 s per trial (MLPerf Server style) |
 | SLO | TTFT p99 ≤ 10 s; per-token decode deadline 150 ms (fast reading speed), p99 request has ≥ 90 % of tokens on time ([Etalon](https://arxiv.org/abs/2407.07000) fluidity) |
 | Quality set | 5 000 questions: all 2 417 MuSiQue (answerable dev) + 2 583 2WikiMultihopQA, 6 × 512-token chunks each; prompts, chunking and F1 follow the evaluation protocol of CacheBlend [1] §7.1 |
