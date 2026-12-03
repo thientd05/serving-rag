@@ -2,8 +2,7 @@
 # Round 1.5 (682f7f0:reports/quality_accept.md §3i, pre-registered 2026-10-30): every config that passed or was inconclusive
 # at 350 questions (§3h), re-measured on musique_r15 + wikimqa_r15 (bench/quality/data_r15.py, 5 000 questions), together
 # with 3 full runs (noise m_full), ONE machine, ONE job. Verdicts: bench/quality/r15_table.py.
-#   full x3 + 15 configs. Part B (the 8 CacheBlend configs on LMCache, R15_PARTS=AB) was removed with LMCache on
-#   2026-11-02 (docs/decisions.md); its rows stay in results/quality_r15.
+#   full x3 + 15 configs.
 #   PUSH_R15=1 python3 infra/remote.py --tries 3 run r15 -- bash scripts/jobs/run_r15.sh
 #   (PUSH_R15=1: code + data/quality/*_r15.jsonl, no results/, infra/remote.py)
 set -u

@@ -32,7 +32,7 @@ RDIR = "/root/serving-rag"
 SSH_OPTS = ["-o", "ConnectTimeout=20", "-o", "ServerAliveInterval=15", "-o", "StrictHostKeyChecking=accept-new"]
 LEAN_EXCLUDES = ["data/quality", "data/raw/*.json", "data/raw/*.jsonl", "chunk_emb.npy", "similar_*.jsonl",
                  "figures", "report.html", "reports", "docs", "PLAN.md"]
-# src/ (cbe, ref, tqgqa: 0.3 MB) is always pushed since 2026-11-02: setup_remote.sh `pip install -e .` needs every
+# src/ (tqgqa) is always pushed since 2026-11-02: setup_remote.sh `pip install -e .` needs every
 # package directory of pyproject.toml
 # PUSH_R15=1 (round 1.5, scripts/jobs/run_r15.sh): lean + its two datasets; results/ is never read, so not pushed.
 # rsync applies the first matching rule, so the includes come before data/quality/* and LEAN_EXCLUDES' data/quality

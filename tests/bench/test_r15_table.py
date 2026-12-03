@@ -1,12 +1,29 @@
-"""Tests of bench/quality/r15_table.py: the numpy bootstrap matches bench/quality/accept_table.py stats, the subset containing the best,
-and the round-2 selection rule (top-1 by worst-case damage only, whatever its class).
+"""Tests of bench/quality/r15_table.py: the numpy bootstrap matches a plain-Python reference of the same estimator, the
+subset containing the best, and the round-2 selection rule (top-1 by worst-case damage only, whatever its class).
   .venv/bin/python -m pytest tests/bench/test_r15_table.py -q
 """
+import random
+import statistics
 
 import numpy as np
 
-from bench.quality import accept_table as at  # noqa: E402
 from bench.quality import r15_table as rt  # noqa: E402
+
+
+def ref_stats(ps):
+    """Plain-Python paired bootstrap of the relative drop (acc_full - acc_cfg) / acc_full over (full, cfg) 0/1 pairs:
+    5 000 resamples per seed 0-4, upper bound = sorted resamples[4750], median over the seeds."""
+    ups = []
+    for seed in range(5):
+        random.seed(seed)
+        bs = []
+        for _ in range(5000):
+            smp = random.choices(ps, k=len(ps))
+            bf = sum(p[0] for p in smp)
+            bs.append((bf - sum(p[1] for p in smp)) / bf)
+        ups.append(sorted(bs)[4750])
+    f, s = sum(p[0] for p in ps), sum(p[1] for p in ps)
+    return dict(d=(f - s) / f, up=statistics.median(ups))
 
 
 def sample(n, acc, flips, seed):
@@ -18,10 +35,10 @@ def sample(n, acc, flips, seed):
     return full, cfg
 
 
-def test_bootstrap_matches_accept_table():
+def test_bootstrap_matches_reference():
     full, cfg = sample(350, 0.35, 12, 1)
     d, lo, up = rt.drop_bounds(full, cfg)
-    ref = at.stats(list(zip(full.tolist(), cfg.tolist())))
+    ref = ref_stats(list(zip(full.tolist(), cfg.tolist())))
     assert abs(d - ref["d"]) < 1e-12
     assert abs(up - ref["up"]) < 0.006          # same estimator, different random streams
     assert lo < d < up

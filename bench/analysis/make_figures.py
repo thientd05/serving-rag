@@ -48,18 +48,11 @@ SEQ = [
     (4, "TQ 3-bit + W4A8 FP8", "full_sep-sA-kvturboquant_3bit_nc-a8fp8", 3.76),
     (5, "TQ 3-bit + W4A8 FP8 + top-k 7", "full_sep-sA-kvturboquant_3bit_nc-a8fp8-topk7", 3.76),
     (6, "TQ 3-bit + W4A8 FP8 + top-k 6", "full_sep-sA-kvturboquant_3bit_nc-a8fp8-topk6", 3.76),
-    # configs 7-10 (user 2026-11-01 ~18:40): scripts/jobs/run_greedy.sh G_PARTS=c, cbe tags (r printed as float: r0.0)
-    (7, "#6 + CacheBlend r = 0.8", "cbe-r0.8-cl1-sA-cpu8-kvturboquant_3bit_nc-a8fp8-topk6", 3.76),
-    (8, "#6 + CacheBlend r = 0.5", "cbe-r0.5-cl1-sA-cpu8-kvturboquant_3bit_nc-a8fp8-topk6", 3.76),
-    (9, "#6 + CacheBlend r = 0.16", "cbe-r0.16-cl1-sA-cpu8-kvturboquant_3bit_nc-a8fp8-topk6", 3.76),
-    (10, "#6 + CacheBlend r = 0", "cbe-r0.0-cl1-sA-cpu8-kvturboquant_3bit_nc-a8fp8-topk6", 3.76),
 ]
 FULL_NAME = {REF: "full b1", FULLS[1]: "full b4, xáo 1", FULLS[2]: "full b8, xáo 2"}
 TUNE = ROOT / "results/tune_full3"
 # colour follows the config, never its rank among the measured ones (dataviz skill: categorical slots 1-6 in order)
-CFG_COLOR = {1: BLUE, 2: ORANGE, 3: AQUA, 4: "#eda100", 5: "#e87ba4", 6: "#008300", 1.1: "#6250d6", 1.2: "#e34948",
-             # 7-10 = one family ordered by r: sequential blue ramp of the palette (dataviz: ordinal, steps 300-650)
-             7: "#6da7ec", 8: "#3987e5", 9: "#256abf", 10: "#104281"}
+CFG_COLOR = {1: BLUE, 2: ORANGE, 3: AQUA, 4: "#eda100", 5: "#e87ba4", 6: "#008300", 1.1: "#6250d6", 1.2: "#e34948"}
 
 
 def save(fig, name):
@@ -78,8 +71,8 @@ BY, V = load(), judge_verdicts()
 
 
 def judged(tag):
-    """Measured on every question of the reference AND fully judged (a partial ledger, e.g. the 2 177-row g1 run of
-    config 9, would otherwise shrink the common question set of every figure)."""
+    """Measured on every question of the reference AND fully judged (a partial ledger would otherwise shrink the common
+    question set of every figure)."""
     if len(BY.get(tag, {})) < len(BY[REF]):
         return False
     try:
@@ -89,9 +82,7 @@ def judged(tag):
         return False
 
 
-# measured but invalid: cbe + TurboQuant implementation bug (reports/greedy.md §2d, sanity job gcz 2026-11-01)
-INVALID = {7}
-MEAS = [s for s in SEQ if s[2] in BY and judged(s[2]) and s[0] not in INVALID]
+MEAS = [s for s in SEQ if s[2] in BY and judged(s[2])]
 TAGS = [*FULLS, *[s[2] for s in MEAS]]
 IDS, C = correct_matrix(BY, TAGS, V)
 N = len(IDS)
@@ -374,7 +365,7 @@ def fig_boot():
 def fig_tradeoff():
     """Worst-case damage along the sequence (x = position in the sequence, label carries the KV compression); configs
     sharing one KV ratio (#3-#6) would collide on a KV-ratio axis."""
-    fig, ax = plt.subplots(figsize=(12.6, 4.2))    # 13 positions since configs 7-10: wider so tick labels do not touch
+    fig, ax = plt.subplots(figsize=(11.6, 4.2))
     meas = {k: (lab, tag) for k, lab, tag, _ in MEAS}
     order = [0] + [k for k, _, _, _ in SEQ]          # x position = place in the list; 1.1 is a side branch of #1
     pos = {k: i for i, k in enumerate(order)}
@@ -399,7 +390,7 @@ def fig_tradeoff():
     names = {0: "full", **{k: lab for k, lab, _, _ in SEQ}}
     kv = {0: 1.0, **{k: cr for k, _, _, cr in SEQ}}
     ax.set_xticks(range(len(order)))
-    ax.set_xticklabels([f"#{k}\n" + names[k].replace(" + ", "\n+ ").replace("CacheBlend r", "CacheBlend\nr") + f"\nKV {kv[k]:.2f}×" for k in order], fontsize=7)
+    ax.set_xticklabels([f"#{k}\n" + names[k].replace(" + ", "\n+ ") + f"\nKV {kv[k]:.2f}×" for k in order], fontsize=7)
     ax.set_xlim(-.5, len(order) - .2)
     ax.set_ylim(-1.2, ax.get_ylim()[1] + 1.5)
     ax.set_ylabel("Thiệt hại xấu nhất (%)\n= cận trên 95 % − m_full")
@@ -456,9 +447,9 @@ def fig_by_ds():
 
 
 def fig_worst():
-    """Worst-case damage per config, x in the order the user asked (2026-11-01 ~19:10): 10, 9, ..., 1, 1.1, 1.2; full =
+    """Worst-case damage per config, x in the order the user asked (2026-11-01 ~19:10): 6, 5, ..., 1, 1.1, 1.2; full =
     horizontal line at 0 %. Dot = worst (upper95 - m_full), vertical line down to lower95 - m_full (as fig 8)."""
-    order = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1.1, 1.2]
+    order = [6, 5, 4, 3, 2, 1, 1.1, 1.2]
     lab = {k: l for k, l, _, _ in SEQ}
     meas = {k: tag for k, _, tag, _ in MEAS}
     fig, ax = plt.subplots(figsize=(11.6, 4.2))
@@ -467,7 +458,7 @@ def fig_worst():
     peaks = []                                       # user ~19:15: join the peaks (measured configs, x order)
     for x, k in enumerate(order):
         if k not in meas:
-            ax.text(x, .9, "lỗi cài đặt" if k in INVALID else "chưa đo", ha="center", va="center", fontsize=7.5, color=INK2)
+            ax.text(x, .9, "chưa đo", ha="center", va="center", fontsize=7.5, color=INK2)
             continue
         st = STATS[(REF, meas[k])]
         lo, w = 100 * (st["lo"] - M_FULL), 100 * (st["up"] - M_FULL)
@@ -478,8 +469,7 @@ def fig_worst():
                 bbox=dict(boxstyle="square,pad=0.1", fc="white", ec="none"))
     ax.plot(*zip(*peaks), color=INK2, lw=1.2, zorder=1.5)
     ax.set_xticks(range(len(order)))
-    ax.set_xticklabels([f"#{k}\n" + lab[k].replace(" + ", "\n+ ").replace("CacheBlend r", "CacheBlend\nr")
-                        for k in order], fontsize=7)
+    ax.set_xticklabels([f"#{k}\n" + lab[k].replace(" + ", "\n+ ") for k in order], fontsize=7)
     ax.set_xlim(-.6, len(order) - .4)
     ax.set_ylim(min(-1.2, ax.get_ylim()[0]), ax.get_ylim()[1] + 1.5)
     ax.set_ylabel("Thiệt hại xấu nhất (%)\n= cận trên 95 % − m_full")
@@ -490,16 +480,15 @@ def fig_worst():
 
 def fig_tree():
     """Combination tree, top-down (user 2026-11-01 ~19:40-20:00; draft 682f7f0:reports/combo_tree_draft.md): full -> KV quant
-    -> + W4A8 FP8 -> + top-k -> + CacheBlend r, one technique per generation, no copy-of-parent children (36 configs).
-    Circles, outline only (user). Red = walked (configs in SEQ; #7-#10 included although still being measured), with
-    config number; walk order (user): #10, #9, ..., #1, #1.1, #1.2 = steps 1-12, start at #10, end at #1.2."""
+    -> + W4A8 FP8 -> + top-k, one technique per generation, no copy-of-parent children (12 configs).
+    Circles, outline only (user). Red = walked (configs in SEQ), with config number; walk order (user): #6, #5, ...,
+    #1, #1.1, #1.2 = steps 1-8, start at #6, end at #1.2."""
     RED, GREY = "#d03b3b", "#b9b6ae"
-    gens = [["TQ 3-bit", "TQ K3V4", "TQ 4-bit"], ["W4A8"], ["top-k 6", "top-k 7"], ["0", "0.16", "0.5", "0.8"]]  # leaf = r
+    gens = [["TQ 3-bit", "TQ K3V4", "TQ 4-bit"], ["W4A8"], ["top-k 6", "top-k 7"]]
     num = {("TQ 4-bit",): 1, ("TQ 4-bit", "W4A8"): 1.1, ("TQ 4-bit", "W4A8", "top-k 7"): 1.2, ("TQ K3V4",): 2,
            ("TQ 3-bit",): 3, ("TQ 3-bit", "W4A8"): 4, ("TQ 3-bit", "W4A8", "top-k 7"): 5, ("TQ 3-bit", "W4A8", "top-k 6"): 6}
-    num.update({("TQ 3-bit", "W4A8", "top-k 6", r): k for k, r in ((7, "0.8"), (8, "0.5"), (9, "0.16"), (10, "0"))})
     assert set(num.values()) == {k for k, _, _, _ in SEQ}
-    walk = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1.1, 1.2]
+    walk = [6, 5, 4, 3, 2, 1, 1.1, 1.2]
     step = {k: i + 1 for i, k in enumerate(walk)}
     nodes, kids, x = [()], {}, {}
     def build(c, d):
@@ -509,12 +498,12 @@ def fig_tree():
     build((), 0)
     leaves = [n for n in nodes if not kids[n]]
     for i, n in enumerate(leaves):                    # extra gap between the three KV-quant subtrees
-        x[n] = i + 1.2 * gens[0].index(n[0])
+        x[n] = 2.3 * i + 1.2 * gens[0].index(n[0])
     for n in sorted(nodes, key=len, reverse=True):
         if kids[n]:
             x[n] = float(np.mean([x[ch] for ch in kids[n]]))
     walked = lambda n: n == () or n in num
-    fig, ax = plt.subplots(figsize=(14, 7.2))         # large type; shown wide in report.html (class fig-wide)
+    fig, ax = plt.subplots(figsize=(13, 6.2))          # large type; shown wide in report.html (class fig-wide)
     for n in nodes:
         for ch in kids[n]:
             on = walked(n) and walked(ch)
@@ -526,13 +515,6 @@ def fig_tree():
     for n in nodes:
         on, d = walked(n), len(n)
         col = RED if on else INK2
-        if d == len(gens):                             # leaves: small circle + r below (labels collide inside circles)
-            ax.scatter(x[n], -d, s=80, color="white", edgecolor=RED if on else GREY, lw=1.6 if on else 1.1, zorder=4)
-            ax.text(x[n], -d - .13, n[-1] + (f"\n#{num[n]}" if on else ""), ha="center", va="top", fontsize=9.5,
-                    linespacing=1.25, color=col, fontweight="bold" if on else "normal", zorder=4)
-            if on:
-                badge(x[n], -d - .72, num[n])
-            continue
         lab = "full" if d == 0 else ("+ W4A8\nFP8" if n[-1] == "W4A8" else ("+ " + n[-1] if d == 3 else n[-1]))
         if n in num:
             lab = f"#{num[n]}\n" + lab
@@ -542,17 +524,17 @@ def fig_tree():
         if n in num:
             badge(x[n] - .95, -d + .3, num[n])
     first = next(n for n in nodes if num.get(n) == walk[0]); last = next(n for n in nodes if num.get(n) == walk[-1])
-    ax.annotate("bắt đầu", (x[first], -4 - .72), xytext=(x[first] - 1.6, -4 - .72), ha="right", va="center",
+    ax.annotate("bắt đầu", (x[first] - 1.2, -3 + .3), xytext=(x[first] - 2.2, -3 - .45), ha="right", va="center",
                 fontsize=9.5, color=RED, arrowprops=dict(arrowstyle="->", color=RED, lw=1.2))
     ax.annotate("kết thúc", (x[last] + .95, -3 + .3), xytext=(x[last] + 1.9, -3 + .75), ha="left", va="center",
                 fontsize=9.5, color=RED, arrowprops=dict(arrowstyle="->", color=RED, lw=1.2))
-    for d, t in enumerate(["gốc", "thế hệ 1\nlượng tử KV", "thế hệ 2\n+ W4A8 FP8", "thế hệ 3\n+ top-k", "thế hệ 4\n+ CacheBlend r"]):
+    for d, t in enumerate(["gốc", "thế hệ 1\nlượng tử KV", "thế hệ 2\n+ W4A8 FP8", "thế hệ 3\n+ top-k"]):
         ax.text(-2.3, -d, t, ha="right", va="center", fontsize=10, color=INK2)
     ax.set_xlim(-5.6, max(x.values()) + 2.2)
     ax.set_ylim(-len(gens) - 1.05, .55)
     ax.axis("off")
     ax.set_title("Vòng 1: cây tổ hợp kỹ thuật (đỏ = đã đi qua; số trong vòng nhỏ = thứ tự đi: "
-                 + " → ".join(f"#{k}" for k in walk) + "; #7–#10: dừng, lỗi cài đặt)", loc="left", fontsize=10)
+                 + " → ".join(f"#{k}" for k in walk) + ")", loc="left", fontsize=10)
     save(fig, "fig12_r1_tree")
 
 

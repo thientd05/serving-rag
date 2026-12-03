@@ -1,1 +1,0 @@
-#7 (cbe-r0.8-cl1-sA-cpu8-kvturboquant_3bit_nc-a8fp8-topk6) vs #6 (full_sep-sA-kvturboquant_3bit_nc-a8fp8-topk6), paired, n=5000: acc #6 0.4150 #7 0.2998  drop +27.76 % [lower95 +25.37, upper95 +30.11]  lost/gained 909/333

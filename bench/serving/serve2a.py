@@ -1,26 +1,22 @@
 """Fig. 14 for phase 2a: TTFT under load on MuSiQue / 2WikiMQA extended, several request rates in one process.
 
-  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/serving/serve2a.py --system cbe --ds musique --rates 0.6,0.9,1.2
+  VLLM_ENABLE_V1_MULTIPROCESSING=0 python bench/serving/serve2a.py --system full --ds musique --rates 0.6,0.9,1.2
 
-Paper (§7.1-7.2): 6000 requests (1500 original + 4500 similar), top-6 chunks in random order, results of the first
-1K requests skipped because the KV store starts empty; Fig. 14 plots delay vs request rate.
+Paper (CacheBlend §7.1-7.2, the source of the MuSiQue / 2WikiMQA workload): 6000 requests (1500 original + 4500
+similar), top-6 chunks in random order; Fig. 14 plots delay vs request rate.
 
 Differences to bench/serve_sim.py (phase 1), PLAN.md §2a.1 M1-M4 (OUR CHOICES, recorded in every row's meta):
   M3  one process per system: the first --warm requests are replayed back to back (not recorded), then rate k
       serves requests [warm + k*per, warm + (k+1)*per) with Poisson arrivals (exponential gaps, seed 0 + k, as
       `vllm bench serve`, vllm/benchmarks/serve.py:424), and the engine drains before the next rate starts.
-      Warm-up: cbe 1000 (the paper's 1K); prefix 100 (vLLM's APC lives in the GPU KV pool, 38 480 tokens
-      = ~12 prompts of ~3.1K, 682f7f0:results/p1_layers, so older requests are evicted anyway); full none (nothing cached).
+      Warm-up: prefix 100 (vLLM's APC lives in the GPU KV pool, 38 480 tokens = ~12 prompts of ~3.1K,
+      682f7f0:results/p1_layers, so older requests are evicted anyway); full none (nothing cached).
       After a crash the --warm requests right before the first unrecorded one are replayed, then timing resumes.
   M1  every row keeps the output text and its F1 (max over the gold answers, CB utils.py; similar queries carry the
       original's answers, data/workload/*/extended.jsonl).
-  M2  hit rates counted per request (src/cbe/connector.py): chunk segments hit at lookup, tokens loaded / forced /
-      recomputed; not vLLM's "External prefix cache hit rate", which after A14 also counts forced misses.
-Invariants (bench/guard.py, exit 3): I1 in the engine, I2 per output, I3 F1 window vs full rows of the same
-requests (when the full system already ran), I5 chunk hit rate of the first rate vs bench/analysis/sim_store.py.
+Invariants (bench/guard.py, exit 3): I3 F1 window vs full rows of the same requests (when the full system already ran).
 TTFT = wall time from the request's scheduled arrival to its first output token (includes queueing).
-Systems: full (vLLM; prefix caching per --apc), prefix (vLLM APC), cbe (CacheBlend on src/cbe/, CPU store CBE_CPU_GB GB,
-check layer 1, --r). The LMCache system blend was removed on 2026-11-02 (docs/decisions.md).
+Systems: full (vLLM; prefix caching per --apc), prefix (vLLM APC).
 Harness (--harness, 2026-10-30): step = LLMEngine in this process (VLLM_ENABLE_V1_MULTIPROCESSING=0), this script calls
 eng.step(); async = AsyncLLM with the engine core in its own process, as `vllm serve` (full / prefix only):
 
@@ -38,19 +34,19 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-from bench.common import TOKENIZER, Ledger, env_meta, gpu_log, make_async_llm, make_llm  # noqa: E402
+from bench.common import Ledger, env_meta, gpu_log, make_async_llm, make_llm  # noqa: E402
 from bench.metrics import f1_max  # noqa: E402
 from bench.quality.quality import SEP_STR  # noqa: E402
 from bench.serving.prompts import build_prompts, requests  # noqa: E402
 from bench import guard  # noqa: E402
 
-WARM = {"full": 0, "prefix": 100, "cbe": 1000}
+WARM = {"full": 0, "prefix": 100}
 ENGINES = []  # AsyncLLM engines, shut down before os._exit (their engine core runs in a child process)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--system", choices=["full", "prefix", "cbe"], required=True)  # cbe: our engine, src/cbe/
+    ap.add_argument("--system", choices=["full", "prefix"], required=True)
     ap.add_argument("--ds", choices=["musique", "wikimqa", "ragpulse"], required=True,
                     help="ragpulse: real RAG trace, random tokens per hash id, forced output lengths (bench/serving/ragpulse.py)")
     ap.add_argument("--rates", help="comma list, served in this order (or --slo: binary search of the rate)")
@@ -79,18 +75,16 @@ def main():
                     '"1"}\'; each one goes into the tag (-e<key><value>)')
     ap.add_argument("--search", default="0.5,10,0.1", help="first rate, max probes, stop when hi - lo <= this (req/s)")
     ap.add_argument("--per", type=int, default=1000, help="requests per rate")
-    ap.add_argument("--warm", type=int, help="requests replayed before timing; default: cbe 1000, prefix 100, full 0")
+    ap.add_argument("--warm", type=int, help="requests replayed before timing; default: prefix 100, full 0")
     ap.add_argument("--start", type=int, help="first timed request index (default = --warm; MuSiQue runs of 2026-10-18 "
                                                "used the default, so systems were timed on different requests)")
-    ap.add_argument("--r", type=float, default=0.16)
     ap.add_argument("--max-tokens", type=int, default=32)  # QA output length, CB blend_musique.py:103
     ap.add_argument("--exp", default="serve2a")
     ap.add_argument("--tag", default="", help="extra tag (smoke runs)")
     ap.add_argument("--workload", default="extended", help="data/workload/<ds>/<workload>.jsonl (bench/serving/prompts.py); "
                     "tag suffix -<workload> unless extended")
     # round-2 flags (docs/decisions.md 2026-10-24): APC is on by default in vLLM 0.31 (vllm/engine/arg_utils.py:2956);
-    # the CacheBlend baseline turned it off (PLAN.md "Full KV recompute"). Tag suffix -apc when on, so the earlier
-    # full rows (APC off, no suffix) keep their keys.
+    # the earliest full rows ran with it off. Tag suffix -apc when on, so those rows (no suffix) keep their keys.
     ap.add_argument("--apc", choices=["on", "off"], default="on", help="prefix caching for --system full")
     ap.add_argument("--engine", default="", help='extra vLLM engine args as JSON, e.g. \'{"max_num_batched_tokens": '
                     '2048}\'; each one goes into the tag (-<key><value>)')
@@ -102,9 +96,9 @@ def main():
                     help="W4A8: VLLM_MARLIN_INPUT_DTYPE (vllm/envs.py:1545, marlin_utils.py:720 in v0.31.0); tag "
                          "suffix -a8<dtype>. int8 is not offered: Marlin INT8 gives garbage (682f7f0:reports/quality_accept.md §3b)")
     ap.add_argument("--harness", choices=["step", "async"], default="step",
-                    help="step: LLMEngine in this process, needs VLLM_ENABLE_V1_MULTIPROCESSING=0 (cbe patches "
-                         "it in-process); async: AsyncLLM, engine core in a child process as `vllm serve` (vllm/v1/"
-                         "engine/async_llm.py:180), full / prefix only; tag suffix -async")
+                    help="step: LLMEngine in this process, needs VLLM_ENABLE_V1_MULTIPROCESSING=0; async: AsyncLLM, "
+                         "engine core in a child process as `vllm serve` (vllm/v1/engine/async_llm.py:180); tag "
+                         "suffix -async")
     ap.add_argument("--sched-log", action="store_true",
                     help="step harness: log every scheduler step (time, scheduled tokens, decode requests, running / "
                          "waiting, KV usage, preemptions so far) to results/<exp>/sched/<tag>-p<k>.json per probe "
@@ -113,10 +107,6 @@ def main():
     assert not a.sched_log or a.harness == "step", "--sched-log reads the scheduler in this process"
     if a.harness == "step":
         assert os.environ.get("VLLM_ENABLE_V1_MULTIPROCESSING") == "0"
-    else:
-        assert a.system in ("full", "prefix"), "--harness async: cbe patches vLLM in this process"
-    assert (a.kv_dtype == "auto" and not a.marlin_input) or a.system in ("full", "prefix"), \
-        "--kv-dtype / --marlin-input: round-2 candidates run on full / prefix"
     warm = WARM[a.system] if a.warm is None else a.warm
     slo = [float(x) for x in a.slo.split(",")] if a.slo else None
     assert slo is None or len(slo) in (2, 3), "--slo TTFT,TPOT or TTFT,DEADLINE,X"
@@ -128,24 +118,9 @@ def main():
     assert rates or slo, "--rates or --slo"
     start = warm if a.start is None else a.start
     kw = dict(disable_log_stats=False)
-    # SERVE_ASYNC=0: vLLM's async scheduling off (it is on by default unless incompatible, vllm/config/vllm.py:1576);
-    # hypothesis under test: with it, a step's outputs come back after the next step, whose synchronous blend then
-    # delays other requests' first token (slo probe 0, 2026-10-23)
+    # SERVE_ASYNC=0: vLLM's async scheduling off (it is on by default unless incompatible, vllm/config/vllm.py:1576)
     if os.environ.get("SERVE_ASYNC") == "0":
         kw["async_scheduling"] = False
-    cpu_gb = disk_gb = None
-    stm = None
-    if a.system == "cbe":  # the engine of src/cbe/; store sizes from CBE_CPU_GB / CBE_DISK_GB / CBE_DISK_DIR
-        import cbe
-        from transformers import AutoTokenizer
-        cpu_gb = os.environ.get("CBE_CPU_GB", "16")
-        disk_gb = os.environ.get("CBE_DISK_GB") or None
-        sep = AutoTokenizer.from_pretrained(TOKENIZER).encode(SEP_STR, add_special_tokens=False)
-        cbe.install()
-        min_load = os.environ.get("CBE_MIN_LOAD")   # skip-blend threshold (src/cbe/connector.py DEFAULTS when unset)
-        extra = {} if min_load is None else {"min_load_tokens": int(min_load)}
-        kw["kv_transfer_config"] = cbe.kv_config(sep=sep, r=a.r, cpu_gb=float(cpu_gb), disk_gb=float(disk_gb or 0),
-                                                 disk_dir=os.environ.get("CBE_DISK_DIR", "/root/cbe_kv"), **extra)
     if a.system == "prefix" or (a.system == "full" and a.apc == "on"):
         kw["enable_prefix_caching"] = True
     if a.kv_dtype != "auto":
@@ -163,10 +138,6 @@ def main():
     engine = json.loads(a.engine) if a.engine else {}
     assert not set(engine) & set(kw), f"--engine overrides {set(engine) & set(kw)}"
     kw.update(engine)
-    dk = ""
-    if a.system == "cbe":
-        dk = f"-disk{disk_gb}" if disk_gb else ""
-        dk += f"-ml{os.environ['CBE_MIN_LOAD']}" if os.environ.get("CBE_MIN_LOAD") is not None else ""
     wl = "" if a.workload == "extended" else f"-{a.workload}"
     if os.environ.get("SERVE_ASYNC") == "0":
         wl += "-noasync"
@@ -180,9 +151,9 @@ def main():
     wl += "".join(f"-e{k}{v}" for k, v in sorted(env.items()))
     if slo:
         wl += f"-slo{a.slo.replace(',', '_')}q{a.slo_q}p{a.per}"
-    sys_tag = f"{a.system}{f'-r{a.r}-cpu{cpu_gb}{dk}' if a.system == 'cbe' else ''}{a.tag}{wl}-{a.ds}"
-    meta = {**env_meta(), "system": a.system, "ds": a.ds, "rates": rates, "per": a.per, "warm": warm, "start": start, "r": a.r,
-            "lmc_cpu_gb": cpu_gb, "lmc_disk_gb": disk_gb, "sep": SEP_STR, "arrivals": "poisson, seed 0 + rate index"}
+    sys_tag = f"{a.system}{a.tag}{wl}-{a.ds}"
+    meta = {**env_meta(), "system": a.system, "ds": a.ds, "rates": rates, "per": a.per, "warm": warm, "start": start,
+            "sep": SEP_STR, "arrivals": "poisson, seed 0 + rate index"}
     meta.update(slo=slo, slo_q=a.slo_q, search=a.search, apc=a.apc, engine=engine, kv_dtype=a.kv_dtype, env=env,
                 min_duration=a.min_duration, ragpulse_shuffle_seed=0 if a.ds == "ragpulse" else None,
                 grid=a.grid, challenge=chal, max_probes=a.max_probes, grid_rate=f"{GRID_BASE} * 2^(j/{GRID_STEPS})",
@@ -268,7 +239,7 @@ def main():
         # LLM.generate sets output_kind = FINAL_ONLY on the params it is given, in place
         # (vllm/entrypoints/offline_utils.py:569): the warm-up must not share `sp`, else every timed request reports
         # only when it ends and "TTFT" is the time to the last token. Before 2026-10-23 every run with a warm-up
-        # (blend, cbe, prefix) was measured that way; full (no warm-up) was not.
+        # (prefix) was measured that way; full (no warm-up) was not.
         sp_warm = SamplingParams(temperature=0, max_tokens=a.max_tokens)
         lo = max(0, first - warm) if warm else first
         t0 = time.time()
@@ -281,12 +252,6 @@ def main():
         assert sp.output_kind == RequestOutputKind.CUMULATIVE, sp.output_kind
         warm_s = time.time() - t0
         print(f"[serve2a] {sys_tag}: replayed {first - lo} requests [{lo}, {first}) in {warm_s:.0f}s", flush=True)
-        if a.system == "cbe":
-            from cbe import connector as stm  # imports vLLM: only after the engine is built
-        if stm is not None:
-            stm.STATS.clear()
-            stm.LOOKUP.clear()
-            stm.STORED.clear()
         def next_probe():
             if a.grid is not None:
                 while True:
@@ -367,11 +332,6 @@ def main():
                        "f1": f1_max(text, reqs[i]["answers"], tok) if reqs else None,
                        "orig": reqs[i].get("orig") if reqs else None,
                        "warm_replayed": first - lo, "warm_s": warm_s, "gpu_log": glog}
-                if stm is not None:
-                    b2 = stm.pop_stats(stm.STATS, o.request_id)
-                    lk = b2["lookup"] if b2 else stm.pop_stats(stm.LOOKUP, o.request_id)
-                    row.update(b2a=b2, lookup=lk, stored=stm.pop_stats(stm.STORED, o.request_id))
-                guard.check_output(sys_tag, i, row["ttft_s"], text, a.system)
                 if slo:
                     if len(slo) == 3:
                         row["fluidity"] = fluidity(row["tok_t"], slo[1], row["arrive_s"])
@@ -397,12 +357,6 @@ def main():
                 mine = {r["idx"]: r["f1"] for r in led.rows() if r.get("system") == a.system and
                         r.get("ds") == a.ds and r["_key"].startswith(sys_tag)}
                 guard.check_f1_window(f"{sys_tag}@{rate}", mine, full_f1)
-            if stm is not None and k == 0 and len(done_rows) >= min(200, a.per):
-                hit = chunk_hit(done_rows)
-                gb = float(disk_gb or cpu_gb)  # the disk tier holds every stored object (write-through)
-                sim = guard.sim_hit(a.ds, gb, start, start + a.per, a.workload)
-                print(f"[serve2a] {sys_tag}: chunk hit {hit:.1%} vs simulated {sim:.1%} ({gb:g} GB)", flush=True)
-                guard.check_hit_rate(sys_tag, hit, sim)
     led.close()
 
 
@@ -748,17 +702,6 @@ def write_result(path, tag, res, probes):
                                         default=str))
 
 
-def chunk_hit(rows):
-    """Context chunks (segments after the instruction head; the query is not a segment) hit at lookup / all."""
-    hit = tot = 0
-    for r in rows:
-        lk = r.get("lookup")
-        tot += lk["segments"] - 1 if lk else 6   # context segments = segments after the instruction head
-        if lk:
-            hit += max(0, lk["hit_segments"] - 1)
-    return hit / max(1, tot)
-
-
 def summarize(tag, rate, rows):
     if not rows:
         return
@@ -766,8 +709,7 @@ def summarize(tag, rate, rows):
     q = lambda p: t[min(len(t) - 1, int(p * len(t)))]
     span = max(r["done_s"] for r in rows) - min(r["arrive_s"] for r in rows)
     print(f"[serve2a] {tag} rate {rate}: n={len(rows)} TTFT p50 {q(0.5):.2f} p90 {q(0.9):.2f} s, "
-          f"F1 {statistics.mean(r['f1'] for r in rows) if rows[0]['f1'] is not None else float('nan'):.3f}, served {len(rows) / span:.3f} req/s"
-          + (f", chunk hit {chunk_hit(rows):.1%}" if rows[0].get("system") == "cbe" else ""), flush=True)
+          f"F1 {statistics.mean(r['f1'] for r in rows) if rows[0]['f1'] is not None else float('nan'):.3f}, served {len(rows) / span:.3f} req/s", flush=True)
 
 
 def shutdown_engines():

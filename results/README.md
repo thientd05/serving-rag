@@ -14,7 +14,7 @@ Rows found wrong later are listed in `<exp>/_invalid.jsonl`, never deleted.
 | `r3_*/` | round 3: throughput searches with the grouped kernel and re-tuned flags, same-job A/B runs |
 | `quality_r3k/`, `quality_r3m/` | round 3: chunked-prefill bug reproduction and fix validation |
 | `ragpulse_*.txt`, `slo_tok_per_word/`, `text_ab*/`, `sched_breakdown_*.txt` | workload statistics, SLO calibration, scheduler-log breakdowns |
-| `diag*/`, `kvdebug*/`, `quality_mistral7b/`, `quality_dense4b/`, `quality_gemma4/`, `model_survey/`, `similar/` | CacheBlend extension: diagnostics and other-model comparisons |
+| `similar/` | similar queries of the MuSiQue / 2WikiMQA workload (`bench/serving/gen_similar.py`) |
 
 Throughput searches store their decisions under `<exp>/cfg/` and the final knee as `*_final.json` (`lo` = highest
 passing grid index, `hi` = lowest failing, rate = `0.125 × 2^(j/8)` req/s).

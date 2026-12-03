@@ -12,12 +12,15 @@ it stopped.
   grid step (~9 %) to be adopted. `tune_table.py` prints the challenge results.
 - `ragpulse*.py`, `build_english_stream.py`: the RAGPulse production trace (lengths and content hashes only), with
   each hash replaced by real English text of the same token length.
-- `mem_probe.py`, `tok_per_word.py`, `text_ab.py`: memory headroom, tokens per word (for the reading-speed deadline),
+- `tok_per_word.py`, `text_ab.py`: tokens per word (for the reading-speed deadline),
   synthetic vs real text A/B.
+- `workload.py`, `prompts.py`, `gen_similar.py`: the MuSiQue / 2WikiMQA workload of CacheBlend §7.1 (top-6 chunks,
+  3 similar queries per question); `serve2a.py` uses it for the model sanity check before timing.
 
 ## quality/: accuracy on 5 000 multi-hop questions
 
-- `data_r15.py`: builds the set (all MuSiQue answerable dev + 2WikiMultihopQA, 6 × 512-token chunks each).
+- `data_r15.py`: builds the set (all MuSiQue answerable dev + 2WikiMultihopQA, 6 × 512-token chunks each); prompts
+  and F1 (`data.py`, `../metrics.py`) follow the evaluation protocol of CacheBlend §7.1.
 - `quality.py`: runs a configuration (`--kv-dtype`, `--marlin-input`, `--topk`, `--system`) and records answers and F1.
 - `judge_batch_build.py`: LLM-judge batches (only unjudged answers).
 - `r15_table.py`, `greedy_drop.py`, `noise_calib.py`: accuracy drop vs baseline with paired-bootstrap bounds, answer
@@ -34,7 +37,7 @@ it stopped.
 ## analysis/
 
 - `readme_figures.py`: the figures in the main README, recomputed from `results/`.
-- `analyze.py`, `sim_store.py`: shared row loading; chunk-store LRU simulation for the CacheBlend engine.
+- `analyze.py`: shared loading of ledger rows and LLM-judge verdicts.
 
 `common.py` builds engines and logs GPU clocks/power; `guard.py` holds stop-and-fix invariants (exit code 3);
 `metrics.py` holds the QA metrics.

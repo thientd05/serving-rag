@@ -1,6 +1,0 @@
-full                 n= 200  F1 0.4088  same text as #6: 125/200
-#6                   n= 200  F1 0.3703  same text as #6: 200/200
-#7 cbe r0.8 + TQ     n= 200  F1 0.2776  same text as #6: 57/200
-#9 cbe r0.16 + TQ    n= 200  F1 0.2415  same text as #6: 29/200
-cbe r1.0 + TQ        n= 200  F1 0.3255  same text as #6: 59/200
-cbe r0.8 BF16 KV     n= 200  F1 0.3770  same text as #6: 98/200

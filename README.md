@@ -45,7 +45,7 @@ but is slower, because vLLM's TurboQuant decode kernel is inefficient on this GP
 | Workload | [RAGPulse](https://arxiv.org/abs/2511.12979) trace from a production university RAG system: mean prompt 3 647 tokens, mean answer 359 tokens, 0/6/12 retrieved chunks |
 | Throughput metric | Highest Poisson arrival rate that meets the SLO, searched on a 0.125 × 2^(j/8) req/s grid (~9 % steps), ≥ 600 s per trial (MLPerf Server style) |
 | SLO | TTFT p99 ≤ 10 s; per-token decode deadline 150 ms (fast reading speed), p99 request has ≥ 90 % of tokens on time ([Etalon](https://arxiv.org/abs/2407.07000) fluidity) |
-| Quality set | 5 000 questions: all 2 417 MuSiQue (answerable dev) + 2 583 2WikiMultihopQA, 6 × 512-token chunks each (CacheBlend §7.1 protocol) |
+| Quality set | 5 000 questions: all 2 417 MuSiQue (answerable dev) + 2 583 2WikiMultihopQA, 6 × 512-token chunks each; prompts, chunking and F1 follow the evaluation protocol of CacheBlend [1] §7.1 |
 | Quality metrics | F1, LLM judge, and correctness flips vs baseline ([Dutta et al., NeurIPS 2024](https://arxiv.org/abs/2407.09141)); paired bootstrap CIs; run-to-run noise floor measured from three baseline reruns |
 
 All A/B comparisons run on the same machine in the same job.
@@ -104,26 +104,17 @@ predicted the broken set exactly (every broken answer inside the predicted set, 
 PR #46461 is applied through the same registered backend subclass; after it, zero broken answers under the triggering
 conditions.
 
-### Extension: CacheBlend does not transfer to Qwen3
-
-Before the four rounds, [CacheBlend](https://arxiv.org/abs/2405.16444) (non-prefix KV reuse for RAG) was implemented as
-a vLLM KV connector ([src/cbe/](src/cbe/)). On Qwen3-30B-A3B it is 1.6× faster on TTFT at r = 0.16 but loses 0.04–0.07
-F1, and every fix within the paper's scope recovers only ~0.02. The same harness keeps quality on Mistral-7B, the
-paper's model, so the loss is a property of Qwen3 (QK-norm is a suspect, not isolated).
-
 ## Repository layout
 
 ```
 src/
   tqgqa/      GQA-grouped TurboQuant decode attention (Triton) + vLLM backend plugin, microbenchmark, e2e check
-  cbe/        CacheBlend engine as a vLLM KV connector (extension)
-  ref/        PyTorch reference CacheBlend on a small Qwen3-MoE + attention diagnostics
 bench/
   serving/    load generator on the RAGPulse trace, SLO binary search, coordinate-descent tuner
   quality/    5 000-question quality runs, LLM-judge batching, paired bootstrap, flip/noise analysis
   profiling/  decode-step profiler (CUPTI groups), scheduler-log breakdown
   analysis/   figure generation
-tests/        pytest (117 tests: kernel vs vLLM reference, SLO logic, tuner decisions, CacheBlend)
+tests/        pytest (47 tests: kernel vs vLLM reference, prefill guard, SLO logic, tuner decisions, bootstrap)
 infra/        rent / run / pull / destroy on vast.ai; crash-safe, resumable result ledger (ckpt.py)
 scripts/jobs/ one shell script per GPU job
 results/      raw measurements with machine metadata (append-only JSONL ledgers)
@@ -176,7 +167,7 @@ instance when done. Datasets under `data/` are not committed; build scripts are 
 
 ## Repository guide
 
-Each part has its own README: [src/tqgqa/](src/tqgqa/) (the kernel), [src/cbe/](src/cbe/) (CacheBlend connector),
+Each part has its own README: [src/tqgqa/](src/tqgqa/) (the kernel),
 [bench/](bench/) (measurement harness), [infra/](infra/) (rented-GPU runs), [results/](results/) (raw data).
 Development started in October 2026; the git history starts from a snapshot on 2026-11-02.
 

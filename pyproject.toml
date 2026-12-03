@@ -13,13 +13,11 @@ description = "LLM inference optimization for Qwen3-30B-A3B W4A16 on one L4: max
 requires-python = ">=3.12"
 
 [tool.setuptools]
-packages = ["bench", "bench.serving", "bench.quality", "bench.analysis", "bench.profiling", "cbe", "tqgqa", "ref"]
+packages = ["bench", "bench.serving", "bench.quality", "bench.analysis", "bench.profiling", "tqgqa"]
 
 [tool.setuptools.package-dir]
 bench = "bench"
-cbe = "src/cbe"
 tqgqa = "src/tqgqa"
-ref = "src/ref"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

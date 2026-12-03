@@ -1,5 +1,0 @@
-cbe-r0.8-cl1-sA-cpu8-kvturboquant_3bit_nc-a8fp8-topk6
-  n=5000  judge acc full 0.4566  cfg 0.2998  drop +34.34 % [lower95 +32.19, upper95 +36.45]  lost/gained 1062/278
-  F1 full 0.4523  cfg 0.3159  drop +30.16 %
-  musique_r15: n=2417 judge acc full 0.4084 cfg 0.2313
-  wikimqa_r15: n=2583 judge acc full 0.5017 cfg 0.3639

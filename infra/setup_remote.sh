@@ -28,20 +28,17 @@ packages() {
   if $VENV/bin/python -c "import vllm, sys; sys.exit(vllm.__version__ != '$VLLM')" 2>/dev/null; then
     log "packages already installed"; return
   fi
-  # lmcache==0.5.6 was installed here until 2026-11-02 (LMCache prototype, removed: docs/decisions.md)
   uv pip install -q -p $VENV "vllm==$VLLM" hf_transfer "huggingface_hub[cli]" \
     rouge-score sentence-transformers langchain-text-splitters datasets ninja nvtx  # ninja: FlashInfer JIT; nvtx: NVTX ranges
   $VENV/bin/python -c "import torch, vllm; print('torch', torch.__version__, 'cuda', torch.version.cuda)"
 }
 
 project() {
-  # layout of 2026-11-02 (docs/repo.md): bench/, src/{cbe,tqgqa,ref} as packages of the venv (pyproject.toml).
-  # push never deletes, so a pre-2026-11-02 copy of cbe/ tqgqa/ ref/ at the root would shadow src/: stop instead
-  for d in cbe tqgqa ref; do
-    [ -e $d/__init__.py ] && { log "old-layout $d/ at the repo root: remove it (docs/repo.md)"; exit 1; }
-  done
+  # layout of 2026-11-02 (docs/repo.md): bench/, src/tqgqa as packages of the venv (pyproject.toml).
+  # push never deletes, so a pre-2026-11-02 copy of tqgqa/ at the root would shadow src/: stop instead
+  [ -e tqgqa/__init__.py ] && { log "old-layout tqgqa/ at the repo root: remove it (docs/repo.md)"; exit 1; }
   uv pip install -q -p $VENV --no-deps -e .
-  $VENV/bin/python -c "import bench.serving, cbe, tqgqa, ref"
+  $VENV/bin/python -c "import bench.serving, tqgqa"
 }
 
 model() {

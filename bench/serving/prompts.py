@@ -1,5 +1,5 @@
 """Prompts of the Fig. 14 workloads (CacheBlend §7.1: Musique / 2WikiMQA extended): instruction head, the retrieved
-chunks in their random order, the question; every segment separated by SEP_STR (src/cbe/segments.py splits on it).
+chunks in their random order, the question; every segment separated by SEP_STR.
 
   workload  extended         top-6 chunks per request (bench/serving/workload.py, the paper's setting)
             extended_top12   top-12 (Fig. 15a's largest chunk count; the paper's 6 is the input limit of Llama-70B,
