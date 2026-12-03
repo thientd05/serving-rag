@@ -1,4 +1,4 @@
-"""Keep results safe and stop paying before the vast credit runs out (runs on the laptop, detached from Claude).
+"""Keep results safe and stop paying before the vast credit runs out (runs on the laptop, detached from any interactive session).
 
   setsid nohup python3 infra/credit_guard.py --min 0.75 --every 600 >> logs/credit_guard.log 2>&1 &
 

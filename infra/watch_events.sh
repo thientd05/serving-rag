@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Emit each new important line of a remote job log once (for Claude's Monitor tool / a terminal).
+# Emit each new important line of a remote job log once (for a monitor process or a terminal).
 #   bash infra/watch_events.sh NAME [interval_s]     WATCH_ID=<instance id> when several instances exist
 # Prints errors, step boundaries and completion; also "INSTANCE <status>" when the instance is not running.
 NAME=$1; EVERY=${2:-120}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Idempotent environment setup on a rented vast L4. Every step skips itself when already done, so
-# re-running after a crash/preemption only does what is missing (CLAUDE.md rule 7).
+# re-running after a crash/preemption only does what is missing.
 #
 #   python3 infra/remote.py run setup -- bash infra/setup_remote.sh
 #
@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VLLM=0.31.0     # PyPI latest on 2026-10-15 (CLAUDE.md)
+VLLM=0.31.0     # PyPI latest on 2026-10-15
 MODEL=${MODEL_ID:-RedHatAI/Qwen3-30B-A3B-Instruct-2507-quantized.w4a16}  # MODEL_ID/MODEL_DIR as bench/common.py
 VENV=/root/venv
 MODELS=/root/models

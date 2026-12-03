@@ -1,5 +1,5 @@
 // Machine probe: PCIe H2D/D2H (pinned), VRAM copy-kernel bandwidth, clocks. One JSON line on stdout.
-// Every result file must carry the PCIe bandwidth of its host (CLAUDE.md), so setup_remote.sh runs this
+// Every result file must carry the PCIe bandwidth of its host, so setup_remote.sh runs this
 // on each new machine.  nvcc -O2 -arch=sm_89 infra/probe.cu -o build/probe && build/probe [host_GiB=8]
 #include <cstdio>
 #include <cstdlib>

@@ -29,7 +29,7 @@ but is slower, because vLLM's TurboQuant decode kernel is inefficient on this GP
 | | Result |
 |---|---|
 | Throughput under SLO | **0.545 req/s vs 0.354 req/s (+54 %)** over the best-tuned BF16-KV vLLM baseline, same machine, real RAG trace |
-| KV cache footprint | **3.1× smaller** (TurboQuant 4-bit KV); KV capacity is no longer a limit (≤ 48 % used at the knee) |
+| KV cache footprint | **3.1× smaller** (TurboQuant 4-bit KV); KV capacity is no longer a limit (≤ 48 % used at the round-2 knee) |
 | Custom kernel | GQA-grouped TurboQuant decode attention in Triton: **up to 3.9× faster per layer**, effective bandwidth **22 → 85 GB/s**; full-model decode step **103 → 52 ms** at 16 requests |
 | Quality | F1 on 5 000 multi-hop QA questions **unchanged vs baseline** (0.4524 vs 0.4523; drop −0.03 %, one-sided 95 % bounds [−1.15, 1.07]) |
 | Correctness bug in vLLM | Root-caused a TurboQuant prefill fast-path bug that silently corrupted ~10 % of answers in batched chunked-prefill runs; predicted every corrupted answer from a scheduler simulation; fixed via a backend subclass carrying the guard of vLLM PR #46461 |
@@ -57,12 +57,13 @@ The project runs in four rounds.
 **Round 0: tune the lossless baseline.** Coordinate-descent search over vLLM scheduler/memory flags, each candidate
 challenging the incumbent at the rate it just failed. Knee: 0.354 req/s pass / 0.386 fail. No flag moved it a full
 grid step. Scheduler logs show the GPU is ~100 % busy at the knee, ~75 % of it in decode, and each decode step grows
-by ~3.4 ms per request in the batch: decode is memory-bandwidth bound (weights + KV).
+by ~3.4 ms per request in the batch. A bytes-moved estimate puts about half of that growth on KV reads, so decode
+looks memory-bandwidth bound (weights + KV).
 
 **Round 1: pick a lossy technique, with statistics.** A ladder of published techniques available in vLLM:
 TurboQuant KV quantization (4-bit / K3V4 / 3-bit), Marlin W4A8-FP8, and expert top-k reduction (8 → 7 → 6). Each
 configuration is scored on the 5 000-question set against the baseline's own noise floor (0.48 % accuracy drop,
-2.5 % answer flips between reruns). TurboQuant 4-bit KV (+ W4A8 FP8) shows no measurable accuracy drop; 3-bit KV and
+2.5 % answer flips between reruns). TurboQuant 4-bit KV (+ W4A8 FP8) shows no measurable accuracy drop; K3V4 and 3-bit KV and
 expert pruning show real losses (2.3 % to 9.1 % accuracy drop).
 
 **Round 2: tune the winner.** TurboQuant 4-bit + W4A8 FP8 was **35 % slower** than the baseline (0.229 req/s): each
@@ -102,7 +103,8 @@ backend takes its "every request is a first chunk" prefill fast path by comparin
 longer new prompt, that chunk attends only to itself and loses its cached prefix. A replay of the scheduler's decisions
 predicted the broken set exactly (every broken answer inside the predicted set, none outside). The fix from open vLLM
 PR #46461 is applied through the same registered backend subclass; after it, zero broken answers under the triggering
-conditions.
+conditions. The measurements are reported upstream on
+[vLLM PR #67789](https://github.com/vllm-project/vllm/pull/67789#issuecomment-7371512384).
 
 ## Repository layout
 

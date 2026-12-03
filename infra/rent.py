@@ -83,7 +83,7 @@ def ssh_cmd(iid):
 
 def up(profile, ondemand, disk, exclude=(), machine=None):
     offers = [o for o in search(profile, ondemand) if o.get("machine_id") not in exclude]
-    if machine:  # standard machine first, then the backup (CLAUDE.md: 151023 standard, 94602 backup, 2026-10-23)
+    if machine:  # standard machine first, then the backup (151023 standard, 94602 backup, 2026-10-23)
         for m in machine:
             mine = [o for o in offers if o.get("machine_id") == m]
             if mine:
@@ -120,7 +120,7 @@ def up(profile, ondemand, disk, exclude=(), machine=None):
                           capture_output=True).returncode == 0:
             break
         time.sleep(15)
-    # the RAM vast lists can be wrong (host 56133769: listed 25 GB, cgroup memory.max 54 GiB, CLAUDE.md): read the
+    # the RAM vast lists can be wrong (host 56133769: listed 25 GB, cgroup memory.max 54 GiB): read the
     # container's own limit (the CPU KV stores are sized from it)
     lim = subprocess.run(cmd.split() + ["-o", "ConnectTimeout=15", "cat /sys/fs/cgroup/memory.max; "
                                         "awk '/MemTotal/{print $2*1024}' /proc/meminfo"],

@@ -2,7 +2,7 @@
 
 Every experiment records through infra/ckpt.Ledger with meta from env_meta(): the host's probe numbers
 (PCIe H2D/D2H, VRAM copy BW from results/env/<vast_id>.json, written by infra/setup_remote.sh) and the
-path of the clock/power log, since clocks cannot be locked on vast (CLAUDE.md).
+path of the clock/power log, since clocks cannot be locked on vast.
 """
 import json
 import os
@@ -85,7 +85,7 @@ def make_async_llm(**kw):
 
 
 def cuda_time(fn, warmup=3, iters=10):
-    """Median/p10/p90 ms of fn() with CUDA events (no ncu on vast, CLAUDE.md)."""
+    """Median/p10/p90 ms of fn() with CUDA events (no ncu on vast)."""
     import torch
     for _ in range(warmup):
         fn()
