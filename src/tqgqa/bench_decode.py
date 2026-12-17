@@ -9,6 +9,7 @@ CUDA-event timing, median of --iters after warm-up; also the effective bandwidth
 """
 import argparse
 import json
+import random
 import statistics as st
 import sys
 from pathlib import Path
@@ -33,6 +34,7 @@ VARIANTS = {   # name -> kwargs of tests.tqgqa.test_decode._ours
     "cuda_f16tiles": dict(impl="cuda", half_tiles=True),
     # v2: tensor cores (mma.sync m16n8k8), warp-independent tiles of 8 * nb tokens, warps per (b, kv head, split)
     **{f"mma_w{w}_nb{nb}": dict(impl="cuda_mma", warps=w, nb=nb) for w in (1, 2, 4) for nb in (2, 4)},
+    **{f"mmak16_w{w}_nb{nb}": dict(impl="cuda_mma", warps=w, nb=nb, k16=True) for w in (1, 2, 4) for nb in (2, 4)},
 }
 
 
@@ -90,6 +92,7 @@ def main():
     ap.add_argument("--splits", default="4,8,16,32,64", help="NUM_KV_SPLITS values for vLLM's own kernel")
     ap.add_argument("--sweep", action="store_true", help="launch-parameter sweep of the GQA kernel (fp16)")
     ap.add_argument("--tag", default="", help="suffix of the output file name")
+    ap.add_argument("--rounds", type=int, default=1, help="interleaved timing rounds per variant (random order)")
     ap.add_argument("--only", default="", help="comma-separated variant-name prefixes to run (default: all)")
     a = ap.parse_args()
     if a.sweep:
@@ -108,14 +111,24 @@ def main():
         for S in (int(x) for x in a.splits.split(",") if x):
             err = (_ref(*stp, S=S).float() - ref).abs().max().item()
             r["vllm_splits"][S] = {"ms": timed(lambda: _ref(*stp, S=S), a.iters), "max_abs_err": err}
-        for name, kw in VARIANTS.items():
-            if a.only and not any(name.startswith(x) for x in a.only.split(",")):
-                continue
+        names = [n for n in VARIANTS if not a.only or any(n.startswith(x) for x in a.only.split(","))]
+        for name in list(names):
             try:
-                err = (_ours(*stp, **kw).float() - ref).abs().max().item()
-                r[name] = {"ms": timed(lambda: _ours(*stp, **kw), a.iters), "max_abs_err": err}
+                err = (_ours(*stp, **VARIANTS[name]).float() - ref).abs().max().item()
+                r[name] = {"max_abs_err": err, "rounds": []}
             except Exception as e:   # noqa: BLE001 (a variant that does not compile on this GPU)
                 r[name] = {"error": repr(e)[:200]}
+                names.remove(name)
+        # --rounds > 1: every round times every variant once, in a fresh random order (seeded by B and round), so a
+        # slow phase of the GPU (clocks, a noisy neighbour) hits all variants alike; ms = median over rounds
+        for rd in range(a.rounds):
+            order = list(names)
+            random.Random(B * 1000 + rd).shuffle(order)
+            for name in order:
+                kw = VARIANTS[name]
+                r[name]["rounds"].append(timed(lambda: _ours(*stp, **kw), a.iters))
+        for name in names:
+            r[name]["ms"] = st.median(r[name]["rounds"])
         rows.append(r)
         best = min((v["ms"], k) for k, v in r.items() if isinstance(v, dict) and "ms" in v)
         print(f"B={B:2d} ctx {a.ctx}: vLLM {r['vllm_ms']:.3f} ms ({nbytes / r['vllm_ms'] / 1e6:.1f} GB/s); "

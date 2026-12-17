@@ -113,9 +113,10 @@ def test_cuda_mma_matches_vllm(cache_dtype, seq_lens):
     ref = _ref(*st).float()
     for warps in (1, 2, 4):
         for nb in (2, 4):
-            out = _ours(*st, impl="cuda_mma", warps=warps, nb=nb).float()
-            err = (out - ref).abs().max().item()
-            assert err < 2e-2, f"{cache_dtype} {seq_lens[:4]} warps={warps} nb={nb}: max abs err {err:.2e}"
+            for k16 in (False, True):
+                out = _ours(*st, impl="cuda_mma", warps=warps, nb=nb, k16=k16).float()
+                err = (out - ref).abs().max().item()
+                assert err < 2e-2, f"{cache_dtype} {seq_lens[:4]} warps={warps} nb={nb} k16={k16}: err {err:.2e}"
 
 
 def test_cuda_graph_capture():

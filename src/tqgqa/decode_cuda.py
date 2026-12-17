@@ -45,7 +45,7 @@ def _lib():
         lib = ctypes.CDLL(str(so))
         head = [ctypes.c_void_p] * 6 + [ctypes.POINTER(ctypes.c_int64)] + [ctypes.c_int] * 11 + [ctypes.c_float]
         for name, tail in (("tq_decode_stage1_gqa_cuda", [ctypes.c_int]),
-                           ("tq_decode_stage1_gqa_mma_cuda", [ctypes.c_int, ctypes.c_int])):
+                           ("tq_decode_stage1_gqa_mma_cuda", [ctypes.c_int] * 3)):
             f = getattr(lib, name)
             f.restype = ctypes.c_int
             f.argtypes = head + tail + [ctypes.c_void_p]
@@ -93,9 +93,10 @@ def tq_decode_stage1_gqa_cuda(q_rot, kv_cache, block_table, seq_lens, centroids,
 
 def tq_decode_stage1_gqa_mma_cuda(q_rot, kv_cache, block_table, seq_lens, centroids, mid_o, *, scale, mse_bits,
                                   key_packed_size, value_quant_bits, mse_bytes, val_data_bytes, norm_correction,
-                                  warps=4, nb=2):
+                                  warps=4, nb=2, k16=False):
     """v2 (tensor cores, mma.sync m16n8k8, sm_75+): arguments as tq_decode_stage1_gqa_cuda; GQA group 8 only.
-    warps: warps per (batch, KV head, split) in {1, 2, 4}; nb: 8-token blocks per warp tile in {2, 4}."""
+    warps: warps per (batch, KV head, split) in {1, 2, 4}; nb: 8-token blocks per warp tile in {2, 4};
+    k16: m16n8k16 instructions (sm_80+, half the mma count; two k8 below sm_80), else m16n8k8."""
     B, Hq, D = q_rot.shape
     Hk, bs, S = kv_cache.shape[2], kv_cache.shape[1], mid_o.shape[2]
     _check(q_rot, kv_cache, block_table, seq_lens, centroids, mid_o, mse_bits, value_quant_bits, (8,))
@@ -103,7 +104,7 @@ def tq_decode_stage1_gqa_mma_cuda(q_rot, kv_cache, block_table, seq_lens, centro
         q_rot.data_ptr(), kv_cache.data_ptr(), block_table.data_ptr(), seq_lens.data_ptr(), centroids.data_ptr(),
         mid_o.data_ptr(), _strides(q_rot, kv_cache, block_table, mid_o), B, Hq, Hk, S, bs, mse_bits, mse_bytes,
         key_packed_size, value_quant_bits, val_data_bytes, 1 if norm_correction else 0, float(scale), warps, nb,
-        torch.cuda.current_stream().cuda_stream)
+        1 if k16 else 0, torch.cuda.current_stream().cuda_stream)
     if err:
         raise RuntimeError(f"tq_decode_stage1_gqa_mma_cuda: cudaError {err}")
     return mid_o

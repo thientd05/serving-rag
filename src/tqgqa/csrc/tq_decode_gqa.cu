@@ -236,6 +236,20 @@ __device__ __forceinline__ void mma_m16n8k8(float (&d)[4], uint32_t a0, uint32_t
                : "r"(a0), "r"(a1), "r"(b0));
 }
 
+// two k8 products fused into one k16 instruction (sm_80+): (a0, a1, b0) then (a2, a3, b1), same accumulator
+__device__ __forceinline__ void mma_k16(float (&d)[4], uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3,
+                                        uint32_t b0, uint32_t b1) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 800
+  asm volatile("mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, "
+               "{%0,%1,%2,%3};\n"
+               : "+f"(d[0]), "+f"(d[1]), "+f"(d[2]), "+f"(d[3])
+               : "r"(a0), "r"(a1), "r"(a2), "r"(a3), "r"(b0), "r"(b1));
+#else
+  mma_m16n8k8(d, a0, a1, b0);
+  mma_m16n8k8(d, a2, a3, b1);
+#endif
+}
+
 __device__ __forceinline__ uint32_t h2u(__half2 h) { return *reinterpret_cast<uint32_t*>(&h); }
 __device__ __forceinline__ uint32_t pack2(float lo, float hi) { return h2u(__floats2half2_rn(lo, hi)); }
 
@@ -265,7 +279,7 @@ __device__ __forceinline__ float ld_half_ok(const uint8_t* p, bool ok) {
   return ok ? __half2float(__ushort_as_half(__ldg(reinterpret_cast<const unsigned short*>(p)))) : 0.f;
 }
 
-template <int MSE_BITS, int VQB, int WARPS, int NB>
+template <int MSE_BITS, int VQB, int WARPS, int NB, bool K16>
 __global__ void __launch_bounds__(WARPS * 32) tq_stage1_gqa_mma(
     const float* __restrict__ q_rot, const uint8_t* __restrict__ kv, const int32_t* __restrict__ bt,
     const int32_t* __restrict__ seq_lens, const float* __restrict__ centroids, float* __restrict__ mid_o,
@@ -363,8 +377,13 @@ __global__ void __launch_bounds__(WARPS * 32) tq_stage1_gqa_mma(
       csq += __shfl_xor_sync(0xffffffffu, csq, 2);
       const float kn = knorm[nb] * scale * (nc ? 1.f / sqrtf(csq + 1e-16f) : 1.f);   // token gid
       float acc[4] = {0.f, 0.f, 0.f, 0.f};
+      if (K16) {
 #pragma unroll
-      for (int kk = 0; kk < 16; ++kk) mma_m16n8k8(acc, qa[kk], 0u, kb[kk]);
+        for (int kk = 0; kk < 16; kk += 2) mma_k16(acc, qa[kk], 0u, qa[kk + 1], 0u, kb[kk], kb[kk + 1]);
+      } else {
+#pragma unroll
+        for (int kk = 0; kk < 16; ++kk) mma_m16n8k8(acc, qa[kk], 0u, kb[kk]);
+      }
 #pragma unroll
       for (int i = 0; i < 2; ++i) {         // acc[i] = S[head gid][token tig*2 + i]
         const float kni = __shfl_sync(0xffffffffu, kn, (tig * 2 + i) * 4);
@@ -391,19 +410,31 @@ __global__ void __launch_bounds__(WARPS * 32) tq_stage1_gqa_mma(
 #pragma unroll
     for (int mt = 0; mt < 8; ++mt) { o[mt][0] *= re0; o[mt][1] *= re1; o[mt][2] *= re0; o[mt][3] *= re1; }
 
-    // ---- O^T += V^T . P^T
+    // ---- O^T += V^T . P^T (K16: n-blocks nb, nb + 1 as the two k8 halves of one instruction)
+    uint32_t pb[NB];
 #pragma unroll
-    for (int nb = 0; nb < NB; ++nb) {
-      const uint32_t pb = pack2(p[nb][0], p[nb][1]);
+    for (int nb = 0; nb < NB; ++nb) pb[nb] = pack2(p[nb][0], p[nb][1]);
 #pragma unroll
-      for (int mt = 0; mt < 8; ++mt) {
-        float v[2][2];   // [token i][dim gid*16 + mt*2 + j]
+    for (int mt = 0; mt < 8; ++mt) {
+      uint32_t va[NB][2];   // [n-block][a0: dim gid*16 + mt*2, a1: + 1], tokens tig*2, tig*2 + 1
+#pragma unroll
+      for (int nb = 0; nb < NB; ++nb) {
+        float v[2][2];   // [token i][dim j]
 #pragma unroll
         for (int i = 0; i < 2; ++i)
 #pragma unroll
           for (int j = 0; j < 2; ++j)
             v[i][j] = (float)field<VQB>(vbytes[nb][i], (mt * 2 + j) * VQB) * vsc[nb][i] + vz[nb][i];
-        mma_m16n8k8(o[mt], pack2(v[0][0], v[1][0]), pack2(v[0][1], v[1][1]), pb);
+        va[nb][0] = pack2(v[0][0], v[1][0]);
+        va[nb][1] = pack2(v[0][1], v[1][1]);
+      }
+      if (K16) {
+#pragma unroll
+        for (int nb = 0; nb < NB; nb += 2)
+          mma_k16(o[mt], va[nb][0], va[nb][1], va[nb + 1][0], va[nb + 1][1], pb[nb], pb[nb + 1]);
+      } else {
+#pragma unroll
+        for (int nb = 0; nb < NB; ++nb) mma_m16n8k8(o[mt], va[nb][0], va[nb][1], pb[nb]);
       }
     }
   }
@@ -450,11 +481,11 @@ __global__ void __launch_bounds__(WARPS * 32) tq_stage1_gqa_mma(
   }
 }
 
-template <int MSE_BITS, int VQB, int WARPS, int NB>
+template <int MSE_BITS, int VQB, int WARPS, int NB, bool K16>
 cudaError_t launch_mma(const void* q, const void* kv, const void* bt, const void* sl, const void* cent, void* mid,
                        const int64_t* st, int B, int Hk, int S, int bs, int mse_bytes, int kps, int vdb, float scale,
                        int nc, cudaStream_t stream) {
-  tq_stage1_gqa_mma<MSE_BITS, VQB, WARPS, NB><<<dim3(B, Hk, S), WARPS * 32, 0, stream>>>(
+  tq_stage1_gqa_mma<MSE_BITS, VQB, WARPS, NB, K16><<<dim3(B, Hk, S), WARPS * 32, 0, stream>>>(
       (const float*)q, (const uint8_t*)kv, (const int32_t*)bt, (const int32_t*)sl, (const float*)cent, (float*)mid,
       st[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8], bs, S, mse_bytes, kps, vdb, scale, nc);
   return cudaGetLastError();
@@ -462,17 +493,19 @@ cudaError_t launch_mma(const void* q, const void* kv, const void* bt, const void
 
 }  // namespace
 
-// v2 entry: GQA group 8 only; warps in {1, 2, 4}, nb (8-token n-blocks per warp tile) in {2, 4}
+// v2 entry: GQA group 8 only; warps in {1, 2, 4}, nb (8-token n-blocks per warp tile) in {2, 4};
+// k16: 1 = m16n8k16 instructions (sm_80+; two k8 below that), 0 = m16n8k8
 extern "C" int tq_decode_stage1_gqa_mma_cuda(const void* q_rot, const void* kv, const void* bt, const void* seq_lens,
                                              const void* centroids, void* mid_o, const int64_t* strides, int B,
                                              int Hq, int Hk, int S, int block_size, int mse_bits, int mse_bytes,
                                              int key_packed_size, int value_quant_bits, int val_data_bytes,
-                                             int norm_correction, float scale, int warps, int nb, void* stream) {
+                                             int norm_correction, float scale, int warps, int nb, int k16,
+                                             void* stream) {
   if (Hq != 8 * Hk) return cudaErrorInvalidValue;
   cudaStream_t s = (cudaStream_t)stream;
 #define TQ_M(MB, VB, W, N)                                                                                        \
   if (mse_bits == MB && value_quant_bits == VB && warps == W && nb == N)                                          \
-    return launch_mma<MB, VB, W, N>(q_rot, kv, bt, seq_lens, centroids, mid_o, strides, B, Hk, S, block_size,     \
+    return (k16 ? launch_mma<MB, VB, W, N, true> : launch_mma<MB, VB, W, N, false>)(q_rot, kv, bt, seq_lens, centroids, mid_o, strides, B, Hk, S, block_size,     \
                                     mse_bytes, key_packed_size, val_data_bytes, scale, norm_correction, s);
 #define TQ_MW(MB, VB) TQ_M(MB, VB, 1, 2) TQ_M(MB, VB, 2, 2) TQ_M(MB, VB, 4, 2) \
                       TQ_M(MB, VB, 1, 4) TQ_M(MB, VB, 2, 4) TQ_M(MB, VB, 4, 4)
