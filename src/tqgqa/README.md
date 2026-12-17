@@ -27,7 +27,8 @@ more splits.
   thread = output dim for `P @ V`; fp32 FMA (no tensor cores), K/V tiles fp32 or fp16. Built by nvcc into a plain
   shared library and called with ctypes on torch's stream (vLLM 0.31's torch is CUDA 13, the image's nvcc 12.8, and
   `torch.utils.cpp_extension` refuses the mismatch); CUDA-graph capturable. HEAD_DIM 128, GQA group 4 or 8.
-  Not yet measured on an L4.
+  On an L4 it is correct (max abs error vs vLLM ≤ 4.9 × 10⁻⁴ with fp32 tiles) but 1.6× slower than the Triton kernel
+  at 16 requests (0.461 vs 0.280 ms; vLLM's kernel: 1.059 ms), `results/round3/bench_decode_*_cuda.json`.
 - `bench_decode.py`: one-layer microbenchmark vs vLLM's kernel on a real TurboQuant cache, sweeping batch and launch
   parameters; writes `results/round3/bench_decode_<dtype>[_<tag>].json`.
 - `e2e_check.py`: end-to-end greedy generation with and without the kernel on the full model.
