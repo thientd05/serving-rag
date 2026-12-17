@@ -3,6 +3,7 @@
 # re-running after a crash/preemption only does what is missing.
 #
 #   python3 infra/remote.py run setup -- bash infra/setup_remote.sh
+#   SKIP_MODEL=1 bash infra/setup_remote.sh   kernel-only jobs: no model download (~16.7 GB, 916 s on 2026-12-17)
 #
 # Writes results/env/<vast_id>.json: pinned package versions, driver, probe (PCIe H2D/D2H, VRAM copy BW),
 # time spent per step. Every later result file refers to this host's PCIe number.
@@ -64,7 +65,7 @@ probe() {
 step uv_venv
 step packages
 step project
-step model
+[ "${SKIP_MODEL:-0}" = 1 ] && log "model skipped (SKIP_MODEL=1)" || step model
 step nsys_tool
 step probe
 

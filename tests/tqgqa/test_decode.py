@@ -1,4 +1,4 @@
-"""tqgqa stage 1 + vLLM stage 2 against vLLM's triton_turboquant_decode_attention (v0.31.0) on a real TurboQuant cache
+"""tqgqa stage 1 (Triton, and its CUDA port decode_cuda.py) + vLLM stage 2 against vLLM's triton_turboquant_decode_attention (v0.31.0) on a real TurboQuant cache
 written by vLLM's own store kernel. Runs on the GPU host (real vLLM) or on the laptop with the kernel-only shim
 (PYTHONPATH=<shim>: vllm.platforms / triton_utils stubs + the v0.31.0 kernel files, see reports/round3.md).
 
@@ -10,6 +10,7 @@ import pytest
 import torch
 
 from tqgqa.decode import tq_decode_stage1_gqa
+from tqgqa.decode_cuda import tq_decode_stage1_gqa_cuda
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a GPU")
 
@@ -49,14 +50,17 @@ def _setup(cache_dtype, B, seq_lens, Hq=32, Hk=4, D=128, bs=32, seed=0):
     return cfg, H, cent, kv, bt, sl, q
 
 
-def _ours(cfg, H, cent, kv, bt, sl, q, S=32, **kw):
+def _ours(cfg, H, cent, kv, bt, sl, q, S=32, impl="triton", **kw):
+    """impl: "triton" (decode.py, kw: dot_precision / block_kv / num_warps / num_stages) or "cuda" (decode_cuda.py,
+    kw: half_tiles)."""
     from vllm.v1.attention.ops.triton_decode_attention import _fwd_kernel_stage2
     from vllm.v1.attention.ops.triton_turboquant_decode import _get_layout
     B, Hq, D = q.shape
     lay = _get_layout(D, cfg.key_mse_bits, cfg.effective_value_quant_bits, cfg.key_packed_size)
     q_rot = (q.float() @ H.T.contiguous()).contiguous()
     mid_o = torch.empty(B, Hq, S, D + 1, dtype=torch.float32, device=q.device)
-    tq_decode_stage1_gqa(q_rot, kv, bt, sl, cent, mid_o, scale=1 / math.sqrt(D), mse_bits=cfg.key_mse_bits,
+    stage1 = tq_decode_stage1_gqa if impl == "triton" else tq_decode_stage1_gqa_cuda
+    stage1(q_rot, kv, bt, sl, cent, mid_o, scale=1 / math.sqrt(D), mse_bits=cfg.key_mse_bits,
                          key_packed_size=cfg.key_packed_size, value_quant_bits=cfg.effective_value_quant_bits,
                          mse_bytes=lay["mse_bytes"], val_data_bytes=lay["val_data_bytes"],
                          norm_correction=cfg.norm_correction, **kw)
@@ -86,3 +90,43 @@ def test_matches_vllm(cache_dtype, seq_lens):
         out = _ours(*st, dot_precision=prec).float()
         err = (out - ref).abs().max().item()
         assert err < tol, f"{cache_dtype} {seq_lens[:4]} {prec}: max abs err {err:.2e}"
+
+
+@pytest.mark.parametrize("cache_dtype", ["turboquant_4bit_nc", "turboquant_k3v4_nc", "turboquant_3bit_nc"])
+@pytest.mark.parametrize("seq_lens", [[1], [33], [17, 3001, 64, 950], [2900] * 16])
+def test_cuda_matches_vllm(cache_dtype, seq_lens):
+    """CUDA port, same cases and tolerances as the Triton kernel's ieee (fp32 tiles) / fp16 (fp16 tiles) paths."""
+    st = _setup(cache_dtype, len(seq_lens), seq_lens)
+    ref = _ref(*st).float()
+    for half, tol in ((False, 2e-3), (True, 2e-2)):
+        out = _ours(*st, impl="cuda", half_tiles=half).float()
+        err = (out - ref).abs().max().item()
+        assert err < tol, f"{cache_dtype} {seq_lens[:4]} half_tiles={half}: max abs err {err:.2e}"
+
+
+def test_cuda_graph_capture():
+    """The ctypes launch goes to torch's current stream: captured by a CUDA graph and replayed on new inputs."""
+    from vllm.v1.attention.ops.triton_turboquant_decode import _get_layout
+    cfg, H, cent, kv, bt, sl, q = _setup("turboquant_4bit_nc", 4, [17, 3001, 64, 950])
+    D = q.shape[2]
+    lay = _get_layout(D, cfg.key_mse_bits, cfg.effective_value_quant_bits, cfg.key_packed_size)
+    kw = dict(scale=1 / math.sqrt(D), mse_bits=cfg.key_mse_bits, key_packed_size=cfg.key_packed_size,
+              value_quant_bits=cfg.effective_value_quant_bits, mse_bytes=lay["mse_bytes"],
+              val_data_bytes=lay["val_data_bytes"], norm_correction=cfg.norm_correction)
+    q_rot = (q.float() @ H.T.contiguous()).contiguous()
+    mid = torch.zeros(4, q.shape[1], 32, D + 1, dtype=torch.float32, device="cuda")
+    s = torch.cuda.Stream()
+    s.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(s):   # warm-up (and the nvcc build) outside the capture
+        tq_decode_stage1_gqa_cuda(q_rot, kv, bt, sl, cent, mid, **kw)
+    torch.cuda.current_stream().wait_stream(s)
+    g = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(g):
+        tq_decode_stage1_gqa_cuda(q_rot, kv, bt, sl, cent, mid, **kw)
+    q_rot.copy_(torch.randn_like(q_rot))
+    mid.zero_()
+    g.replay()
+    torch.cuda.synchronize()
+    want = torch.zeros_like(mid)
+    tq_decode_stage1_gqa_cuda(q_rot, kv, bt, sl, cent, want, **kw)
+    assert torch.equal(mid, want)

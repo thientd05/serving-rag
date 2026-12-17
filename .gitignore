@@ -40,7 +40,7 @@ kv_cache/
 .DS_Store
 
 # Remote job state / logs (infra/remote.py)
-jobs/
+/jobs/
 logs/
 
 # Added 2026-11-02 (first commit): local venv for the laptop; upstream sources (vLLM v0.31.0, CacheBlend: own git

@@ -4,7 +4,8 @@ vLLM's store kernel (tests/tqgqa/test_decode.py _setup). Shapes: Qwen3-30B-A3B (
 docs/config.md), block 32, NUM_KV_SPLITS 32 (vLLM's default max_num_kv_splits), batch x context sweep.
 CUDA-event timing, median of --iters after warm-up; also the effective bandwidth = packed KV bytes read / time
 (the packed cache is the only operand that grows with batch x context).
-  python src/tqgqa/bench_decode.py [--dtype turboquant_4bit_nc] -> results/round3/bench_decode_<dtype>.json
+  python src/tqgqa/bench_decode.py [--dtype turboquant_4bit_nc] [--tag T] -> results/round3/bench_decode_<dtype>[_T].json
+  (--tag: a new file instead of overwriting an earlier run's; a laptop run once overwrote the L4 file, 2026-12-18)
 """
 import argparse
 import json
@@ -27,6 +28,9 @@ VARIANTS = {   # name -> kwargs of tests.tqgqa.test_decode._ours
     "gqa_fp16_kv64_w4": dict(dot_precision="fp16", block_kv=64, num_warps=4),
     "gqa_fp16_kv32_w8": dict(dot_precision="fp16", block_kv=32, num_warps=8),
     "gqa_fp16_kv16_w2": dict(dot_precision="fp16", block_kv=16, num_warps=2),
+    # CUDA port of the same stage 1 (decode_cuda.py, user 2026-12-18): fp32 FMA, K/V tiles fp32 / fp16 in shared memory
+    "cuda_f32tiles": dict(impl="cuda", half_tiles=False),
+    "cuda_f16tiles": dict(impl="cuda", half_tiles=True),
 }
 
 
@@ -71,8 +75,8 @@ def sweep(a):
             flush=True)
     d = ROOT / "results/round3"
     d.mkdir(parents=True, exist_ok=True)
-    atomic_write(d / f"sweep_{a.dtype}.json", json.dumps({"gpu": torch.cuda.get_device_name(), "dtype": a.dtype,
-                                                          "rows": rows}, indent=1))
+    atomic_write(d / f"sweep_{a.dtype}{'_' + a.tag if a.tag else ''}.json",
+                 json.dumps({"gpu": torch.cuda.get_device_name(), "dtype": a.dtype, "rows": rows}, indent=1))
 
 
 def main():
@@ -83,6 +87,7 @@ def main():
     ap.add_argument("--iters", type=int, default=50)
     ap.add_argument("--splits", default="4,8,16,32,64", help="NUM_KV_SPLITS values for vLLM's own kernel")
     ap.add_argument("--sweep", action="store_true", help="launch-parameter sweep of the GQA kernel (fp16)")
+    ap.add_argument("--tag", default="", help="suffix of the output file name")
     a = ap.parse_args()
     if a.sweep:
         return sweep(a)
@@ -114,7 +119,7 @@ def main():
     out = {"gpu": torch.cuda.get_device_name(), "dtype": a.dtype, "rows": rows}
     d = ROOT / "results/round3"
     d.mkdir(parents=True, exist_ok=True)
-    atomic_write(d / f"bench_decode_{a.dtype}.json", json.dumps(out, indent=1))
+    atomic_write(d / f"bench_decode_{a.dtype}{'_' + a.tag if a.tag else ''}.json", json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":

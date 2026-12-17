@@ -21,8 +21,15 @@ more splits.
   that swaps only the decode stage-1 call. KV store, prefill, metadata and CUDA-graph buffers stay vLLM's.
 - `backend.py`: the registered backend subclass. It also carries the prefill fast-path guard from vLLM PR #46461
   (see the main README); `backend_r3g.py` is the earlier version without the guard, kept for A/B runs.
+- `csrc/tq_decode_gqa.cu` + `decode_cuda.py`: a CUDA port of the same stage 1 (same arguments, same `mid_o`), for
+  A/B against the Triton kernel, which stays the default. Grid `(batch, KV head, split)`, 128 threads, 32-token
+  tiles: K/V decoded into shared memory, warp = query head and lane = token for the scores and the online softmax,
+  thread = output dim for `P @ V`; fp32 FMA (no tensor cores), K/V tiles fp32 or fp16. Built by nvcc into a plain
+  shared library and called with ctypes on torch's stream (vLLM 0.31's torch is CUDA 13, the image's nvcc 12.8, and
+  `torch.utils.cpp_extension` refuses the mismatch); CUDA-graph capturable. HEAD_DIM 128, GQA group 4 or 8.
+  Not yet measured on an L4.
 - `bench_decode.py`: one-layer microbenchmark vs vLLM's kernel on a real TurboQuant cache, sweeping batch and launch
-  parameters; writes `results/round3/bench_decode_<dtype>.json`.
+  parameters; writes `results/round3/bench_decode_<dtype>[_<tag>].json`.
 - `e2e_check.py`: end-to-end greedy generation with and without the kernel on the full model.
 
 ## Results (L4, `turboquant_4bit_nc`, 2 900-token context)

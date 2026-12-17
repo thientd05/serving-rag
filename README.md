@@ -116,7 +116,7 @@ bench/
   quality/    5 000-question quality runs, LLM-judge batching, paired bootstrap, flip/noise analysis
   profiling/  decode-step profiler (CUPTI groups), scheduler-log breakdown
   analysis/   figure generation
-tests/        pytest (50 tests: kernel vs vLLM reference, prefill guard, SLO logic, tuner decisions, bootstrap, MoE routing count)
+tests/        pytest (63 tests: Triton + CUDA kernels vs vLLM reference, prefill guard, SLO logic, tuner decisions, bootstrap, MoE routing count)
 infra/        rent / run / pull / destroy on vast.ai; crash-safe, resumable result ledger (ckpt.py)
 scripts/jobs/ one shell script per GPU job
 results/      raw measurements with machine metadata (append-only JSONL ledgers)
