@@ -10,7 +10,7 @@ import pytest
 import torch
 
 from tqgqa.decode import tq_decode_stage1_gqa
-from tqgqa.decode_cuda import tq_decode_stage1_gqa_cuda
+from tqgqa.decode_cuda import tq_decode_stage1_gqa_cuda, tq_decode_stage1_gqa_mma_cuda
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a GPU")
 
@@ -51,15 +51,16 @@ def _setup(cache_dtype, B, seq_lens, Hq=32, Hk=4, D=128, bs=32, seed=0):
 
 
 def _ours(cfg, H, cent, kv, bt, sl, q, S=32, impl="triton", **kw):
-    """impl: "triton" (decode.py, kw: dot_precision / block_kv / num_warps / num_stages) or "cuda" (decode_cuda.py,
-    kw: half_tiles)."""
+    """impl: "triton" (decode.py, kw: dot_precision / block_kv / num_warps / num_stages), "cuda" (decode_cuda.py v1,
+    kw: half_tiles) or "cuda_mma" (v2, kw: warps / nb)."""
     from vllm.v1.attention.ops.triton_decode_attention import _fwd_kernel_stage2
     from vllm.v1.attention.ops.triton_turboquant_decode import _get_layout
     B, Hq, D = q.shape
     lay = _get_layout(D, cfg.key_mse_bits, cfg.effective_value_quant_bits, cfg.key_packed_size)
     q_rot = (q.float() @ H.T.contiguous()).contiguous()
     mid_o = torch.empty(B, Hq, S, D + 1, dtype=torch.float32, device=q.device)
-    stage1 = tq_decode_stage1_gqa if impl == "triton" else tq_decode_stage1_gqa_cuda
+    stage1 = {"triton": tq_decode_stage1_gqa, "cuda": tq_decode_stage1_gqa_cuda,
+              "cuda_mma": tq_decode_stage1_gqa_mma_cuda}[impl]
     stage1(q_rot, kv, bt, sl, cent, mid_o, scale=1 / math.sqrt(D), mse_bits=cfg.key_mse_bits,
                          key_packed_size=cfg.key_packed_size, value_quant_bits=cfg.effective_value_quant_bits,
                          mse_bytes=lay["mse_bytes"], val_data_bytes=lay["val_data_bytes"],
@@ -102,6 +103,19 @@ def test_cuda_matches_vllm(cache_dtype, seq_lens):
         out = _ours(*st, impl="cuda", half_tiles=half).float()
         err = (out - ref).abs().max().item()
         assert err < tol, f"{cache_dtype} {seq_lens[:4]} half_tiles={half}: max abs err {err:.2e}"
+
+
+@pytest.mark.parametrize("cache_dtype", ["turboquant_4bit_nc", "turboquant_k3v4_nc", "turboquant_3bit_nc"])
+@pytest.mark.parametrize("seq_lens", [[1], [33], [17, 3001, 64, 950], [2900] * 16])
+def test_cuda_mma_matches_vllm(cache_dtype, seq_lens):
+    """CUDA v2 (tensor cores, fp16 operands): the Triton fp16 tolerance, every warps x nb launch."""
+    st = _setup(cache_dtype, len(seq_lens), seq_lens)
+    ref = _ref(*st).float()
+    for warps in (1, 2, 4):
+        for nb in (2, 4):
+            out = _ours(*st, impl="cuda_mma", warps=warps, nb=nb).float()
+            err = (out - ref).abs().max().item()
+            assert err < 2e-2, f"{cache_dtype} {seq_lens[:4]} warps={warps} nb={nb}: max abs err {err:.2e}"
 
 
 def test_cuda_graph_capture():

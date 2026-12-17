@@ -42,12 +42,35 @@ def _lib():
             subprocess.run([_nvcc(), "-O3", "-std=c++17", f"-arch=sm_{cc}", "-shared", "-Xcompiler", "-fPIC",
                             str(SRC), "-o", str(tmp)], check=True)
             os.replace(tmp, so)   # concurrent builders: last rename wins, same bytes
-        f = ctypes.CDLL(str(so)).tq_decode_stage1_gqa_cuda
-        f.restype = ctypes.c_int
-        f.argtypes = [ctypes.c_void_p] * 6 + [ctypes.POINTER(ctypes.c_int64)] + [ctypes.c_int] * 11 \
-            + [ctypes.c_float, ctypes.c_int, ctypes.c_void_p]
-        _LIB[cc] = f
+        lib = ctypes.CDLL(str(so))
+        head = [ctypes.c_void_p] * 6 + [ctypes.POINTER(ctypes.c_int64)] + [ctypes.c_int] * 11 + [ctypes.c_float]
+        for name, tail in (("tq_decode_stage1_gqa_cuda", [ctypes.c_int]),
+                           ("tq_decode_stage1_gqa_mma_cuda", [ctypes.c_int, ctypes.c_int])):
+            f = getattr(lib, name)
+            f.restype = ctypes.c_int
+            f.argtypes = head + tail + [ctypes.c_void_p]
+        _LIB[cc] = lib
     return _LIB[cc]
+
+
+def _strides(q_rot, kv_cache, block_table, mid_o):
+    return (ctypes.c_int64 * 9)(q_rot.stride(0), q_rot.stride(1), kv_cache.stride(0), kv_cache.stride(1),
+                                kv_cache.stride(2), block_table.stride(0), mid_o.stride(0), mid_o.stride(1),
+                                mid_o.stride(2))
+
+
+def _check(q_rot, kv_cache, block_table, seq_lens, centroids, mid_o, mse_bits, value_quant_bits, groups):
+    B, Hq, D = q_rot.shape
+    Hk = kv_cache.shape[2]
+    assert D == 128 and Hq % Hk == 0 and Hq // Hk in groups, f"HEAD_DIM 128 and GQA group in {groups} only"
+    assert mse_bits in (3, 4) and value_quant_bits in (3, 4), "FP8 keys / values not handled"
+    assert centroids.numel() == 1 << mse_bits and centroids.dtype == torch.float32 and centroids.is_contiguous()
+    assert q_rot.dtype == torch.float32 and q_rot.stride(2) == 1 and mid_o.dtype == torch.float32 \
+        and mid_o.stride(3) == 1
+    assert kv_cache.dtype == torch.uint8 and kv_cache.stride(3) == 1   # v2's 2-byte loads: every slot even
+    assert kv_cache.data_ptr() % 2 == 0 and all(kv_cache.stride(i) % 2 == 0 for i in range(3))
+    assert block_table.dtype == torch.int32 and block_table.stride(1) == 1
+    assert seq_lens.dtype == torch.int32 and seq_lens.is_contiguous()
 
 
 def tq_decode_stage1_gqa_cuda(q_rot, kv_cache, block_table, seq_lens, centroids, mid_o, *, scale, mse_bits,
@@ -56,23 +79,31 @@ def tq_decode_stage1_gqa_cuda(q_rot, kv_cache, block_table, seq_lens, centroids,
     """Stage 1 into mid_o [B, Hq, S, D + 1] (S = mid_o.shape[2]); arguments as tq_decode_stage1_gqa.
     half_tiles: fp16 decoded K/V tiles in shared memory (fp32 math), else fp32."""
     B, Hq, D = q_rot.shape
-    Hk, bs = kv_cache.shape[2], kv_cache.shape[1]
-    S = mid_o.shape[2]
-    assert D == 128 and Hq % Hk == 0 and Hq // Hk in (4, 8), "HEAD_DIM 128 and GQA group 4 or 8 only"
-    assert mse_bits in (3, 4) and value_quant_bits in (3, 4), "FP8 keys / values not handled"
-    assert centroids.numel() == 1 << mse_bits and centroids.dtype == torch.float32 and centroids.is_contiguous()
-    assert q_rot.dtype == torch.float32 and q_rot.stride(2) == 1 and mid_o.dtype == torch.float32 \
-        and mid_o.stride(3) == 1
-    assert kv_cache.dtype == torch.uint8 and kv_cache.stride(3) == 1
-    assert block_table.dtype == torch.int32 and block_table.stride(1) == 1
-    assert seq_lens.dtype == torch.int32 and seq_lens.is_contiguous()
-    st = (ctypes.c_int64 * 9)(q_rot.stride(0), q_rot.stride(1), kv_cache.stride(0), kv_cache.stride(1),
-                              kv_cache.stride(2), block_table.stride(0), mid_o.stride(0), mid_o.stride(1),
-                              mid_o.stride(2))
-    err = _lib()(q_rot.data_ptr(), kv_cache.data_ptr(), block_table.data_ptr(), seq_lens.data_ptr(),
-                 centroids.data_ptr(), mid_o.data_ptr(), st, B, Hq, Hk, S, bs, mse_bits, mse_bytes, key_packed_size,
-                 value_quant_bits, val_data_bytes, 1 if norm_correction else 0, float(scale),
-                 1 if half_tiles else 0, torch.cuda.current_stream().cuda_stream)
+    Hk, bs, S = kv_cache.shape[2], kv_cache.shape[1], mid_o.shape[2]
+    _check(q_rot, kv_cache, block_table, seq_lens, centroids, mid_o, mse_bits, value_quant_bits, (4, 8))
+    err = _lib().tq_decode_stage1_gqa_cuda(
+        q_rot.data_ptr(), kv_cache.data_ptr(), block_table.data_ptr(), seq_lens.data_ptr(), centroids.data_ptr(),
+        mid_o.data_ptr(), _strides(q_rot, kv_cache, block_table, mid_o), B, Hq, Hk, S, bs, mse_bits, mse_bytes,
+        key_packed_size, value_quant_bits, val_data_bytes, 1 if norm_correction else 0, float(scale),
+        1 if half_tiles else 0, torch.cuda.current_stream().cuda_stream)
     if err:
         raise RuntimeError(f"tq_decode_stage1_gqa_cuda: cudaError {err}")
+    return mid_o
+
+
+def tq_decode_stage1_gqa_mma_cuda(q_rot, kv_cache, block_table, seq_lens, centroids, mid_o, *, scale, mse_bits,
+                                  key_packed_size, value_quant_bits, mse_bytes, val_data_bytes, norm_correction,
+                                  warps=4, nb=2):
+    """v2 (tensor cores, mma.sync m16n8k8, sm_75+): arguments as tq_decode_stage1_gqa_cuda; GQA group 8 only.
+    warps: warps per (batch, KV head, split) in {1, 2, 4}; nb: 8-token blocks per warp tile in {2, 4}."""
+    B, Hq, D = q_rot.shape
+    Hk, bs, S = kv_cache.shape[2], kv_cache.shape[1], mid_o.shape[2]
+    _check(q_rot, kv_cache, block_table, seq_lens, centroids, mid_o, mse_bits, value_quant_bits, (8,))
+    err = _lib().tq_decode_stage1_gqa_mma_cuda(
+        q_rot.data_ptr(), kv_cache.data_ptr(), block_table.data_ptr(), seq_lens.data_ptr(), centroids.data_ptr(),
+        mid_o.data_ptr(), _strides(q_rot, kv_cache, block_table, mid_o), B, Hq, Hk, S, bs, mse_bits, mse_bytes,
+        key_packed_size, value_quant_bits, val_data_bytes, 1 if norm_correction else 0, float(scale), warps, nb,
+        torch.cuda.current_stream().cuda_stream)
+    if err:
+        raise RuntimeError(f"tq_decode_stage1_gqa_mma_cuda: cudaError {err}")
     return mid_o

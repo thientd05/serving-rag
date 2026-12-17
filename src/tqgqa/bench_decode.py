@@ -31,6 +31,8 @@ VARIANTS = {   # name -> kwargs of tests.tqgqa.test_decode._ours
     # CUDA port of the same stage 1 (decode_cuda.py, user 2026-12-18): fp32 FMA, K/V tiles fp32 / fp16 in shared memory
     "cuda_f32tiles": dict(impl="cuda", half_tiles=False),
     "cuda_f16tiles": dict(impl="cuda", half_tiles=True),
+    # v2: tensor cores (mma.sync m16n8k8), warp-independent tiles of 8 * nb tokens, warps per (b, kv head, split)
+    **{f"mma_w{w}_nb{nb}": dict(impl="cuda_mma", warps=w, nb=nb) for w in (1, 2, 4) for nb in (2, 4)},
 }
 
 
@@ -88,6 +90,7 @@ def main():
     ap.add_argument("--splits", default="4,8,16,32,64", help="NUM_KV_SPLITS values for vLLM's own kernel")
     ap.add_argument("--sweep", action="store_true", help="launch-parameter sweep of the GQA kernel (fp16)")
     ap.add_argument("--tag", default="", help="suffix of the output file name")
+    ap.add_argument("--only", default="", help="comma-separated variant-name prefixes to run (default: all)")
     a = ap.parse_args()
     if a.sweep:
         return sweep(a)
@@ -106,6 +109,8 @@ def main():
             err = (_ref(*stp, S=S).float() - ref).abs().max().item()
             r["vllm_splits"][S] = {"ms": timed(lambda: _ref(*stp, S=S), a.iters), "max_abs_err": err}
         for name, kw in VARIANTS.items():
+            if a.only and not any(name.startswith(x) for x in a.only.split(",")):
+                continue
             try:
                 err = (_ours(*stp, **kw).float() - ref).abs().max().item()
                 r[name] = {"ms": timed(lambda: _ours(*stp, **kw), a.iters), "max_abs_err": err}

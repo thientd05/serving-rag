@@ -214,3 +214,270 @@ extern "C" int tq_decode_stage1_gqa_cuda(const void* q_rot, const void* kv, cons
 #undef TQ_G
   return cudaErrorInvalidValue;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// v2 (2026-12-18, after v1 measured 1.6x slower than Triton on the L4, reports/round3.md §15a): tensor cores via
+// mma.sync.m16n8k8 (f16 in, f32 accumulate; sm_75+), one warp = one independent stream of 8*NB-token tiles (no block
+// barrier in the loop), WARPS warps per (b, kv head, split) merged once at the end. Hypotheses it tests (not yet
+// measured): v1 spends its time in scalar FMA + shared-memory traffic (H1) and byte loads (H2) that Triton avoids
+// with tl.dot on tensor cores.
+//   scores  S[16 x 8 tokens] = Q[16 (8 heads + 8 zero rows) x 128] . K^T  : A = Q (registers, loaded once),
+//           B = K^T built straight from the packed bytes (lane = token gid, dims tig*32 .. +32; 4-bit keys: one shared
+//           table lookup per byte gives the two fp16 centroids of a B register)
+//   P . V   O^T[16 dims x 8 heads] = V^T[16 dims x 8 tokens] . P^T     : B = P^T is exactly the C fragment of S
+//           (head gid, tokens tig*2, tig*2+1), so no shuffle; A = V^T from the packed bytes (lane dims gid*16 .. +16)
+// Dims are permuted consistently inside each product (a dot product does not care), so each lane reads contiguous
+// bytes with 2-byte loads (every slot field offset is even, slot_size_aligned is even).
+namespace {
+
+__device__ __forceinline__ void mma_m16n8k8(float (&d)[4], uint32_t a0, uint32_t a1, uint32_t b0) {
+  asm volatile("mma.sync.aligned.m16n8k8.row.col.f32.f16.f16.f32 {%0,%1,%2,%3}, {%4,%5}, {%6}, {%0,%1,%2,%3};\n"
+               : "+f"(d[0]), "+f"(d[1]), "+f"(d[2]), "+f"(d[3])
+               : "r"(a0), "r"(a1), "r"(b0));
+}
+
+__device__ __forceinline__ uint32_t h2u(__half2 h) { return *reinterpret_cast<uint32_t*>(&h); }
+__device__ __forceinline__ uint32_t pack2(float lo, float hi) { return h2u(__floats2half2_rn(lo, hi)); }
+
+// N bytes (even, 2-byte aligned) -> little-endian words; one spare word so a bit field may straddle the last one
+template <int N> struct Bytes { uint32_t w[(N + 3) / 4 + 1]; };
+
+template <int N> __device__ __forceinline__ Bytes<N> ld_bytes(const uint8_t* p, bool ok) {
+  Bytes<N> r;
+#pragma unroll
+  for (int i = 0; i < (N + 3) / 4 + 1; ++i) r.w[i] = 0;
+  if (ok) {
+    const unsigned short* q = reinterpret_cast<const unsigned short*>(p);
+#pragma unroll
+    for (int i = 0; i < N / 2; ++i) r.w[i >> 1] |= (uint32_t)__ldg(q + i) << ((i & 1) * 16);
+  }
+  return r;
+}
+
+template <int W, int N> __device__ __forceinline__ uint32_t field(const Bytes<N>& b, int bit) {
+  const int i = bit >> 5, sh = bit & 31;
+  uint32_t v = b.w[i] >> sh;
+  if (sh + W > 32) v |= b.w[i + 1] << (32 - sh);
+  return v & ((1u << W) - 1);
+}
+
+__device__ __forceinline__ float ld_half_ok(const uint8_t* p, bool ok) {
+  return ok ? __half2float(__ushort_as_half(__ldg(reinterpret_cast<const unsigned short*>(p)))) : 0.f;
+}
+
+template <int MSE_BITS, int VQB, int WARPS, int NB>
+__global__ void __launch_bounds__(WARPS * 32) tq_stage1_gqa_mma(
+    const float* __restrict__ q_rot, const uint8_t* __restrict__ kv, const int32_t* __restrict__ bt,
+    const int32_t* __restrict__ seq_lens, const float* __restrict__ centroids, float* __restrict__ mid_o,
+    int64_t sqb, int64_t sqh, int64_t scb, int64_t scp, int64_t sch, int64_t sbt,
+    int64_t smb, int64_t smh, int64_t sms,
+    int block_size, int num_splits, int mse_bytes, int kps, int val_data_bytes, float scale, int nc) {
+  constexpr int G = 8;                     // query heads per KV head (= the 8 real rows of the A operand)
+  constexpr int TT = NB * 8;               // tokens per warp tile
+  constexpr int KB = 32 * MSE_BITS / 8;    // key bytes per lane and token (32 dims)
+  constexpr int VB = 16 * VQB / 8;         // value bytes per lane and token (16 dims)
+  __shared__ __half2 pair[MSE_BITS == 4 ? 256 : 1];   // byte -> (centroid lo nibble, centroid hi nibble)
+  __shared__ float sq2[MSE_BITS == 4 ? 256 : 1];      // byte -> c_lo^2 + c_hi^2 (fp32, for the norm correction)
+  __shared__ float cent[1 << MSE_BITS];
+  __shared__ float mo[WARPS > 1 ? WARPS : 1][WARPS > 1 ? G : 1][WARPS > 1 ? D : 1];
+  __shared__ float mm[WARPS][G], ml[WARPS][G];
+
+  const int b = blockIdx.x, h = blockIdx.y, sid = blockIdx.z, tid = threadIdx.x;
+  const int lane = tid & 31, warp = tid >> 5, gid = lane >> 2, tig = lane & 3;
+  const int seq_len = seq_lens[b];
+  const int split_len = (seq_len + num_splits - 1) / num_splits;
+  const int start = split_len * sid;
+  const int end = min(start + split_len, seq_len);
+  if (start >= end) return;   // uniform over the block
+
+  if (tid < (1 << MSE_BITS)) cent[tid] = centroids[tid];
+  __syncthreads();
+  if (MSE_BITS == 4)
+    for (int i = tid; i < 256; i += WARPS * 32) {
+      const float lo = cent[i & 15], hi = cent[i >> 4];
+      pair[i] = __floats2half2_rn(lo, hi);
+      sq2[i] = lo * lo + hi * hi;
+    }
+  __syncthreads();
+
+  // A = Q: row gid = head h*G + gid, k-step kk holds dims tig*32 + kk*2 + {0, 1}; rows 8..15 are zero (a1 = 0)
+  uint32_t qa[16];
+  {
+    const float* qp = q_rot + b * sqb + (int64_t)(h * G + gid) * sqh + tig * 32;
+#pragma unroll
+    for (int kk = 0; kk < 16; ++kk) qa[kk] = pack2(qp[kk * 2], qp[kk * 2 + 1]);
+  }
+
+  float m_run = -INFINITY, l_part = 0.f;   // head gid (replicated over its 4 lanes); l_part: this lane's tokens only
+  float o[8][4];                            // O^T m-tile mt: rows = dims gid*16 + mt*2 (+1), cols = heads tig*2 (+1)
+#pragma unroll
+  for (int mt = 0; mt < 8; ++mt) o[mt][0] = o[mt][1] = o[mt][2] = o[mt][3] = 0.f;
+
+  const int32_t* btb = bt + b * sbt;
+  const uint8_t* kvh = kv + (int64_t)h * sch;
+  for (int t0 = start + warp * TT; t0 < end; t0 += WARPS * TT) {
+    // ---- issue every global load of the tile first
+    Bytes<KB> kbytes[NB];
+    Bytes<VB> vbytes[NB][2];
+    float knorm[NB], vsc[NB][2], vz[NB][2];
+#pragma unroll
+    for (int nb = 0; nb < NB; ++nb) {
+      const int pk = t0 + nb * 8 + gid;    // K: token gid of this n-block
+      const bool okk = pk < end;
+      const int64_t blk = okk ? (int64_t)btb[pk / block_size] : 0;
+      const uint8_t* sk = kvh + blk * scb + (int64_t)(pk % block_size) * scp;
+      kbytes[nb] = ld_bytes<KB>(sk + tig * KB, okk);
+      knorm[nb] = ld_half_ok(sk + mse_bytes, okk);
+#pragma unroll
+      for (int i = 0; i < 2; ++i) {         // V: tokens tig*2 + i, block number from the lane that loaded it as K
+        const int tv = tig * 2 + i, pv = t0 + nb * 8 + tv;
+        const bool okv = pv < end;
+        const int64_t vblk = __shfl_sync(0xffffffffu, blk, tv * 4);
+        const uint8_t* sv = kvh + vblk * scb + (int64_t)(pv % block_size) * scp + kps;
+        vbytes[nb][i] = ld_bytes<VB>(sv + gid * VB, okv);
+        vsc[nb][i] = ld_half_ok(sv + val_data_bytes, okv);
+        vz[nb][i] = ld_half_ok(sv + val_data_bytes + 2, okv);
+      }
+    }
+
+    // ---- scores
+    float s[NB][2];
+#pragma unroll
+    for (int nb = 0; nb < NB; ++nb) {
+      uint32_t kb[16];
+      float csq = 0.f;
+#pragma unroll
+      for (int kk = 0; kk < 16; ++kk) {
+        if (MSE_BITS == 4) {
+          const uint32_t byte = field<8>(kbytes[nb], kk * 8);
+          kb[kk] = h2u(pair[byte]);
+          csq += sq2[byte];
+        } else {
+          const float c0 = cent[field<MSE_BITS>(kbytes[nb], kk * 2 * MSE_BITS)];
+          const float c1 = cent[field<MSE_BITS>(kbytes[nb], (kk * 2 + 1) * MSE_BITS)];
+          kb[kk] = pack2(c0, c1);
+          csq += c0 * c0 + c1 * c1;
+        }
+      }
+      csq += __shfl_xor_sync(0xffffffffu, csq, 1);
+      csq += __shfl_xor_sync(0xffffffffu, csq, 2);
+      const float kn = knorm[nb] * scale * (nc ? 1.f / sqrtf(csq + 1e-16f) : 1.f);   // token gid
+      float acc[4] = {0.f, 0.f, 0.f, 0.f};
+#pragma unroll
+      for (int kk = 0; kk < 16; ++kk) mma_m16n8k8(acc, qa[kk], 0u, kb[kk]);
+#pragma unroll
+      for (int i = 0; i < 2; ++i) {         // acc[i] = S[head gid][token tig*2 + i]
+        const float kni = __shfl_sync(0xffffffffu, kn, (tig * 2 + i) * 4);
+        s[nb][i] = t0 + nb * 8 + tig * 2 + i < end ? acc[i] * kni : -INFINITY;
+      }
+    }
+
+    // ---- online softmax of head gid (a tile always holds >= 1 valid token, so m_new is finite)
+    float mx = -INFINITY;
+#pragma unroll
+    for (int nb = 0; nb < NB; ++nb) mx = fmaxf(mx, fmaxf(s[nb][0], s[nb][1]));
+    mx = fmaxf(mx, __shfl_xor_sync(0xffffffffu, mx, 1));
+    mx = fmaxf(mx, __shfl_xor_sync(0xffffffffu, mx, 2));
+    const float m_new = fmaxf(m_run, mx);
+    const float re = __expf(m_run - m_new);
+    m_run = m_new;
+    float p[NB][2], psum = 0.f;
+#pragma unroll
+    for (int nb = 0; nb < NB; ++nb)
+#pragma unroll
+      for (int i = 0; i < 2; ++i) { p[nb][i] = __expf(s[nb][i] - m_new); psum += p[nb][i]; }
+    l_part = l_part * re + psum;
+    const float re0 = __shfl_sync(0xffffffffu, re, tig * 8), re1 = __shfl_sync(0xffffffffu, re, tig * 8 + 4);
+#pragma unroll
+    for (int mt = 0; mt < 8; ++mt) { o[mt][0] *= re0; o[mt][1] *= re1; o[mt][2] *= re0; o[mt][3] *= re1; }
+
+    // ---- O^T += V^T . P^T
+#pragma unroll
+    for (int nb = 0; nb < NB; ++nb) {
+      const uint32_t pb = pack2(p[nb][0], p[nb][1]);
+#pragma unroll
+      for (int mt = 0; mt < 8; ++mt) {
+        float v[2][2];   // [token i][dim gid*16 + mt*2 + j]
+#pragma unroll
+        for (int i = 0; i < 2; ++i)
+#pragma unroll
+          for (int j = 0; j < 2; ++j)
+            v[i][j] = (float)field<VQB>(vbytes[nb][i], (mt * 2 + j) * VQB) * vsc[nb][i] + vz[nb][i];
+        mma_m16n8k8(o[mt], pack2(v[0][0], v[1][0]), pack2(v[0][1], v[1][1]), pb);
+      }
+    }
+  }
+
+  float l = l_part + __shfl_xor_sync(0xffffffffu, l_part, 1);
+  l += __shfl_xor_sync(0xffffffffu, l, 2);   // head gid
+  float* out = mid_o + b * smb + (int64_t)h * G * smh + sid * sms;
+  if (WARPS == 1) {
+    const float l0 = __shfl_sync(0xffffffffu, l, tig * 8), l1 = __shfl_sync(0xffffffffu, l, tig * 8 + 4);
+    const float i0 = 1.f / (l0 > 0.f ? l0 : 1.f), i1 = 1.f / (l1 > 0.f ? l1 : 1.f);
+    float* o0 = out + (tig * 2) * smh + gid * 16;
+    float* o1 = o0 + smh;
+#pragma unroll
+    for (int mt = 0; mt < 8; ++mt) {
+      o0[mt * 2] = o[mt][0] * i0; o1[mt * 2] = o[mt][1] * i1;
+      o0[mt * 2 + 1] = o[mt][2] * i0; o1[mt * 2 + 1] = o[mt][3] * i1;
+    }
+    if (tig == 0) out[gid * smh + D] = m_run + logf(l > 0.f ? l : 1.f);
+  } else {
+#pragma unroll
+    for (int mt = 0; mt < 8; ++mt) {
+      const int d = gid * 16 + mt * 2;
+      mo[warp][tig * 2][d] = o[mt][0]; mo[warp][tig * 2 + 1][d] = o[mt][1];
+      mo[warp][tig * 2][d + 1] = o[mt][2]; mo[warp][tig * 2 + 1][d + 1] = o[mt][3];
+    }
+    if (tig == 0) { mm[warp][gid] = m_run; ml[warp][gid] = l; }
+    __syncthreads();
+    for (int i = tid; i < G * D; i += WARPS * 32) {
+      const int g = i / D, d = i % D;
+      float M = -INFINITY;
+#pragma unroll
+      for (int w = 0; w < WARPS; ++w) M = fmaxf(M, mm[w][g]);
+      float L = 0.f, O = 0.f;
+#pragma unroll
+      for (int w = 0; w < WARPS; ++w) {
+        const float e = __expf(mm[w][g] - M);   // a warp without tiles: m = -inf -> 0
+        L += ml[w][g] * e;
+        O += mo[w][g][d] * e;
+      }
+      L = L > 0.f ? L : 1.f;
+      out[g * smh + d] = O / L;
+      if (d == 0) out[g * smh + D] = M + logf(L);
+    }
+  }
+}
+
+template <int MSE_BITS, int VQB, int WARPS, int NB>
+cudaError_t launch_mma(const void* q, const void* kv, const void* bt, const void* sl, const void* cent, void* mid,
+                       const int64_t* st, int B, int Hk, int S, int bs, int mse_bytes, int kps, int vdb, float scale,
+                       int nc, cudaStream_t stream) {
+  tq_stage1_gqa_mma<MSE_BITS, VQB, WARPS, NB><<<dim3(B, Hk, S), WARPS * 32, 0, stream>>>(
+      (const float*)q, (const uint8_t*)kv, (const int32_t*)bt, (const int32_t*)sl, (const float*)cent, (float*)mid,
+      st[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8], bs, S, mse_bytes, kps, vdb, scale, nc);
+  return cudaGetLastError();
+}
+
+}  // namespace
+
+// v2 entry: GQA group 8 only; warps in {1, 2, 4}, nb (8-token n-blocks per warp tile) in {2, 4}
+extern "C" int tq_decode_stage1_gqa_mma_cuda(const void* q_rot, const void* kv, const void* bt, const void* seq_lens,
+                                             const void* centroids, void* mid_o, const int64_t* strides, int B,
+                                             int Hq, int Hk, int S, int block_size, int mse_bits, int mse_bytes,
+                                             int key_packed_size, int value_quant_bits, int val_data_bytes,
+                                             int norm_correction, float scale, int warps, int nb, void* stream) {
+  if (Hq != 8 * Hk) return cudaErrorInvalidValue;
+  cudaStream_t s = (cudaStream_t)stream;
+#define TQ_M(MB, VB, W, N)                                                                                        \
+  if (mse_bits == MB && value_quant_bits == VB && warps == W && nb == N)                                          \
+    return launch_mma<MB, VB, W, N>(q_rot, kv, bt, seq_lens, centroids, mid_o, strides, B, Hk, S, block_size,     \
+                                    mse_bytes, key_packed_size, val_data_bytes, scale, norm_correction, s);
+#define TQ_MW(MB, VB) TQ_M(MB, VB, 1, 2) TQ_M(MB, VB, 2, 2) TQ_M(MB, VB, 4, 2) \
+                      TQ_M(MB, VB, 1, 4) TQ_M(MB, VB, 2, 4) TQ_M(MB, VB, 4, 4)
+  TQ_MW(4, 4) TQ_MW(3, 4) TQ_MW(3, 3) TQ_MW(4, 3)
+#undef TQ_MW
+#undef TQ_M
+  return cudaErrorInvalidValue;
+}
