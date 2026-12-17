@@ -50,7 +50,7 @@ def push_filters():
     return f
 # never shipped by push: big or remote-generated (results go separately, without overwriting)
 EXCLUDES = [".venv", ".venv-*", "venv", "archive", "third_party", "models", "kv_cache", "__pycache__", "*.nsys-rep", "*.sqlite", "build",
-            "/jobs", "/logs", "/results", ".claude", ".vscode", ".*_r15_emb.npz", "*.egg-info", "*_CV_*.html"]
+            "/jobs", "/logs", "/results", ".claude", ".vscode", ".*_r15_emb.npz", "*.egg-info", "*_CV_*"]
 # /jobs, /logs, /results anchored to the repo root: an unanchored rsync pattern matches at any depth, and "jobs" also
 # dropped scripts/jobs/ (the job scripts since the 2026-11-02 layout); the CV at the root is private (never pushed)
 BOOTSTRAP = ("(command -v rsync >/dev/null && python3 -m pip --version >/dev/null 2>&1) || (apt-get update -qq && "
