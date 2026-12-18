@@ -1,0 +1,7 @@
+n 34987 sorted True span_s 3627852.0 span_days 41.98902777777778
+mean gap 103.6943920425313 median 33.0 CV (Poisson=1) 6.11505373127479 frac gap==0 0.0161778997313211
+P(gap<mean) 0.7867432687360658 (exp: 0.632)
+window 60s: index of dispersion var/mean = 2.23 (Poisson=1)
+window 600s: index of dispersion var/mean = 10.45 (Poisson=1)
+window 3600s: index of dispersion var/mean = 41.71 (Poisson=1)
+by hour-of-day (UTC?) [1040, 1695, 2368, 3171, 1909, 2057, 2252, 2581, 2697, 1937, 2120, 2003, 1904, 1875, 1688, 1415, 977, 452, 230, 92, 53, 42, 82, 347]
