@@ -5,6 +5,9 @@ highest request rate that still meets a latency SLO, replaying a production RAG 
 
 > **Status: active.** Round 3 of 4 (kernel work); latest results 2026-11-02. Next steps in the [Roadmap](#roadmap).
 
+> **Report:** a full write-up in Vietnamese is in progress: [bao_cao.pdf](bao_cao.pdf) (source: [bao_cao.docx](bao_cao.docx)).
+> An English version will follow soon.
+
 Profile-driven optimization: measure where GPU time goes, find the actual bottleneck, then fix the cheapest layer that
 removes it (engine flags → built-in ops → CUDA graphs → custom kernel). No new algorithms; only published methods and
 vLLM's official extension points, with every decision backed by a measurement, a source line or a paper section.
@@ -121,6 +124,7 @@ infra/        rent / run / pull / destroy on vast.ai; crash-safe, resumable resu
 scripts/jobs/ one shell script per GPU job
 results/      raw measurements with machine metadata (append-only JSONL ledgers)
 docs/img/     README figures
+bao_cao.pdf   project report in Vietnamese, in progress (bao_cao.docx: Word version); English version coming
 ```
 
 ## Reproducing
