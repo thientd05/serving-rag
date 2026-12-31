@@ -3,9 +3,9 @@
 # prints must be measured WITHOUT W4A8. One rental, one job, steps in priority order, each resumable.
 #   smoke  pytest tests/tqgqa on the L4 (docs/handoff.md §2 item 2: first rental after the repo cleanup)
 #   (a)    quality of the final config (TQ 4-bit + TQGQA fp16, batch 1) on the 5 000-question set, as every round-1
-#          config (scripts/jobs/run_greedy.sh step q minus --marlin-input fp8), + full batch 1 on THIS machine (paired
-#          same-machine reference, CLAUDE.md rule 9). New exp quality_r17: the quality_r15 ledger already holds
-#          full_sep-sA (machine 139089) and would make the full step a no-op.
+#          config (scripts/jobs/run_greedy.sh step q minus --marlin-input fp8), ledger quality_r15. The rental got
+#          machine 139089 (instance 69168282), where every round-1 quality run was measured, so the paired reference
+#          is the existing full_sep-sA there (plan: rerun full b1 only on another machine, CLAUDE.md rule 9).
 #   (b)    knee of config #1 (TQ 4-bit, vLLM decode kernel, no TQGQA) on the round-0 final flags (max_num_seqs 16)
 #   (c)    knee of TQ 4-bit + TQGQA fp16 with max_num_seqs 16 (middle rung of the report's ladder figure)
 #   (d)    same-machine final comparison: round-0 full at j 12 (0.354 req/s) vs the final config at j 17 (0.545),
@@ -32,10 +32,9 @@ step() {
 
 step smoke $PY -m pytest -q tests/tqgqa
 
-# (a) quality, batch 1 (tags: full_sep-sA-kvturboquant_4bit_nc-tqgqafp16, full_sep-sA)
-Q="$PY bench/quality/quality.py --system full_sep --ds musique_r15 wikimqa_r15 --exp quality_r17"
+# (a) quality, batch 1 (tag full_sep-sA-kvturboquant_4bit_nc-tqgqafp16)
+Q="$PY bench/quality/quality.py --system full_sep --ds musique_r15 wikimqa_r15 --exp quality_r15"
 step q_tq4_tqgqa env TQGQA=fp16 $Q --kv-dtype turboquant_4bit_nc
-step q_full_b1 $Q
 
 # serving probes: engine flags = round-0 final (reports/tune_full.md), max_num_seqs 16 unless stated
 ENG16='{"gpu_memory_utilization": 0.98, "long_prefill_token_threshold": 1536, "max_num_batched_tokens": 2048, "max_num_seqs": 16}'
