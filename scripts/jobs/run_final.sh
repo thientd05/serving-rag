@@ -30,7 +30,8 @@ step() {
   touch jobs/fin_$name.ok; log "STEP OK $name"
 }
 
-step smoke $PY -m pytest -q tests/tqgqa
+# the remote venv has no pytest (2026-12-31 run: "No module named pytest", step skipped): install it first
+step smoke bash -c "$PY -m pip install -q pytest && $PY -m pytest -q tests/tqgqa"
 
 # (a) quality, batch 1 (tag full_sep-sA-kvturboquant_4bit_nc-tqgqafp16)
 Q="$PY bench/quality/quality.py --system full_sep --ds musique_r15 wikimqa_r15 --exp quality_r15"
