@@ -1,0 +1,9 @@
+TQGQA fp16 vs vLLM kernel, both TQ 4-bit without W4A8
+  full_sep-sA-kvturboquant_4bit_nc -> full_sep-sA-kvturboquant_4bit_nc-tqgqafp16
+  n=5000 acc 0.4602 -> 0.4544  drop +1.26 % [lower95 +0.31, upper95 +2.21]  lost/gained 102/73
+TQGQA fp16 vs vLLM kernel, both 1.1 (with W4A8), as reports/round3.md §8a
+  full_sep-sA-kvturboquant_4bit_nc-a8fp8 -> full_sep-sA-kvturboquant_4bit_nc-a8fp8-tqgqafp16
+  n=5000 acc 0.4600 -> 0.4532  drop +1.48 % [lower95 +0.27, upper95 +2.65]  lost/gained 159/125
+drop W4A8 on TQ 4-bit + TQGQA
+  full_sep-sA-kvturboquant_4bit_nc-a8fp8-tqgqafp16 -> full_sep-sA-kvturboquant_4bit_nc-tqgqafp16
+  n=5000 acc 0.4532 -> 0.4544  drop -0.26 % [lower95 -1.42, upper95 +0.84]  lost/gained 121/127
