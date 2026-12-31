@@ -38,14 +38,19 @@ def rate(j):
 
 
 def fig_throughput():
-    """Highest passing / lowest failing grid step per configuration, same L4 machine (reports/round3.md §6-§11).
-    The last row: combo_max_num_seqs_32.json records lo 18, which repeats showed to be marginal (pass_prob 0.64,
-    round3.md §11b); the sure pass is j = 17, as in report.html fig. 14."""
+    """Highest passing / lowest failing grid step per configuration, no W4A8 anywhere (2026-12-31: the earlier version
+    plotted config 1.1 = TQ 4-bit + W4A8 FP8, see git history; docs/img/throughput_under_slo.png kept). Machine 139089:
+    passes from job fin (results/r4_fin/, one probe per step; full and final 3/3 interleaved), fails of full (j 13,
+    round 0) and of the final config (j 18, r3_o_gon18) from earlier rentals of the same machine."""
     j = lambda f: json.load(open(R / f))  # noqa: E731
-    rows = [("BF16 KV, tuned vLLM\n(round 0 baseline)", j("tune_full3/refine_final.json"), None, INK2),
-            ("TQ 4-bit KV + W4A8 FP8\nstock vLLM kernel (round 2)", j("tune_c11/refine_final.json"), None, ORANGE),
-            ("+ GQA-grouped decode\nkernel (round 3)", j("r3_tqgqa/combo_final.json"), None, BLUE),
-            ("+ max_num_seqs 32", j("r3_tune/combo_max_num_seqs_32.json"), 17, AQUA)]
+    def lohi(lo_file, hi_file):
+        return {"lo": j(lo_file)["lo"], "hi": j(hi_file)["hi"]}
+    rows = [("BF16 KV, tuned vLLM\n(round 0 baseline)", lohi("r4_fin/full_r1_j12.json", "tune_full3/refine_final.json"),
+             None, INK2),
+            ("TQ 4-bit KV,\nstock vLLM kernel (round 2)", lohi("r4_fin/tq4_j7.json", "r4_fin/tq4_j8.json"), None, ORANGE),
+            ("+ GQA-grouped decode\nkernel (round 3)", lohi("r4_fin/tq4g16_j15.json", "r4_fin/tq4g16_j16.json"), None, BLUE),
+            ("+ max_num_seqs 32", lohi("r4_fin/final_r1_j17.json", "r3_o_gon18/combo_final.json"), None, AQUA)]
+    assert all(j(f"r4_fin/{k}_r{r}_j{i}.json")["lo"] == i for k, i in (("full", 12), ("final", 17)) for r in (1, 2, 3))
     full = rate(rows[0][1]["lo"])
     fig, ax = plt.subplots(figsize=(7.2, 3.0))
     y = np.arange(len(rows))[::-1]
@@ -66,12 +71,10 @@ def fig_throughput():
     ax.set_ylim(-.6, len(rows) - .25)
     ax.grid(axis="y", visible=False)
     ax.legend(handles=[plt.Line2D([], [], marker="o", ls="", color=INK2, label="highest passing rate"),
-                       plt.Line2D([], [], marker="o", ls="", markerfacecolor="white", color=AQUA,
-                                  label="marginal pass"),
                        plt.Line2D([], [], marker="X", ls="", color=BAD, label="lowest failing rate")],
               fontsize=7.5, loc="upper right")
     ax.set_title("Max throughput under SLO, Qwen3-30B-A3B W4A16 on one L4 (same machine)", loc="left")
-    save(fig, "throughput_under_slo")
+    save(fig, "throughput_under_slo_t4")
 
 
 def fig_decode():
@@ -95,13 +98,19 @@ def fig_decode():
     a.legend(fontsize=7.5, loc="upper left")
     a.set_title("(a) TurboQuant 4-bit decode attention, 1 layer", loc="left", fontsize=9)
 
-    P = [("BF16 KV\n(baseline)", "profile_full.json", "attn_flash"),
-         ("TQ 4-bit,\nvLLM kernel", "profile_c11.json", "attn_tq_decode"),
-         ("TQ 4-bit,\nGQA-grouped", "profile_c11_gqa.json", "attn_tq_decode")]
+    # 2026-12-31: profiles without W4A8 (the earlier version used profile_c11*.json = with W4A8 FP8); groups summed as
+    # report_word/figs/c45_figures.py GROUPS (attention = decode + store + prefill dequant; MoE = Marlin + route align)
+    P = [("BF16 KV\n(baseline)", "profile_full.json"),
+         ("TQ 4-bit,\nvLLM kernel", "profile_c11_tqonly.json"),
+         ("TQ 4-bit,\nGQA-grouped", "profile_gqa_w4a16_moe.json")]
+    ATT = ("attn_flash", "attn_tq_decode", "attn_tq_store", "attn_tq_prefill_dequant")
+    MOE = ("moe_marlin", "moe_route_align")
     y = np.arange(len(P))[::-1]
-    for yi, (lab, f, key) in zip(y, P):
+    for yi, (lab, f) in zip(y, P):
         p = json.load(open(R / "round3" / f))
-        att, moe, wall = p["groups_ms"][key], p["groups_ms"]["moe_marlin"], p["wall_ms_per_decode_step"]
+        assert p["args"]["marlin_input"] is None, f
+        g = p["groups_ms"]
+        att, moe, wall = sum(g.get(k, 0.0) for k in ATT), sum(g.get(k, 0.0) for k in MOE), p["wall_ms_per_decode_step"]
         rest = wall - att - moe
         b.barh(yi, att, color=ORANGE, height=.55)
         b.barh(yi, moe, left=att, color=BLUE, height=.55)
@@ -118,7 +127,7 @@ def fig_decode():
              labels=["attention decode", "MoE (Marlin)", "other"], fontsize=7.5, loc="upper center",
              bbox_to_anchor=(.5, -.2), ncol=3)
     b.set_title("(b) one decode step of the full model", loc="left", fontsize=9)
-    save(fig, "decode_kernel")
+    save(fig, "decode_kernel_t4")
 
 
 if __name__ == "__main__":

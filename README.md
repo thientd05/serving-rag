@@ -3,7 +3,8 @@
 **LLM inference optimization: Qwen3-30B-A3B (INT4 MoE) on a single NVIDIA L4, on top of vLLM.** The target is the
 highest request rate that still meets a latency SLO, replaying a production RAG trace.
 
-> **Status: active.** Round 3 of 4 (kernel work); latest results 2026-11-02. Next steps in the [Roadmap](#roadmap).
+> **Status: active.** Round 3 of 4 (kernel work); latest results 2026-12-31 (final configuration re-measured on one machine and
+> LLM-judged). Next steps in the [Roadmap](#roadmap).
 
 > **Report:** a full write-up in Vietnamese is in progress: [bao_cao.pdf](bao_cao.pdf) (source: [bao_cao.docx](bao_cao.docx)).
 > An English version will follow soon.
@@ -12,29 +13,31 @@ Profile-driven optimization: measure where GPU time goes, find the actual bottle
 removes it (engine flags → built-in ops → CUDA graphs → custom kernel). No new algorithms; only published methods and
 vLLM's official extension points, with every decision backed by a measurement, a source line or a paper section.
 
-![Max throughput under SLO](docs/img/throughput_under_slo.png)
+![Max throughput under SLO](docs/img/throughput_under_slo_t4.png)
 
 ## Optimization log
 
 | Step | Change | Throughput under SLO | vs. baseline | Decode step | of which attention |
 |---|---|---|---|---|---|
 | 0 | BF16 KV cache, vLLM flags tuned (round 0) | 0.354 req/s | — | 55.1 ms | 22.6 ms |
-| 1 | TurboQuant 4-bit KV + W4A8 FP8, stock vLLM kernel (rounds 1–2) | 0.229 req/s | −35 % | 103.1 ms | 59.5 ms |
-| 2 | + GQA-grouped Triton decode-attention kernel (round 3) | 0.459 req/s | +30 % | 51.7 ms | 12.6 ms |
+| 1 | TurboQuant 4-bit KV, stock vLLM kernel (rounds 1–2) | 0.229 req/s | −35 % | 101.6 ms | 62.0 ms |
+| 2 | + GQA-grouped Triton decode-attention kernel (round 3) | 0.459 req/s | +30 % | 52.6 ms | 14.6 ms |
 | 3 | + `max_num_seqs` 16 → 32, re-tuned after the kernel | **0.545 req/s** | **+54 %** | | |
 
-Throughput: highest passing step of a ~9 % arrival-rate grid, same L4 machine. Decode step: wall time per step at a
-fixed 16 requests × 2 900 tokens, CUDA graphs on (`results/round3/profile_*.json`). Step 1 shrinks the KV cache 3.1×
-but is slower, because vLLM's TurboQuant decode kernel is inefficient on this GPU; step 2 fixes that kernel.
+Throughput: highest passing step of a ~9 % arrival-rate grid, all on the same L4 machine (`results/r4_fin/`; steps 0
+and 3 passed 3/3 runs interleaved in one job). Decode step: wall time per step at a fixed 16 requests × 2 900 tokens,
+CUDA graphs on (`results/round3/profile_full.json`, `profile_c11_tqonly.json`, `profile_gqa_w4a16_moe.json`). Step 1
+shrinks the KV cache 3.1× but is slower, because vLLM's TurboQuant decode kernel is inefficient on this GPU; step 2
+fixes that kernel.
 
 ## Highlights
 
 | | Result |
 |---|---|
-| Throughput under SLO | **0.545 req/s vs 0.354 req/s (+54 %)** over the best-tuned BF16-KV vLLM baseline, same machine, real RAG trace |
-| KV cache footprint | **3.1× smaller** (TurboQuant 4-bit KV); KV capacity is no longer a limit (≤ 48 % used at the round-2 knee) |
-| Custom kernel | GQA-grouped TurboQuant decode attention in Triton: **up to 3.9× faster per layer**, effective bandwidth **22 → 85 GB/s**; full-model decode step **103 → 52 ms** at 16 requests |
-| Quality | F1 on 5 000 multi-hop QA questions **unchanged vs baseline** (0.4524 vs 0.4523; drop −0.03 %, one-sided 95 % bounds [−1.15, 1.07]) |
+| Throughput under SLO | **0.545 req/s vs 0.354 req/s (+54 %)** over the best-tuned BF16-KV vLLM baseline, same machine, both passing 3/3 runs interleaved in one job, real RAG trace |
+| KV cache footprint | **3.1× smaller** (TurboQuant 4-bit KV); KV capacity is no longer a limit (≤ 46 % used at the round-2 knee) |
+| Custom kernel | GQA-grouped TurboQuant decode attention in Triton: **up to 3.9× faster per layer**, effective bandwidth **22 → 85 GB/s**; full-model decode step **102 → 53 ms** at 16 requests |
+| Quality | LLM-judge accuracy of the final configuration on 5 000 multi-hop QA questions: **45.44 % vs 45.66 %, no measurable drop** (0.48 %, one-sided 95 % bounds [−0.48, 1.41]); answer flips 1.4× the baseline's run-to-run noise |
 | Correctness bug in vLLM | Root-caused a TurboQuant prefill fast-path bug that silently corrupted ~10 % of answers in batched chunked-prefill runs; predicted every corrupted answer from a scheduler simulation; fixed via a backend subclass carrying the guard of vLLM PR #46461 |
 | Integration | Zero changes to vLLM source: the kernel plugs in through `register_backend` (attention backend registry) |
 
@@ -66,20 +69,23 @@ looks memory-bandwidth bound (weights + KV).
 **Round 1: pick a lossy technique, with statistics.** A ladder of published techniques available in vLLM:
 TurboQuant KV quantization (4-bit / K3V4 / 3-bit), Marlin W4A8-FP8, and expert top-k reduction (8 → 7 → 6). Each
 configuration is scored on the 5 000-question set against the baseline's own noise floor (0.48 % accuracy drop,
-2.5 % answer flips between reruns). TurboQuant 4-bit KV (+ W4A8 FP8) shows no measurable accuracy drop; K3V4 and 3-bit KV and
-expert pruning show real losses (2.3 % to 9.1 % accuracy drop).
+2.5 % answer flips between reruns). TurboQuant 4-bit KV shows no measurable accuracy drop, alone or with W4A8 FP8; K3V4
+and 3-bit KV and expert pruning show real losses (2.3 % to 9.1 % accuracy drop). Picked: TurboQuant 4-bit KV alone
+(smallest upper bound, 0.21 %, and fewest flips, 1.5× noise); W4A8 FP8 on top changes no accuracy (+0.04 %, CI
+[−1.15, 1.23]) but raises flips to 2.1× noise.
 
-**Round 2: tune the winner.** TurboQuant 4-bit + W4A8 FP8 was **35 % slower** than the baseline (0.229 req/s): each
-request adds ~7.8 ms to a decode step vs ~3.2 ms for BF16 KV. No flag fixed it, pointing at a kernel.
+**Round 2: the winner under load.** TurboQuant 4-bit KV on the round-0 flags was **35 % slower** than the baseline
+(0.229 req/s pass / 0.25 fail): it fails on decode deadlines, not on KV capacity (≤ 46 % used), and each request adds
+~8.2 ms to a decode step vs ~3.2 ms for BF16 KV (scheduler logs, same job). That points at the decode kernel.
 
 **Round 3: fix the bottleneck kernel.** Details: [src/tqgqa/](src/tqgqa/)
 
-![Decode attention kernel and decode-step breakdown](docs/img/decode_kernel.png)
+![Decode attention kernel and decode-step breakdown](docs/img/decode_kernel_t4.png)
 
 ![GQA grouping](docs/img/gqa_grouping.svg)
 
 1. *Locate.* A torch.profiler (CUPTI) breakdown of one decode step (16 requests × 2 900 tokens, CUDA graphs on)
-   attributes 37 of the extra 48 ms to TurboQuant decode attention; W4A8 FP8 contributes ~1.5 ms.
+   attributes 39 of the extra 46 ms (55.1 → 101.6 ms) to TurboQuant attention (22.6 → 62.0 ms); MoE barely moves.
 2. *Diagnose.* A one-layer microbenchmark shows vLLM's kernel reaches only ~22 GB/s (~7 % of L4 peak), so it is not
    bandwidth bound. Its grid is (batch, query head, split): with GQA 32/4, every packed KV slot is unpacked,
    centroid-gathered and dequantized **8 times**, once per query head sharing it.
@@ -90,8 +96,9 @@ request adds ~7.8 ms to a decode step vs ~3.2 ms for BF16 KV. No flag fixed it, 
    writing vLLM's partial-output layout so vLLM's own stage-2 reduction is reused. Max abs error vs vLLM ≤ 1.5e-3;
    CUDA-graph capturable. [src/tqgqa/plugin.py](src/tqgqa/plugin.py) registers it through vLLM's attention backend
    registry as a subclass that overrides only the decode path.
-5. *Re-tune.* With decode cheap, `max_num_seqs` 32 (harmful before the kernel) now pays off: **0.545 req/s sustained,
-   +54 % over the baseline**, 2.4× round 2. Above it, the larger batch makes decode steps miss the deadline again.
+5. *Re-tune.* With decode cheap (~2.3 ms per extra request, 91 ms at 32 requests), `max_num_seqs` 32 pays off:
+   0.459 → **0.545 req/s (3/3 runs), +54 % over the baseline**, 2.4× round 2. Above it, the larger batch makes decode
+   steps miss the deadline again (0.595 req/s fails).
 
 The idea of grouping GQA heads in TurboQuant decode is not new: vLLM's ROCm path does it, and three open upstream PRs
 (#40792, #48235, #53060) propose it for CUDA with different scopes. This repo is an independent implementation for
@@ -136,11 +143,15 @@ bash infra/setup_remote.sh
 # one-layer kernel microbenchmark -> results/round3/bench_decode_turboquant_4bit_nc.json
 python src/tqgqa/bench_decode.py --dtype turboquant_4bit_nc
 
-# throughput under SLO, TurboQuant 4-bit + W4A8 FP8, with and without the grouped kernel (round-3 job)
+# the final measurement job: quality of the final config on the 5 000-question set, knees of TurboQuant 4-bit with the
+# stock and the grouped kernel, then baseline vs final configuration interleaved 3x (results/r4_fin/)
+bash scripts/jobs/run_final.sh
+
+# one throughput probe by hand: final configuration at 0.545 req/s (grid step 17)
 export VLLM_ENABLE_V1_MULTIPROCESSING=0
-SYS='["--kv-dtype", "turboquant_4bit_nc", "--marlin-input", "fp8"]'
-python bench/serving/tune.py --exp r3_tqgqa --sys "$SYS" --combo '{}'
-python bench/serving/tune.py --exp r3_tqgqa --sys "$SYS" --combo '{"_env": {"TQGQA": "fp16"}}'
+python bench/serving/serve2a.py --system full --ds ragpulse --slo 10,0.15,0.9 --per 300 --max-probes 1 --apc on \
+  --engine '{"gpu_memory_utilization": 0.98, "long_prefill_token_threshold": 1536, "max_num_batched_tokens": 2048, "max_num_seqs": 32}' \
+  --kv-dtype turboquant_4bit_nc --env '{"TQGQA": "fp16"}' --exp demo --grid 17 --challenge 16,17
 
 # tests (vLLM required for tests/tqgqa)
 python -m pytest -q
@@ -158,15 +169,18 @@ instance when done. Datasets under `data/` are not committed; build scripts are 
 - [ ] Nsight Compute analysis of the grouped kernel (occupancy, DRAM throughput, stall reasons) on a host with
   profiler access
 - [ ] Marlin MoE tiles at decode shapes: MoE is now ~51 % of the decode step
-- [ ] Repeated final measurement with error bars, and the LLM-judge score of the final configuration
+- [x] LLM-judge score of the final configuration on the 5 000-question set (2026-12-31)
+- [ ] Repeated final measurement with error bars (so far: 3/3 passes at the reported step, interleaved with the baseline)
 - [ ] Rerun on the latest vLLM release
 
 ## Limitations
 
-- Knees come from one search on a ~9 % grid, not yet a repeated measurement with error bars; the 0.595 req/s step of
-  the final configuration passes only marginally, so 0.545 req/s is reported.
-- The LLM-judge score of the final configuration (grouped kernel, fp16 dot products) is still pending; its outputs
-  differ from vLLM's kernel more than batching noise does (76 % vs 90 % identical answers), although F1 is unchanged.
+- Knees are pass / fail steps on a ~9 % grid, not yet a measurement with error bars. The baseline and the final
+  configuration each passed their reported step 3/3 times in one job; the final configuration passes close to the SLO
+  edge (2–3 decode-deadline misses per 328 requests, the limit is 3); intermediate steps were probed once.
+- The grouped kernel's fp16 dot products change some answers: paired against the stock vLLM kernel (both TurboQuant
+  4-bit), LLM-judge accuracy is 1.26 % lower, one-sided 95 % bounds [0.31, 2.21], although the final configuration
+  shows no measurable drop against the BF16 baseline. A tf32 variant (smaller error, slower) is not yet measured.
 - Hardware counters (Nsight Compute) are blocked inside vast.ai containers; further kernel work waits for a host with
   profiler access.
 - The quality set uses ≤ 32-token answers; the throughput trace has ~359-token answers.
