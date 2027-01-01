@@ -6,7 +6,7 @@ highest request rate that still meets a latency SLO, replaying a production RAG 
 > **Status: active.** Round 3 of 4 (kernel work); latest results 2026-12-31 (final configuration re-measured on one machine and
 > LLM-judged). Next steps in the [Roadmap](#roadmap).
 
-> **Report:** a full write-up in Vietnamese is in progress: [bao_cao.pdf](bao_cao.pdf) (source: [bao_cao.docx](bao_cao.docx)).
+> **Report:** a full write-up in Vietnamese is in progress: [bao_cao_TaDinhThien_20235839.pdf](bao_cao_TaDinhThien_20235839.pdf) (source: [bao_cao_TaDinhThien_20235839.docx](bao_cao_TaDinhThien_20235839.docx)).
 > An English version will follow soon.
 
 Profile-driven optimization: measure where GPU time goes, find the actual bottleneck, then fix the cheapest layer that
@@ -131,7 +131,7 @@ infra/        rent / run / pull / destroy on vast.ai; crash-safe, resumable resu
 scripts/jobs/ one shell script per GPU job
 results/      raw measurements with machine metadata (append-only JSONL ledgers)
 docs/img/     README figures
-bao_cao.pdf   project report in Vietnamese, in progress (bao_cao.docx: Word version); English version coming
+bao_cao_TaDinhThien_20235839.pdf   project report in Vietnamese, in progress (bao_cao_TaDinhThien_20235839.docx: Word version); English version coming
 ```
 
 ## Reproducing
